@@ -1,0 +1,22 @@
+node_modules/
+coverage/
+test-results/
+
+# Kişisel veriler repoya girmesin: yedekler, dışa aktarılan dosyalar, Takeout arşivleri, tarayıcı kayıtları
+# ve Google giriş dosyaları. Bu kurallar yalnız yanlışlıkla eklemeyi önler; bu dosyaları klasörün dışında tut.
+PlacesVault-*.json
+PlacesVault-*.csv
+PlacesVault-*.kml
+PlacesVault-*.kmz
+PlacesVault-*.geojson
+PlacesVault-*.gpx
+PlacesVault-*.pdf
+*.zip
+Takeout/
+*.har
+client_secret*.json
+*credentials*.json
+*token*.json
+.env
+.env.*
+.DS_Store

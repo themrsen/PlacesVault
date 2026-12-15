@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "PlacesVault",
+  "description": "Açık Google Haritalar listeni yerel PlacesVault arşivine aktar.",
+  "version": "0.18.0",
+  "minimum_chrome_version": "120",
+  "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
+  "optional_permissions": ["downloads"],
+  "background": {
+    "service_worker": "extension/worker.mjs",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "PlacesVault",
+    "default_popup": "extension/popup.html",
+    "default_icon": {
+      "16": "extension/icons/icon16.png",
+      "32": "extension/icons/icon32.png"
+    }
+  },
+  "icons": {
+    "16": "extension/icons/icon16.png",
+    "32": "extension/icons/icon32.png",
+    "48": "extension/icons/icon48.png",
+    "128": "extension/icons/icon128.png"
+  }
+}

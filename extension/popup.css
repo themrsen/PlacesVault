@@ -1,0 +1,47 @@
+:root { color-scheme: light; font-family: var(--font); color: var(--ink); background: var(--canvas); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { width: 336px; min-height: 225px; padding: 18px; margin: 0; font-size: 13px; }
+.brand { display: flex; align-items: center; gap: 9px; margin-bottom: 16px; }
+.brand img { border-radius: var(--radius); }
+h1, h2, p { margin: 0; }
+h1 { font-size: 20px; letter-spacing: -.6px; }
+h1 span { color: var(--accent); }
+h2 { font-size: 17px; letter-spacing: -.3px; }
+p { line-height: 1.45; color: var(--muted); }
+#guide { margin: 6px 0 15px; }
+.actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.actions :is(button, a) { flex: 1 1 auto; display: grid; place-items: center; min-height: var(--control); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; background: var(--surface); color: var(--brand-text); font: inherit; font-weight: var(--weight-semibold); text-decoration: none; cursor: pointer; }
+.actions :is(button, a):hover:not(:disabled) { background: var(--tint); }
+.actions .primary { order: -1; border-color: var(--brand); background: var(--brand); color: var(--surface); }
+.actions .primary:hover:not(:disabled) { background: var(--brand-hover); }
+button:disabled { opacity: .48; cursor: default; }
+.actions :is(button, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.status { display: grid; gap: 3px; margin-bottom: 12px; padding: 9px 10px; background: var(--tint); border: 1px solid var(--success-line); border-radius: var(--radius); overflow-wrap: anywhere; }
+.status[data-phase="running"] { background: var(--info-bg); border-color: var(--info-line); }
+.status[data-phase="partial"], .status[data-phase="error"], .status[data-attention="true"] { background: var(--warning-bg); border-color: var(--warning-line); color: var(--warning-text); }
+.status p { font-size: 12px; }
+.status p:empty { display: none; }
+.status-summary { display: grid; gap: 5px; margin: 4px 0; font-size: 12px; line-height: 1.4; }
+.status-summary div { display: flex; justify-content: space-between; gap: 9px; }
+.status-summary dt { color: var(--ink-soft); }
+.status-summary dd { margin: 0; font-weight: var(--weight-semibold); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.status-coverage { border-top: 1px solid var(--success-line); margin-top: 4px; padding-top: 6px; }
+.status-coverage summary { cursor: pointer; font-size: 12px; font-weight: var(--weight-semibold); }
+.status-coverage .status-summary:empty { display: none; }
+progress { width: 100%; height: 7px; margin: 5px 0 2px; accent-color: var(--accent); }
+.history-link { margin-top: 9px; min-height: 28px; padding: 3px 1px; border: 0; background: transparent; color: var(--brand-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.history-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.popup-links { display: flex; justify-content: space-between; gap: 8px; }
+#discard { color: var(--danger); }
+.discard-confirm { display: grid; gap: 8px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--warning-line); border-radius: var(--radius); background: var(--warning-bg); }
+.discard-confirm p { color: var(--warning-text); font-size: 12px; }
+.actions .danger { color: var(--danger); }
+.stop-choices { display: grid; gap: 7px; margin-top: 2px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.stop-choices p { color: var(--ink); font-weight: var(--weight-semibold); }
+.stop-choices button:not(.history-link) { min-height: var(--control); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; background: var(--surface); color: var(--brand-text); font: inherit; font-weight: var(--weight-semibold); cursor: pointer; }
+.stop-choices button:not(.history-link):hover:not(:disabled) { background: var(--tint); }
+.stop-choices button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.stop-choices button.danger { color: var(--danger); }
+.stop-choices .history-link { margin-top: 0; justify-self: center; }
+.status[data-phase="partial"] .status-coverage, .status[data-phase="error"] .status-coverage, .status[data-attention="true"] .status-coverage { border-top-color: var(--warning-line); }

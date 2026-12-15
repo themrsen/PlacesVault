@@ -1,0 +1,125 @@
+# PlacesVault gizlilik politikası
+
+Bu politika PlacesVault'un 0.18.0 sürümünü anlatır. / This policy describes PlacesVault 0.18.0.
+
+## Türkçe
+
+**Yürürlük tarihi:** 15 Aralık 2026
+
+PlacesVault, Google Haritalar'da kaydettiğin yerleri kendi bilgisayarında arşivlemene, düzenlemene ve dışa aktarmana yarayan bir Chrome eklentisi ve tek dosyalık bir arşiv sayfasıdır. Bu politika hangi bilgileri işlediğini ve nerede tuttuğunu anlatır.
+
+### Kısaca
+
+- PlacesVault'un sunucusu yok. Hesap açmazsın, oturum açmazsın.
+- Arşivin yalnız senin tarayıcında durur. Geliştiriciye hiçbir veri gelmez.
+- Reklam, analiz, izleme ya da hata raporlama aracı yok.
+- Veri satılmaz, paylaşılmaz, reklam için kullanılmaz.
+- Haritayı açmayı seçersen harita görüntüleri OpenFreeMap'ten indirilir; yerlerin gönderilmez.
+
+### Hangi bilgiler işlenir
+
+- **Haritalar'dan aktardığın yerler:** Açtığın Google Haritalar listesindeki yerlerin adı, adresi, koordinatı, Google bağlantısı ve yer kimliği, liste adı, Google'da yazdığın notlar, puan ve yorum sayısı, Google'ın yer türü, telefon, web sitesi, çalışma saatleri ve "kalıcı olarak kapandı" gibi durumlar.
+- **Senin eklediklerin:** Kişisel kategori, etiket, not ve ziyaret durumu.
+- **İçe aktardığın dosyalar:** Google Takeout dosyaları, kendi CSV, GeoJSON ve JSON yedeklerin. Dosyalar tarayıcında okunur; hiçbir yere yüklenmez.
+- **Kullanım kayıtları:** Aktarma geçmişi (ne zaman, hangi kaynaktan, kaç yer), son yedeğin tarihi ve arayüz tercihleri (gizlediğin sütunlar, harita onayı). Bunlar da yalnız tarayıcında tutulur.
+
+### Nerede tutulur
+
+- **Arşiv:** Tarayıcının bu eklentiye ayırdığı yerel veritabanında (IndexedDB). Tek dosyalık arşiv sayfasını kullanıyorsan, tarayıcının o sayfa için ayırdığı yerel depoda.
+- **Yarım kalan aktarma:** Aktarmayı kaldığı yerden sürdürmek için eklentinin yerel deposunda kısa bir kayıt tutulur ve aktarma bitince silinir.
+- **Geçici durum:** Aktarma ilerlemesi ve sağ tık menüsüyle başlatılan yer ekleme taslakları tarayıcının oturum deposunda tutulur. Taslaklar 30 dakikada, oturum deposu tarayıcı kapanınca silinir.
+- **Yedekler:** Otomatik yedeği açarsan yedek dosyaları bilgisayarındaki İndirilenler klasörünün içinde `PlacesVault` klasörüne kaydedilir. Elle aldığın yedekler ve dışa aktardığın dosyalar (CSV, KML, GeoJSON, GPX, JSON, PDF) de bilgisayarına kaydedilir. Bu dosyaları kiminle paylaşacağına sen karar verirsin. KML, CSV, GeoJSON ve JSON dosyaları kişisel notlarını da içerir.
+
+### Ağ bağlantıları
+
+- Arşiv sayfası, harita dışında hiçbir ağ bağlantısı kurmaz. Sayfanın güvenlik kuralı (Content Security Policy) yalnız aşağıdaki harita sunucularına izin verir; geri kalan bütün bağlantıları kapatır.
+- **Harita:** Haritayı yalnız sen açarsın ve ilk açılışta onayın istenir. Onay verirsen tarayıcın harita görüntülerini, yazı tiplerini ve harita stilini OpenFreeMap'ten (tiles.openfreemap.org) indirir. Her web isteğinde olduğu gibi OpenFreeMap IP adresini, tarayıcı bilgisini ve haritada baktığın bölgeyi görebilir. Yerlerin, notların, listelerin ve kategorilerin gönderilmez; iğneler tarayıcında çizilir. Tek dosyalık arşiv sayfası, haritayı çizen açık kaynak MapLibre programını da ilk açılışta jsDelivr'den (cdn.jsdelivr.net) indirir; bu istek de yalnız IP adresini ve tarayıcı bilgisini taşır. Eklenti MapLibre'yi kendi içinde taşır, jsDelivr'e bağlanmaz. Onay tarayıcında saklanır ve haritanın altındaki düğmeyle geri alınabilir.
+- **Yapay zekayla ayırma:** PlacesVault hiçbir yapay zeka hizmetine bağlanmaz. Bu özellik yalnız panoya kopyalayabileceğin bir metin hazırlar: yerlerin adı, Google türü, şehri ve ülkesi (istersen şu anki kategorisi). Notlar, adresler, koordinatlar ve listeler bu metinde yoktur. Metni bir yapay zeka sohbetine yapıştırırsan, o hizmetin gizlilik politikası geçerli olur.
+- Eklenti yalnız sen bir Google Haritalar listesini açıp aktarmayı başlattığında çalışır. Listeyi o sekmede okur. Konumları okumak için listenin verisini o sekmeden Google'a yeniden sorar; bu istek Google'ın kendi sayfasının yaptığı istekle aynıdır, mevcut Google oturumunla yapılır ve yalnız Google'a gider. Gerekirse yerleri aynı sekmede tek tek açar.
+- Arşivdeki Google Haritalar, Apple Haritalar ya da web sitesi bağlantılarına tıkladığında o site açılır. O andan sonrası o sitenin gizlilik politikasına tabidir.
+- Google Haritalar'ı kullanman Google'ın gizlilik politikasına tabidir; PlacesVault Google'ın topladığı verileri değiştirmez ve onlara ayrıca erişmez.
+
+### İzinler ve nedenleri
+
+- **activeTab:** Yalnız eklenti düğmesine tıkladığın sekmeye, o an erişmek için.
+- **scripting:** Açık Haritalar listesini okuyan kodu o sekmede çalıştırmak için.
+- **storage:** Aktarma ilerlemesini ve yarım kalan aktarmayı yerel olarak tutmak için.
+- **contextMenus:** Seçili metinden ya da bir Haritalar bağlantısından sağ tıkla yer eklemek için.
+- **downloads (isteğe bağlı):** Yalnız otomatik yedeği açarsan istenir; yedek dosyasını İndirilenler klasörüne kaydetmek için. Otomatik yedeği kapatınca kullanılmaz.
+
+### Saklama ve silme
+
+Veriler sen silene kadar tarayıcında kalır. Yerleri arşivden tek tek silebilirsin. Eklentiyi Chrome'dan kaldırmak, eklentinin tuttuğu bütün verileri siler. İndirdiğin yedek ve dışa aktarma dosyaları bilgisayarında kalır; onları sen silersin.
+
+### Çocuklar
+
+PlacesVault çocuklara yönelik değildir ve bilerek çocuklardan bilgi toplamaz. Zaten hiçbir kullanıcıdan bilgi toplamaz.
+
+### Değişiklikler
+
+Bu politika değişirse yeni metin bu dosyada, yürürlük tarihiyle ve değişiklik geçmişinde görünür biçimde yayımlanır. Veri işleme biçimini değiştiren bir değişiklik (örneğin sunucuya veri gönderen yeni bir özellik) olursa, özellik açılmadan önce eklentide ayrıca bildirilir ve izin istenir.
+
+### İletişim
+
+Sorular için GitHub'da bir konu (issue) aç: https://github.com/themrsen/PlacesVault/issues. Bir güvenlik açığını herkese açık bir konuda yazma; nasıl bildirileceği `SECURITY.md` dosyasında.
+
+## English
+
+**Effective date:** 15 December 2026
+
+PlacesVault is a Chrome extension and a single-file archive page that let you archive, organize and export the places you saved in Google Maps on your own computer. This policy explains what information it handles and where it is kept.
+
+### In short
+
+- PlacesVault has no server. There is no account and no sign-in.
+- Your archive stays in your browser. No data reaches the developer.
+- There are no ads, analytics, tracking or crash-reporting tools.
+- Data is never sold, shared or used for advertising.
+- If you choose to open the map, map images are downloaded from OpenFreeMap; your places are not sent.
+
+### What information is handled
+
+- **Places you import from Maps:** For the places in a Google Maps list you open: name, address, coordinates, Google link and place ID, list name, notes you wrote in Google, rating and review count, Google's place type, phone, website, opening hours, and statuses such as "permanently closed".
+- **What you add:** Personal category, tags, notes and visit status.
+- **Files you import:** Google Takeout files and your own CSV, GeoJSON and JSON backups. Files are read in your browser and never uploaded.
+- **Activity records:** Import history (when, from which source, how many places), the date of your last backup and interface preferences (hidden columns, map agreement). These also stay in your browser.
+
+### Where it is kept
+
+- **Archive:** In the local database (IndexedDB) your browser provides to this extension. If you use the single-file archive page, in the local storage your browser provides to that page.
+- **Unfinished imports:** A short record is kept in the extension's local storage so an import can resume, and it is deleted when the import finishes.
+- **Temporary state:** Import progress and place drafts started from the right-click menu are kept in the browser's session storage. Drafts expire after 30 minutes; session storage is cleared when the browser closes.
+- **Backups:** If you turn on automatic backups, backup files are saved to a `PlacesVault` folder inside your Downloads folder. Backups you take by hand and files you export (CSV, KML, GeoJSON, GPX, JSON, PDF) are also saved on your computer. You decide whom to share them with. KML, CSV, GeoJSON and JSON files include your personal notes.
+
+### Network connections
+
+- Apart from the map, the archive page makes no network connections. Its Content Security Policy allows only the map servers below and blocks every other connection.
+- **Map:** Only you open the map, and you are asked to agree the first time. If you agree, your browser downloads map images, fonts and the map style from OpenFreeMap (tiles.openfreemap.org). As with any web request, OpenFreeMap can see your IP address, browser details and the area of the map you look at. Your places, notes, lists and categories are not sent; the pins are drawn in your browser. The single-file archive page also downloads MapLibre, the open-source program that draws the map, from jsDelivr (cdn.jsdelivr.net) the first time; that request too carries only your IP address and browser details. The extension carries MapLibre itself and does not contact jsDelivr. Your agreement is kept in your browser and can be withdrawn with the button under the map.
+- **Sorting with AI:** PlacesVault does not connect to any AI service. This feature only prepares text you can copy: the places' names, Google types, cities and countries (and, if you choose, their current categories). Notes, addresses, coordinates and lists are not included. If you paste the text into an AI chat, that service's privacy policy applies.
+- The extension runs only when you open a Google Maps list and start an import. It reads the list in that tab. To read locations, it asks Google again for the list data from that tab. This is the same request Google's own page makes, it uses your existing Google session, and it goes only to Google. When needed, it opens places one by one in the same tab.
+- When you click a Google Maps, Apple Maps or website link in the archive, that site opens, and its own privacy policy applies from then on.
+- Your use of Google Maps is subject to Google's privacy policy. PlacesVault does not change what Google collects and has no separate access to it.
+
+### Permissions and why
+
+- **activeTab:** To access only the tab where you clicked the extension button, at that moment.
+- **scripting:** To run the code that reads the open Maps list in that tab.
+- **storage:** To keep import progress and unfinished imports locally.
+- **contextMenus:** To add a place from selected text or a Maps link with a right-click.
+- **downloads (optional):** Requested only if you turn on automatic backups, to save the backup file to your Downloads folder. Not used when automatic backups are off.
+
+### Retention and deletion
+
+Data stays in your browser until you delete it. You can delete places one at a time in the archive. Removing the extension from Chrome deletes everything the extension stored. Backup and export files you downloaded stay on your computer until you delete them.
+
+### Children
+
+PlacesVault is not directed at children and does not knowingly collect information from children. It does not collect information from any user.
+
+### Changes
+
+If this policy changes, the new text will be published in this file with its effective date, visible in the change history. If a change affects how data is handled (for example, a new feature that sends data to a server), the extension will tell you and ask for your permission before that feature is turned on.
+
+### Contact
+
+For questions, open an issue on GitHub: https://github.com/themrsen/PlacesVault/issues. Do not report a security vulnerability in a public issue; `SECURITY.md` explains how to report one.

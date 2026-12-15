@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PlacesVault</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.mjs"></script>
+</head>
+<body>
+  <header class="brand"><img src="icons/icon48.png" alt="" width="36" height="36"><h1>Places<span>Vault</span></h1></header>
+  <main>
+    <h2>Google Haritalar’dan aktar</h2>
+    <p id="guide" role="status">Kaydedilenler’den bir liste aç, ardından listeyi arşivine aktar.</p>
+    <section id="status" class="status" aria-live="polite" hidden>
+      <strong id="status-title"></strong>
+      <dl id="status-summary" class="status-summary" hidden></dl>
+      <p id="status-detail"></p>
+      <details id="status-coverage" class="status-coverage" hidden>
+        <summary id="status-coverage-title"></summary>
+        <dl id="status-coverage-summary" class="status-summary"></dl>
+        <p id="status-coverage-detail"></p>
+      </details>
+      <progress id="progress" aria-label="Aktarma ilerlemesi" hidden></progress>
+    </section>
+    <div class="actions">
+      <button id="capture" class="primary" type="button" disabled>Listeyi aktar</button>
+      <button id="resume" class="primary" type="button" hidden>Aktarmaya devam et</button>
+      <a id="open-maps" class="primary" href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer" hidden>Haritalar’ı aç</a>
+      <button id="stop" class="secondary" type="button" hidden>Durdur</button>
+      <button id="archive" class="secondary" type="button">Yerlerimi gör</button>
+    </div>
+    <div id="stop-choices" class="stop-choices" role="group" aria-labelledby="stop-question" hidden>
+      <p id="stop-question">Aktarma sürüyor. Nasıl durduralım?</p>
+      <button id="finish" type="button">Okunanları kaydet</button>
+      <button id="pause" type="button">Duraklat, sonra devam et</button>
+      <button id="cancel" class="danger" type="button">Kaydetmeden çık</button>
+      <button id="stop-keep" class="history-link" type="button">Vazgeç, devam etsin</button>
+    </div>
+    <div class="popup-links">
+      <button id="history" class="history-link" type="button">Aktarma geçmişi</button>
+      <button id="discard" class="history-link" type="button" hidden>Taslağı sil</button>
+    </div>
+    <div id="discard-confirm" class="discard-confirm" role="group" aria-labelledby="discard-question" hidden>
+      <p id="discard-question">Bekleyen aktarma taslağı silinsin mi?</p>
+      <div class="actions">
+        <button id="discard-keep" type="button">Vazgeç</button>
+        <button id="discard-accept" class="danger" type="button">Taslağı sil</button>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

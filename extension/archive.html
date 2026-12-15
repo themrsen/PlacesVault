@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Google Haritalar listelerini bilgisayarında sakla, düzenle ve indir.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>PlacesVault</title>
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/styles.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 10.5-8 10.5S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.3"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.3"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.3"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.3"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 4h7.7l9.1 9.1a1.7 1.7 0 0 1 0 2.4l-4.8 4.8a1.7 1.7 0 0 1-2.4 0L4 11.2V4Z"/><path d="M8 8h.01" stroke-width="3"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-4.5 4.5L12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m-4.5-4.5L12 16l4.5-4.5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.4 15.4 4.5 4.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M6 12h12m-4.5-4.5L18 12l-4.5 4.5"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-9 9M9 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 4.1 2.3c-.9.6-1.4 1-1.4 2.2m0 3h.01"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M13.5 3.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10l-6.5-6.5Z"/><path d="M13 3.5V10h7M8 14h8m-8 3h6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14.5 6.5 3 3M5 19l4.2-.8 10-10a2.1 2.1 0 0 0-3-3l-10 10L5 19Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5 13.7 9a2 2 0 0 0 1.3 1.3l5.5 1.7-5.5 1.7a2 2 0 0 0-1.3 1.3L12 20.5 10.3 15A2 2 0 0 0 9 13.7L3.5 12 9 10.3A2 2 0 0 0 10.3 9Z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13M15 6.5v13"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5.5 5h13A2.5 2.5 0 0 1 21 7.5v7a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 3.5V17h-2A2.5 2.5 0 0 1 3 14.5v-7A2.5 2.5 0 0 1 5.5 5Z"/><path d="M8 10h8M8 13h5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11.5v5M12 7.5h.01"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4.8c0-.7.6-1.3 1.3-1.3h2.4c.7 0 1.3.6 1.3 1.3v1.7m3 0-.8 12.1a1.8 1.8 0 0 1-1.8 1.7H9.1a1.8 1.8 0 0 1-1.8-1.7L6.5 6.5m3.7 4v6m3.6-6v6"/></symbol>
+    <symbol id="i-merge" viewBox="0 0 24 24"><path d="M7 4v3.5c0 3 5 4.5 5 8.5v4M17 4v3.5c0 3-5 4.5-5 8.5"/><path d="m9 17.5 3 3 3-3"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">İçeriğe geç</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Arşiv menüsü">
+      <button class="brand" type="button" data-action="home" aria-label="PlacesVault ana sayfa">
+        <span class="brand-mark"><svg class="icon"><use href="#i-pin"/></svg></span>
+        <span>Places<span class="brand-tail">Vault</span></span>
+      </button>
+      <div class="nav-scroll" id="nav-scroll">
+        <nav class="navigation" id="navigation" aria-label="Yer görünümleri">
+          <div class="nav-group" id="primary-nav"></div>
+          <section class="nav-section">
+            <div class="section-label">
+              <h2>Kişisel kategoriler</h2>
+              <button type="button" class="icon-button" data-action="add-category" aria-label="Kategori ekle" title="Kategori ekle"><svg class="icon"><use href="#i-plus"/></svg></button>
+            </div>
+            <div class="nav-group" id="category-nav"></div>
+            <button type="button" class="nav-item nav-suggest" id="categorize-button" data-action="suggest-categories" hidden><svg class="icon"><use href="#i-sparkle"/></svg><span class="nav-text">Kategorilere ayır</span><span class="count-badge" id="categorize-count"></span></button>
+            <button type="button" class="nav-item nav-suggest" id="ai-button" data-action="ai-categorize" hidden><svg class="icon"><use href="#i-chat"/></svg><span class="nav-text">Yapay zekayla ayır</span></button>
+          </section>
+          <section class="nav-section" id="list-section" hidden>
+            <div class="section-label"><h2><button type="button" class="section-toggle" id="list-toggle" data-action="toggle-lists" aria-expanded="true" aria-controls="list-nav">Kaynak listeler<svg class="icon"><use href="#i-chevron"/></svg></button></h2></div>
+            <div class="nav-group" id="list-nav"></div>
+          </section>
+        </nav>
+      </div>
+      <footer class="sidebar-footer">
+        <button type="button" class="help-button" data-action="help"><svg class="icon"><use href="#i-help"/></svg> Nasıl çalışır?</button>
+        <button type="button" class="storage-label" id="storage-label" data-action="open-backup" aria-describedby="backup-status-detail" title="Yerlerin hiçbir sunucuya gönderilmez, yalnız bu tarayıcıda durur. Başka bir bilgisayara ya da tarayıcıya taşımak için yedek indir.">
+          <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+          <span class="storage-text"><span id="storage-mode">Yalnız bu tarayıcıda</span><small id="backup-status-detail">Henüz yedek yok</small></span>
+        </button>
+      </footer>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1">
+      <header class="page-header">
+        <div class="page-title">
+          <div class="heading-line">
+            <span id="view-mark" class="view-mark" hidden></span>
+            <h1 id="view-title" tabindex="-1">Yerlerim</h1>
+            <button type="button" id="edit-category" class="icon-button category-edit" data-action="edit-category" aria-label="Kategoriyi düzenle" title="Kategoriyi düzenle" hidden><svg class="icon"><use href="#i-edit"/></svg></button>
+          </div>
+          <p id="view-caption">Google Haritalar’da kaydettiğin yerlerin kişisel arşivi.</p>
+        </div>
+        <div class="page-actions" id="page-actions" hidden>
+          <button type="button" class="button secondary" id="health-button" data-action="open-health" hidden><span class="health-ok" id="health-ok" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span> Arşiv sağlığı <span class="count-badge attention" id="health-count" hidden></span></button>
+          <button type="button" class="button secondary" id="history-button" data-action="open-history" aria-label="Geçmiş, aktarma sonuçları" title="Aktarma geçmişi"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg> Geçmiş</button>
+          <button type="button" class="button secondary" id="export-places" data-action="export"><svg class="icon"><use href="#i-download"/></svg> İndir</button>
+          <button type="button" class="button primary" id="import-places" data-action="import"><svg class="icon"><use href="#i-plus"/></svg> Yer ekle</button>
+        </div>
+      </header>
+
+      <section id="notice" class="notice" aria-live="polite" hidden></section>
+      <div id="nearby-controls" class="nearby-controls" hidden>
+        <label class="select-field">
+          <span>Kuş uçuşu yarıçap</span>
+          <select id="nearby-radius"><option value="1">1 km</option><option value="5" selected>5 km</option><option value="20">20 km</option><option value="50">50 km</option></select>
+          <svg class="icon"><use href="#i-chevron"/></svg>
+        </label>
+        <button type="button" class="button small secondary" data-action="home">Tüm yerler</button>
+      </div>
+      <div id="category-activity" class="category-activity" hidden>
+        <strong id="category-new-count"></strong>
+        <label class="check-label" id="show-new-only-field"><input id="show-new-only" type="checkbox"> Sadece bunları göster</label>
+        <button type="button" class="button small secondary" data-action="mark-category-seen">Kategorileri onayla</button>
+      </div>
+      <section id="demo-banner" class="notice demo-banner" hidden>
+        <div><strong>Örnek arşiv</strong><span> Görünümleri ve kategorileri burada deneyebilirsin.</span></div>
+        <button type="button" class="button quiet" data-action="exit-demo">Örnekleri kapat</button>
+      </section>
+
+      <div id="welcome" hidden>
+        <section class="welcome" id="welcome-drop" aria-labelledby="welcome-title">
+          <div class="map-art" aria-hidden="true"><div class="map-blocks"></div><div class="map-river"></div><div class="map-marker marker-small"><svg class="icon"><use href="#i-pin"/></svg></div><div class="map-marker marker-main"><svg class="icon"><use href="#i-pin"/></svg></div><div class="map-point"></div></div>
+          <div class="welcome-content">
+            <h2 id="welcome-title">Kayıtlı yerlerini<br class="wide-only"> buraya getir</h2>
+            <p id="welcome-copy">Takeout ZIP’ini, bir yer listesi CSV’sini veya PlacesVault yedeğini seç.</p>
+            <div class="welcome-actions">
+              <a id="open-maps" class="button primary" href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer" hidden><svg class="icon"><use href="#i-external"/></svg> Haritalar’ı aç</a>
+              <button type="button" id="welcome-picker" class="button primary" data-action="pick-files"><svg class="icon"><use href="#i-upload"/></svg> Dosya seç</button>
+              <button type="button" class="button quiet" data-action="add-place">Elle yer ekle</button>
+              <button type="button" class="button quiet" data-action="demo">Örnekleri gör <svg class="icon"><use href="#i-arrow"/></svg></button>
+            </div>
+            <span class="file-types">ZIP, CSV, JSON, GeoJSON</span>
+          </div>
+        </section>
+        <section class="source-grid" aria-label="Dosya kaynakları">
+          <button type="button" class="source-card" data-action="takeout-help">
+            <span class="source-icon"><svg class="icon"><use href="#i-download"/></svg></span>
+            <span><strong>Google Takeout</strong><small>Kaydettiğin listelerin arşivini indir.</small></span>
+            <svg class="icon source-arrow"><use href="#i-arrow"/></svg>
+          </button>
+        </section>
+      </div>
+
+      <section id="collection" aria-label="Yer listesi" hidden>
+        <div class="toolbar">
+          <label class="search-field"><svg class="icon"><use href="#i-search"/></svg><span class="sr-only">Yerlerde ara</span><input id="search" type="search" placeholder="Yer, liste veya not ara" autocomplete="off" aria-keyshortcuts="/"><kbd class="shortcut" aria-hidden="true">/</kbd></label>
+          <div class="view-switch" role="group" aria-label="Görünüm">
+            <button type="button" class="view-option" id="show-list" data-action="show-list" aria-pressed="true"><svg class="icon"><use href="#i-list"/></svg><span class="view-label">Liste</span></button>
+            <button type="button" class="view-option" id="show-map" data-action="show-map" aria-pressed="false"><svg class="icon"><use href="#i-map"/></svg><span class="view-label">Harita</span></button>
+          </div>
+          <button type="button" class="button secondary filter-toggle" data-action="toggle-filters" id="filter-toggle" aria-expanded="false" aria-controls="filter-options">Filtreler<span id="filter-count" hidden></span><svg class="icon"><use href="#i-chevron"/></svg></button>
+          <div class="filter-options" id="filter-options">
+          <div class="multi-filter" id="country-field" hidden>
+            <button type="button" class="select-field multi-toggle" id="country-toggle" data-action="toggle-multi" data-filter="countries" aria-expanded="false" aria-controls="country-panel"><span class="multi-summary" id="country-summary">Tüm ülkeler</span><svg class="icon"><use href="#i-chevron"/></svg></button>
+            <div class="multi-panel" id="country-panel" role="group" tabindex="-1" aria-label="Ülkeler" hidden>
+              <label class="multi-search"><svg class="icon"><use href="#i-search"/></svg><span class="sr-only">Ülkelerde ara</span><input type="search" id="country-search" placeholder="Ülke ara" autocomplete="off" data-multi-search="countries"></label>
+              <div class="multi-options" id="country-options"></div>
+              <p class="multi-empty" id="country-empty" hidden>Eşleşen ülke yok</p>
+              <div class="multi-footer"><button type="button" class="button small quiet" data-action="clear-multi" data-filter="countries">Seçimi temizle</button><button type="button" class="button small primary" data-action="toggle-multi" data-filter="countries">Tamam</button></div>
+            </div>
+          </div>
+          <div class="multi-filter" id="city-field" hidden>
+            <button type="button" class="select-field multi-toggle" id="city-toggle" data-action="toggle-multi" data-filter="cities" aria-expanded="false" aria-controls="city-panel"><span class="multi-summary" id="city-summary">Tüm şehirler</span><svg class="icon"><use href="#i-chevron"/></svg></button>
+            <div class="multi-panel" id="city-panel" role="group" tabindex="-1" aria-label="Şehirler" hidden>
+              <label class="multi-search"><svg class="icon"><use href="#i-search"/></svg><span class="sr-only">Şehirlerde ara</span><input type="search" id="city-search" placeholder="Şehir ara" autocomplete="off" data-multi-search="cities"></label>
+              <div class="multi-options" id="city-options"></div>
+              <p class="multi-empty" id="city-empty" hidden>Eşleşen şehir yok</p>
+              <div class="multi-footer"><button type="button" class="button small quiet" data-action="clear-multi" data-filter="cities">Seçimi temizle</button><button type="button" class="button small primary" data-action="toggle-multi" data-filter="cities">Tamam</button></div>
+            </div>
+          </div>
+          <label class="select-field" id="minimum-rating-field" hidden><span class="sr-only">En düşük Google puanı</span><select id="minimum-rating"><option value="">Tüm puanlar</option><option value="3">3 ve üzeri</option><option value="3.5">3,5 ve üzeri</option><option value="4">4 ve üzeri</option><option value="4.1">4,1 ve üzeri</option><option value="4.2">4,2 ve üzeri</option><option value="4.3">4,3 ve üzeri</option><option value="4.4">4,4 ve üzeri</option><option value="4.5">4,5 ve üzeri</option><option value="4.6">4,6 ve üzeri</option><option value="4.7">4,7 ve üzeri</option><option value="4.8">4,8 ve üzeri</option><option value="4.9">4,9 ve üzeri</option><option value="5">5 puan</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+          <label class="select-field review-field" id="minimum-reviews-field" hidden><span>En az yorum</span><input id="minimum-reviews" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-describedby="minimum-reviews-error"></label>
+          <label class="select-field" id="completeness-field" hidden><span class="sr-only">Kayıt bilgilerine göre filtrele</span><select id="completeness"><option value="">Tüm kayıtlar</option><optgroup id="missing-field-options" label="Eksik alanlar"></optgroup><optgroup id="source-status-options" label="Haritalar’daki durum" hidden><option value="removed">Bu yer artık yok</option><option value="closed_permanently">Kalıcı olarak kapalı</option><option value="closed_temporarily">Geçici olarak kapalı</option></optgroup></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+          <label class="select-field" id="personal-tag-field" hidden><span class="sr-only">Kişisel etikete göre filtrele</span><select id="personal-tag"><option value="">Tüm kişisel etiketler</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+          <label class="select-field" id="visit-filter-field" hidden><span class="sr-only">Ziyaret durumuna göre filtrele</span><select id="visit-filter"><option value="">Tüm ziyaret durumları</option><option value="planned">Planlananlar</option><option value="visited">Ziyaret edilenler</option><option value="unassigned">Durumu seçilmemiş</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+          <label class="select-field reviewed-field" id="reviewed-field" hidden><input id="reviewed-only" type="checkbox"> Değerlendirdiklerim</label>
+          <label class="select-field"><span class="sr-only">Sıralama</span><select id="sort"><option value="name">Ada göre</option><option value="recent">Son eklenenler</option><option value="saved">En eski kaydedilenler</option><option value="category">Kategoriye göre</option><option value="rating">En yüksek puan</option><option value="reviews">En çok yorum</option><option value="distance" id="sort-distance" hidden disabled>Mesafeye göre</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+          <div class="multi-filter columns-field" id="columns-field" hidden>
+            <button type="button" class="select-field multi-toggle" id="columns-toggle" data-action="toggle-columns" aria-expanded="false" aria-controls="columns-panel"><span class="multi-summary" id="columns-summary">Sütunlar</span><svg class="icon"><use href="#i-chevron"/></svg></button>
+            <div class="multi-panel columns-panel" id="columns-panel" role="group" tabindex="-1" aria-label="Gösterilen sütunlar" hidden>
+              <div class="multi-options" id="columns-options"></div>
+              <div class="multi-footer"><button type="button" class="button small quiet" data-action="show-columns">Tümünü göster</button><button type="button" class="button small primary" data-action="toggle-columns">Tamam</button></div>
+            </div>
+          </div>
+          <p class="filter-error" id="minimum-reviews-error" role="status" hidden>Yorum sayısı için 0 veya daha büyük bir tam sayı gir.</p>
+          </div>
+        </div>
+        <div id="bulk-bar" class="bulk-bar" hidden>
+          <strong id="bulk-count"></strong>
+          <button type="button" class="button small secondary" data-action="bulk-category"><svg class="icon"><use href="#i-tag"/></svg> Kategori ata</button>
+          <button type="button" class="button small secondary" id="bulk-uncategorize" data-action="bulk-uncategorize" hidden>Kategoriden çıkar</button>
+          <button type="button" class="button small danger" data-action="bulk-delete"><svg class="icon"><use href="#i-trash"/></svg> Sil</button>
+          <button type="button" class="button small quiet" data-action="unselect">Seçimi kaldır</button>
+        </div>
+        <div id="rows-area" class="table-card" hidden>
+          <div class="table-scroll">
+          <table id="places-table">
+            <thead><tr>
+              <th class="select-cell" scope="col"><input type="checkbox" id="select-all" aria-label="Filtreye uyan tüm yerleri seç"></th>
+              <th scope="col">Yer</th><th class="lists-cell" id="lists-column" scope="col">Kaynak listeler</th>
+              <th class="column-cell rating-cell" data-column="rating" scope="col" hidden>Puan</th><th class="column-cell reviews-cell" data-column="reviews" scope="col" hidden>Yorum</th>
+              <th class="column-cell visit-cell" data-column="visit" scope="col" hidden>Ziyaret</th><th class="column-cell tags-cell" data-column="tags" scope="col" hidden>Kişisel etiketler</th>
+              <th class="column-cell type-cell" data-column="type" scope="col" hidden>Google kategorisi</th>
+              <th class="category-cell" id="category-column" scope="col">Kişisel kategori</th>
+              <th class="external-cell" scope="col"><span class="sr-only">Google Haritalar</span></th>
+            </tr></thead>
+            <tbody id="places-body"></tbody>
+          </table>
+          </div>
+          <footer class="table-footer">
+            <span id="result-count" aria-live="polite"></span>
+            <div class="pager" id="pager" hidden>
+              <button type="button" class="icon-button previous" data-action="prev" aria-label="Önceki sayfa"><svg class="icon"><use href="#i-arrow"/></svg></button>
+              <span id="page-count"></span>
+              <button type="button" class="icon-button" data-action="next" aria-label="Sonraki sayfa"><svg class="icon"><use href="#i-arrow"/></svg></button>
+            </div>
+          </footer>
+        </div>
+        <section id="map-area" class="table-card map-area" aria-label="Harita" hidden>
+          <div id="map-consent" class="map-consent" hidden>
+            <span class="source-icon"><svg class="icon"><use href="#i-map"/></svg></span>
+            <h2>Yerlerini haritada gör</h2>
+            <p>Harita görüntüleri OpenFreeMap’ten gelir. Bunun için tarayıcın OpenFreeMap’e bağlanır; OpenFreeMap IP adresini ve haritada baktığın bölgeyi görebilir. Yerlerin, notların ve listelerin hiçbir yere gönderilmez.</p>
+            <p id="map-consent-cdn" hidden>Haritayı çizen MapLibre programı da jsDelivr’den indirilir. PlacesVault dosyanın değişmediğini doğrulamadan onu çalıştırmaz.</p>
+            <p class="muted" id="map-consent-memory"></p>
+            <div class="map-consent-actions"><button type="button" class="button primary" data-action="allow-map">Haritayı aç</button><button type="button" class="button quiet" data-action="show-list">Listeye dön</button></div>
+          </div>
+          <div id="map-status" class="map-status" role="status" hidden><span id="map-status-text"></span><button type="button" class="button small secondary" id="map-retry" data-action="allow-map" hidden>Yeniden dene</button></div>
+          <div id="map-canvas" class="map-canvas" hidden></div>
+          <footer class="table-footer" id="map-footer" hidden>
+            <span id="map-count" aria-live="polite"></span>
+            <button type="button" class="button small quiet" data-action="forget-map">Harita onayını geri al</button>
+          </footer>
+        </section>
+        <div id="no-results" class="no-results" hidden>
+          <span class="source-icon"><svg class="icon"><use href="#i-search"/></svg></span>
+          <h2 id="no-results-title">Eşleşen yer yok</h2>
+          <p id="no-results-copy"></p>
+          <button type="button" class="button secondary" id="clear-filters" data-action="clear">Filtreleri temizle</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <input id="file-input" type="file" accept=".zip,.csv,.json,.geojson" multiple hidden>
+  <input id="takeout-input" type="file" accept=".zip,.csv,.json,.geojson" multiple hidden>
+  <input id="restore-input" type="file" accept=".json,application/json" hidden>
+  <datalist id="category-options"></datalist>
+
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <div class="dialog-header"><h2 id="import-title">Yer ekle</h2><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body import-ways">
+      <section class="import-way" id="import-from-maps" aria-labelledby="import-maps-title" hidden>
+        <span class="source-icon"><svg class="icon"><use href="#i-pin"/></svg></span>
+        <div><h3 id="import-maps-title">Google Haritalar’dan</h3><p class="muted">Kaydedilenler’den bir liste aç, PlacesVault simgesine tıkla ve <strong>Listeyi aktar</strong>’ı seç.</p></div>
+        <a class="button secondary" href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-external"/></svg> Haritalar’ı aç</a>
+      </section>
+      <section class="import-way dialog-drop" id="dialog-drop" aria-labelledby="import-file-title">
+        <span class="source-icon"><svg class="icon"><use href="#i-upload"/></svg></span>
+        <div><h3 id="import-file-title">Dosyadan</h3><p class="muted">Takeout ZIP’i, liste CSV’si veya PlacesVault yedeği. Dosyaları buraya sürükleyebilirsin.</p></div>
+        <div class="import-actions">
+          <button type="button" class="button primary" data-action="pick-files">Dosya seç</button>
+          <button type="button" class="button secondary" data-action="pick-takeout">Takeout ile tamamla</button>
+        </div>
+      </section>
+      <div id="import-feedback" class="import-feedback" aria-live="polite" hidden></div>
+      <button class="button secondary cancel-import" type="button" id="cancel-import" data-action="cancel-import" hidden>Okumayı iptal et</button>
+      <section class="import-way" aria-labelledby="import-manual-title">
+        <span class="source-icon"><svg class="icon"><use href="#i-edit"/></svg></span>
+        <div><h3 id="import-manual-title">Elle</h3><p class="muted">Tek bir yeri adı ve Haritalar bağlantısıyla ekle.</p></div>
+        <button class="button secondary" type="button" data-action="add-place">Elle ekle</button>
+      </section>
+      <button class="button quiet import-help" type="button" data-action="help"><svg class="icon"><use href="#i-help"/></svg> Dosyalarımı nereden alırım?</button>
+    </div>
+  </dialog>
+
+  <dialog id="history-dialog" class="history-dialog" aria-labelledby="history-title">
+    <div class="dialog-header"><h2 id="history-title" tabindex="-1">Aktarma geçmişi</h2><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body history-body">
+      <p class="muted" id="history-empty">Henüz kaydedilmiş aktarma yok. Bir Google Haritalar listesi veya dosya eklediğinde sonuçları burada görebilirsin.</p>
+      <ol class="history-list" id="history-list" aria-label="Önce en yeni aktarmalar"></ol>
+      <button class="button secondary" type="button" data-action="history-more" id="history-more" hidden>Daha fazla göster</button>
+    </div>
+  </dialog>
+
+  <dialog id="takeout-dialog" class="takeout-dialog" aria-labelledby="takeout-title">
+    <div class="dialog-header"><h2 id="takeout-title">Takeout ile tamamla</h2><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body takeout-body">
+      <p class="muted" id="takeout-caption"></p>
+      <p class="takeout-missing" id="takeout-missing" hidden></p>
+      <dl class="takeout-stats" aria-live="polite" aria-label="Aktarma özeti">
+        <div><dt>Yeni yer</dt><dd id="takeout-added"></dd></div>
+        <div><dt>Güncellenecek yer</dt><dd id="takeout-updated"></dd></div>
+        <div><dt>Bağlantı eklenecek</dt><dd id="takeout-links"></dd></div>
+        <div><dt>Koordinat eklenecek</dt><dd id="takeout-coordinates"></dd></div>
+        <div><dt>Adres eklenecek</dt><dd id="takeout-addresses"></dd></div>
+        <div><dt>Kontrol bekleyen</dt><dd id="takeout-pending"></dd></div>
+      </dl>
+      <label id="takeout-reviews-field" class="check-label" hidden><input id="takeout-reviews" type="checkbox" checked> <span id="takeout-reviews-label">Kendi Google değerlendirmelerimi ekle</span></label>
+      <section id="takeout-choices" aria-labelledby="takeout-choices-title" hidden>
+        <h3 id="takeout-choices-title">Eşleşmeleri kontrol et</h3>
+        <p class="muted">Beklettiğin yerleri aynı dosyayla daha sonra tekrar kontrol edebilirsin.</p>
+        <div id="takeout-candidates" class="takeout-candidates"></div>
+      </section>
+      <div id="takeout-error" class="form-error" role="status" hidden></div>
+      <p class="muted" id="takeout-unchanged" hidden></p>
+    </div>
+    <div class="dialog-footer"><button type="button" class="button secondary" data-action="close">Vazgeç</button><button type="button" class="button primary" id="takeout-apply" data-action="apply-takeout">Arşivi tamamla</button></div>
+  </dialog>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-header"><h2 id="help-title">Dosyalarını getir</h2><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body help-body">
+      <details id="takeout-guide" open><summary>Google Takeout</summary>
+        <ol><li>Takip eden bağlantıdan Google Takeout’u aç ve tüm seçimleri kaldır.</li><li><strong>Saved / Kaydedilenler</strong> seçeneğini işaretle. Yıldızlı yerler için <strong>Maps (your places)</strong> seçeneğini de işaretle.</li><li>ZIP olarak dışa aktar ve inen dosyayı PlacesVault’ta seç. Arşivi açtıysan ilgili CSV veya JSON dosyalarını seçebilirsin.</li></ol>
+        <a class="button secondary" href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">Google Takeout’u aç <svg class="icon"><use href="#i-external"/></svg></a>
+      </details>
+      <p class="help-note"><svg class="icon"><use href="#i-lock"/></svg><span>Chrome eklentisi ve HTML dosyası arşivlerini ayrı saklar. Aralarında geçiş yapmak veya arşivini başka bir cihaza taşımak için JSON yedeği indir ve hedef arşive ekle.</span></p>
+    </div>
+  </dialog>
+
+  <dialog id="health-dialog" class="suggestions-dialog" aria-labelledby="health-title">
+    <div class="dialog-header"><h2 id="health-title" tabindex="-1">Arşiv sağlığı</h2><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body">
+      <p class="health-caption" id="health-caption"></p>
+      <ul class="health-list">
+        <li class="health-row" id="health-backup">
+          <span class="health-mark" aria-hidden="true"><svg class="icon"><use href="#i-download"/></svg></span>
+          <span class="health-text"><strong>Yedek</strong><small id="health-backup-detail"></small></span>
+          <button type="button" class="button small secondary" data-action="open-backup">Yedekleme</button>
+        </li>
+        <li class="health-row" id="health-duplicates" hidden>
+          <span class="health-mark" aria-hidden="true"><svg class="icon"><use href="#i-merge"/></svg></span>
+          <span class="health-text"><strong id="duplicates-title"></strong><small>Aynı Google yerini gösteren kayıtlar tek kayıtta toplanabilir</small></span>
+          <button type="button" class="button small secondary" id="find-duplicates" data-action="find-duplicates" hidden>Birleştir</button>
+        </li>
+        <li class="health-row" id="health-auto" hidden>
+          <span class="health-mark" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+          <span class="health-text"><strong id="health-auto-title"></strong><small>Eski sürüm eklerken otomatik atadı</small></span>
+          <button type="button" class="button small secondary" data-action="view" data-view="auto" data-name="">Gözden geçir</button>
+        </li>
+        <li class="health-row" id="health-uncategorized" hidden>
+          <span class="health-mark" aria-hidden="true"><svg class="icon"><use href="#i-sparkle"/></svg></span>
+          <span class="health-text"><strong id="health-uncategorized-title"></strong><small id="health-uncategorized-detail"></small></span>
+          <button type="button" class="button small secondary" id="suggest-categories" data-action="suggest-categories" hidden>Kategorilere ayır</button>
+          <button type="button" class="button small secondary" id="health-ai" data-action="ai-categorize" hidden>Yapay zekaya sor</button>
+          <button type="button" class="button small secondary" id="view-uncategorized" data-action="view" data-view="uncategorized" data-name="" hidden>Yerleri gör</button>
+        </li>
+      </ul>
+      <ul class="health-list" id="health-status" hidden></ul>
+      <details class="health-gaps" id="health-gaps" hidden>
+        <summary>
+          <span class="health-mark" aria-hidden="true"><svg class="icon"><use href="#i-info"/></svg></span>
+          <span class="health-text"><strong id="health-gaps-title"></strong><small>Google’dan gelmeyen bilgiler</small></span>
+          <svg class="icon health-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </summary>
+        <ul class="health-gap-list" id="health-details"></ul>
+        <div class="health-gaps-action">
+          <p class="muted field-hint" id="health-gaps-hint"></p>
+          <button type="button" class="button small secondary" id="complete-details" data-action="complete-details"></button>
+        </div>
+      </details>
+    </div>
+  </dialog>
+
+  <dialog id="backup-dialog" aria-labelledby="backup-title">
+    <div class="dialog-header"><div class="dialog-heading"><button type="button" class="dialog-back" data-action="back-to-health" hidden><svg class="icon"><use href="#i-arrow"/></svg> Arşiv sağlığı</button><h2 id="backup-title" tabindex="-1">Yedekleme</h2></div><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body backup-body">
+      <p class="backup-summary" id="backup-summary"></p>
+      <div class="backup-actions">
+        <button type="button" class="button primary" id="backup-now" data-action="backup-now"><svg class="icon"><use href="#i-download"/></svg> Yedek indir</button>
+      </div>
+      <p class="muted field-hint">Eklentiyi kaldırırsan arşiv de silinir. Yedek dosyası yerleri, kategorileri, notları ve geçmişi geri getirir.</p>
+      <div id="auto-backup-field" class="auto-backup" hidden>
+        <label class="check-label"><input type="checkbox" id="auto-backup"> Her hafta otomatik yedekle</label>
+        <p class="muted field-hint">Arşivi açtığında son yedek bir haftadan eskiyse yenisi İndirilenler/PlacesVault klasörüne iner.</p>
+      </div>
+      <section class="backup-restore" aria-labelledby="restore-title">
+        <h3 id="restore-title">Yedekten geri yükle</h3>
+        <p class="muted field-hint">Önce yedek dosyasını seç. Neyin değişeceğini gördükten sonra karar verirsin.</p>
+        <div class="backup-actions"><button type="button" class="button secondary" id="restore-pick" data-action="restore-pick"><svg class="icon"><use href="#i-upload"/></svg> Yedek dosyası seç</button></div>
+        <div id="restore-confirm" class="restore-confirm" hidden>
+          <p class="restore-file" id="restore-file"></p>
+          <fieldset class="restore-choices">
+            <legend class="sr-only">Yedekle ne yapılsın?</legend>
+            <label class="restore-choice"><input type="radio" name="restore-mode" value="merge" id="restore-merge" checked><span><strong>Eksik yerleri ekle</strong><small id="restore-merge-detail"></small></span></label>
+            <label class="restore-choice"><input type="radio" name="restore-mode" value="replace" id="restore-replace"><span><strong>Yedekteki haline döndür</strong><small id="restore-summary"></small></span></label>
+          </fieldset>
+          <div class="backup-actions">
+            <button type="button" class="button quiet" data-action="restore-cancel">Vazgeç</button>
+            <button type="button" class="button primary" id="restore-apply" data-action="restore-apply">Ekle</button>
+          </div>
+        </div>
+      </section>
+      <div id="backup-error" class="form-error" role="status" hidden></div>
+    </div>
+  </dialog>
+
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <div class="dialog-header"><h2 id="export-title">İndir</h2><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body export-options">
+      <label class="field-stack export-scope">İndirilecek yerler<select id="export-scope"></select></label>
+      <button type="button" class="source-card" data-action="export-csv"><span class="source-icon"><svg class="icon"><use href="#i-file"/></svg></span><span><strong>CSV</strong><small id="export-csv-count"></small></span><svg class="icon source-arrow"><use href="#i-download"/></svg></button>
+      <button type="button" id="export-kml" class="source-card" data-action="export-kml"><span class="source-icon"><svg class="icon"><use href="#i-pin"/></svg></span><span><strong>KML</strong><small id="export-kml-count"></small></span><svg class="icon source-arrow"><use href="#i-download"/></svg></button>
+      <button type="button" id="export-geo" class="source-card" data-action="export-geo"><span class="source-icon"><svg class="icon"><use href="#i-pin"/></svg></span><span><strong>GeoJSON</strong><small id="export-geo-count"></small></span><svg class="icon source-arrow"><use href="#i-download"/></svg></button>
+      <button type="button" id="export-gpx" class="source-card" data-action="export-gpx"><span class="source-icon"><svg class="icon"><use href="#i-pin"/></svg></span><span><strong>GPX</strong><small id="export-gpx-count"></small></span><svg class="icon source-arrow"><use href="#i-download"/></svg></button>
+      <div class="print-option">
+        <button type="button" id="export-print" class="source-card" data-action="export-print"><span class="source-icon"><svg class="icon"><use href="#i-file"/></svg></span><span><strong>Yazdır veya PDF kaydet</strong><small id="export-print-count"></small></span><svg class="icon source-arrow"><use href="#i-chevron"/></svg></button>
+        <label id="print-notes-field" class="check-label" hidden><input type="checkbox" id="print-notes"> Yazdırırken kişisel notlarımı ekle</label>
+      </div>
+      <button type="button" class="source-card" data-action="export-json"><span class="source-icon"><svg class="icon"><use href="#i-lock"/></svg></span><span><strong>JSON yedeği</strong><small id="export-json-count"></small></span><svg class="icon source-arrow"><use href="#i-download"/></svg></button>
+    </div>
+  </dialog>
+
+  <dialog id="place-dialog" aria-labelledby="place-title">
+    <div class="dialog-header"><h2 id="place-title">Yeri düzenle</h2><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <form id="place-form">
+      <div class="dialog-body field-stack">
+        <label>Yer adı<input name="name" required maxlength="250" autocomplete="off"></label>
+        <details id="place-link-details">
+          <summary>Harita bağlantısı</summary>
+          <div class="field-stack address-fields">
+            <label>Google Haritalar bağlantısı<input name="mapsUrl" type="text" inputmode="url" maxlength="2048" placeholder="Bağlantıyı yapıştır" autocomplete="off" dir="ltr" aria-describedby="place-link-hint"></label>
+            <p class="muted field-hint" id="place-link-hint">Google Haritalar’da yerin Paylaş menüsünden bağlantıyı kopyalayıp buraya yapıştır.</p>
+          </div>
+        </details>
+        <div class="field-row">
+          <label>Kişisel kategori<input name="category" list="category-options" maxlength="80" placeholder="Kategori seç veya yaz" autocomplete="off"></label>
+          <label>Ziyaret durumu<select name="visitStatus"><option value="">Belirtilmedi</option><option value="planned">Planlandı</option><option value="visited">Ziyaret edildi</option></select></label>
+        </div>
+        <div><label>Kişisel etiketler<input name="personalTags" maxlength="500" placeholder="Kahvaltı, hafta sonu" autocomplete="off" aria-describedby="personal-tags-hint"></label><p id="personal-tags-hint" class="muted field-hint">Etiketleri virgülle ayır.</p></div>
+        <label>Kişisel not<textarea name="note" rows="3" maxlength="5000" placeholder="Bu yer hakkında notun"></textarea></label>
+        <details id="place-address"><summary>Adres ve şehir</summary><div class="field-stack address-fields"><label>Adres<input name="address" maxlength="500" autocomplete="off"></label><label>Şehir<input name="city" maxlength="120" autocomplete="off"></label></div></details>
+        <details id="place-metrics" hidden>
+          <summary>Puanı ve yorum sayısını güncelle</summary>
+          <div class="field-stack address-fields">
+            <a class="button small secondary" id="place-metrics-link" target="_blank" rel="noopener noreferrer">Google Haritalar’da aç</a>
+            <p class="muted" id="place-metrics-hint">Haritalar’da gördüğün değerleri gir veya puan alanına 4,7 ★ (2.621) gibi bir satır yapıştır.</p>
+            <div class="field-row">
+              <label>Google puanı<input name="rating" inputmode="decimal" maxlength="12" placeholder="4,7" autocomplete="off" aria-describedby="place-metrics-hint"></label>
+              <label>Google yorum sayısı<input name="reviewCount" inputmode="numeric" maxlength="25" placeholder="2.621" autocomplete="off"></label>
+            </div>
+            <p class="muted" id="place-metrics-feedback" role="status" hidden></p>
+          </div>
+        </details>
+        <details id="place-details"><summary>Kaynak bilgileri</summary><dl id="source-details"></dl></details>
+        <div id="place-error" class="form-error" role="alert" hidden></div>
+      </div>
+      <div class="dialog-footer"><button type="button" class="button danger" id="delete-place" data-action="delete-place">Yeri sil</button><button type="button" class="button secondary" id="place-nearby" data-action="place-nearby" hidden>Yakındaki kayıtlar</button><button type="submit" class="button primary" id="place-save">Kaydet</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="suggestions-dialog" class="suggestions-dialog" aria-labelledby="suggestions-title">
+    <div class="dialog-header"><div class="dialog-heading"><button type="button" class="dialog-back" data-action="back-to-health" hidden><svg class="icon"><use href="#i-arrow"/></svg> Arşiv sağlığı</button><button type="button" class="dialog-return" id="suggestions-ai-back" data-action="back-to-ai" hidden><svg class="icon"><use href="#i-arrow"/></svg> Yapay zekanın cevabı</button><h2 id="suggestions-title" tabindex="-1">Kategorilere ayır</h2></div><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body">
+      <p class="muted" id="suggestions-caption"></p>
+      <ul class="suggestion-groups" id="suggestions-list"></ul>
+      <section class="unsure" id="suggestions-unsure" aria-labelledby="unsure-title" hidden>
+        <h3 id="unsure-title"><span id="unsure-title-text">Emin olmadıklarım</span> <span class="count-badge" id="unsure-count"></span></h3>
+        <p class="muted field-hint" id="unsure-hint">Google türü olmayan yerleri adlarından ya da liste adlarından tahmin ettim. Doğru bulduğun kategorileri işaretle.</p>
+        <ul class="suggestion-groups" id="unsure-list"></ul>
+      </section>
+      <p class="ai-offer" id="suggestions-ai" hidden><button type="button" class="button small secondary" data-action="ai-categorize"><svg class="icon"><use href="#i-chat"/></svg> <span id="suggestions-ai-text"></span></button></p>
+      <p class="form-error" id="suggestions-error" role="status" hidden></p>
+    </div>
+    <div class="dialog-footer"><button type="button" id="suggestions-skip" class="button quiet footer-start" data-action="skip-suggestions" hidden></button><button type="button" id="suggestions-close" class="button secondary" data-action="close">Vazgeç</button><button type="button" class="button primary" id="suggestions-save" data-action="apply-suggestions">Kategorilere ayır</button></div>
+  </dialog>
+
+  <dialog id="ai-dialog" class="suggestions-dialog" aria-labelledby="ai-title">
+    <div class="dialog-header"><div class="dialog-heading"><button type="button" class="dialog-back" data-action="back-to-health" hidden><svg class="icon"><use href="#i-arrow"/></svg> Arşiv sağlığı</button><h2 id="ai-title" tabindex="-1">Yapay zekayla kategorilere ayır</h2></div><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body">
+      <p class="muted">İstemi kopyala ve kullandığın yapay zeka sohbetine (ChatGPT, Claude, Gemini…) yapıştır. Gelen cevabı aşağıya yapıştır; neyin uygulanacağına önizlemede sen karar verirsin.</p>
+      <fieldset class="ai-scope">
+        <legend>Hangi yerler?</legend>
+        <label class="check-label"><input type="radio" name="ai-scope" value="uncategorized" id="ai-scope-uncategorized"> <span id="ai-scope-uncategorized-text">Kategorisiz yerler</span></label>
+        <label class="check-label"><input type="radio" name="ai-scope" value="all" id="ai-scope-all"> <span id="ai-scope-all-text">Tüm yerler</span></label>
+      </fieldset>
+      <p class="ai-magic" id="ai-magic" hidden><span id="ai-magic-text"></span> <button type="button" class="button small quiet" data-action="suggest-categories">Önce Kategorilere ayır</button></p>
+      <ol class="ai-steps">
+        <li>
+          <h3>İstemi kopyala</h3>
+          <div class="ai-parts" id="ai-parts"></div>
+          <p class="muted field-hint" id="ai-copy-status" role="status"></p>
+          <details class="ai-prompt" id="ai-prompt-details"><summary>İstemi göster</summary><textarea id="ai-prompt" rows="8" readonly aria-label="İstem"></textarea></details>
+        </li>
+        <li>
+          <h3><label for="ai-answer">Cevabı buraya yapıştır</label></h3>
+          <textarea id="ai-answer" rows="7" placeholder="abc23 | Kafeler" spellcheck="false" aria-describedby="ai-answer-hint"></textarea>
+          <p class="muted field-hint" id="ai-answer-hint">Birden çok bölüm varsa cevapları alt alta yapıştırabilirsin.</p>
+        </li>
+      </ol>
+      <p class="muted field-hint ai-privacy"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> <span id="ai-privacy"></span></p>
+      <p class="form-error" id="ai-error" role="status" hidden></p>
+    </div>
+    <div class="dialog-footer"><button type="button" class="button secondary" data-action="close">Vazgeç</button><button type="button" class="button primary" id="ai-save" data-action="read-ai-answer">Cevabı oku</button></div>
+  </dialog>
+
+  <dialog id="duplicates-dialog" class="suggestions-dialog" aria-labelledby="duplicates-title">
+    <div class="dialog-header"><div class="dialog-heading"><button type="button" class="dialog-back" data-action="back-to-health" hidden><svg class="icon"><use href="#i-arrow"/></svg> Arşiv sağlığı</button><h2 id="duplicates-title" tabindex="-1">Kopya kayıtlar</h2></div><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body">
+      <p class="muted" id="duplicates-caption"></p>
+      <ul class="suggestion-groups" id="duplicates-list"></ul>
+      <p class="form-error" id="duplicates-error" role="status" hidden></p>
+    </div>
+    <div class="dialog-footer"><button type="button" id="duplicates-close" class="button secondary" data-action="close">Vazgeç</button><button type="button" class="button primary" id="duplicates-save" data-action="merge-duplicates">Seçilenleri birleştir</button></div>
+  </dialog>
+
+  <dialog id="category-dialog" aria-labelledby="category-title">
+    <div class="dialog-header"><h2 id="category-title">Kategori ekle</h2><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <form id="category-form">
+      <div class="dialog-body field-stack">
+        <label>Kategori adı<input name="category" maxlength="80" autocomplete="off"></label>
+        <p class="muted" id="bulk-hint" hidden>Mevcut kategorilerden birini seçebilir veya yeni bir ad yazabilirsin. Boş bırakırsan seçili yerlerin kategorisi kaldırılır.</p>
+        <div id="category-error" class="form-error" role="alert" hidden></div>
+      </div>
+      <div class="dialog-footer"><button type="button" id="delete-category" class="button danger" data-action="delete-category" hidden>Kategoriyi sil</button><button type="submit" class="button primary" id="category-save">Kaydet</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="dialog-header"><h2 id="confirm-title">Emin misin?</h2></div>
+    <div class="dialog-body"><p id="confirm-message" class="muted"></p></div>
+    <div class="dialog-footer">
+      <button type="button" class="button secondary" data-action="close">Vazgeç</button>
+      <button type="button" class="button danger-strong" id="confirm-accept" data-action="confirm-accept">Onayla</button>
+    </div>
+  </dialog>
+
+  <section id="print-sheet" class="print-sheet"></section>
+  <noscript><p class="no-script">PlacesVault’u kullanabilmek için tarayıcında JavaScript’i etkinleştir.</p></noscript>
+  <script type="module" src="../src/app.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { JSDOM } from 'jsdom';
+import { setGlobals } from './helpers/environment.mjs';
+import { fakeMapLibrary, fakeMapNetwork, useMapRuntime } from './helpers/fake-map.mjs';
+import { loadMapLibrary, mapBounds, mapLibraryCdn, mapLibraryFiles, mapLibraryVersion, mapPoints, mapRuntime, mapStyleUrl, openPlaceMap } from '../src/map-view.mjs';
+
+const vendor = new URL('../vendor/maplibre-gl/', import.meta.url);
+const quiet = { credentials: 'omit', referrerPolicy: 'no-referrer' };
+
+function page(t, url = 'https://placesvault.test/') {
+  const { window } = new JSDOM('<!doctype html><html><head></head><body><div id="map"></div></body></html>', { url });
+  t.after(() => window.close());
+  setGlobals(t, { document: window.document, CSSStyleSheet: window.CSSStyleSheet });
+  return window.document;
+}
+
+test('the hashes the single file checks belong to the MapLibre files the extension carries', async () => {
+  for (const [file, integrity] of Object.values(mapLibraryFiles)) {
+    const content = await readFile(new URL(file, vendor));
+    assert.equal(`sha384-${createHash('sha384').update(content).digest('base64')}`, integrity, file);
+  }
+  assert.match(await readFile(new URL('maplibre-gl.mjs', vendor), 'utf8'), new RegExp(`v${mapLibraryVersion.replaceAll('.', '\\.')}/LICENSE`));
+  assert.match(await readFile(new URL('LICENSE.txt', vendor), 'utf8'), /Redistribution and use in source and binary forms/);
+  assert.equal(mapLibraryCdn, `https://cdn.jsdelivr.net/npm/maplibre-gl@${mapLibraryVersion}/dist/`);
+});
+
+test('places with a position become points, and the box around them takes the short way across the 180th meridian', () => {
+  const points = mapPoints([
+    { id: 'madrid', latitude: 40.4, longitude: -3.7 }, { id: 'athens', latitude: 38, longitude: 23.7 },
+    { id: 'unplaced', latitude: null, longitude: null }, { id: 'broken', latitude: 95, longitude: 0 },
+  ]);
+  assert.deepEqual(points.features, [
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [-3.7, 40.4] }, properties: { id: 'madrid' } },
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [23.7, 38] }, properties: { id: 'athens' } },
+  ]);
+  assert.equal(points.missing, 2);
+  assert.deepEqual(mapBounds(points), [[-3.7, 38], [23.7, 40.4]]);
+  assert.equal(mapBounds(mapPoints([])), null);
+  const one = mapPoints([{ id: 'one', latitude: 1, longitude: 2 }, { id: 'same', latitude: 1, longitude: 2 }]);
+  assert.deepEqual(mapBounds(one), [[2, 1], [2, 1]]);
+  const pacific = mapPoints([{ id: 'fiji', latitude: -17, longitude: 178 }, { id: 'samoa', latitude: -13, longitude: -172 }, { id: 'tonga', latitude: -21, longitude: -175 }]);
+  assert.deepEqual(mapBounds(pacific), [[178, -21], [188, -13]]);
+});
+
+test('the default loader and network are the browser’s own', async t => {
+  assert.equal((await mapRuntime.importModule('data:text/javascript,export default 7')).default, 7);
+  setGlobals(t, { fetch: async (url, options) => ({ url, options }) });
+  assert.deepEqual(await mapRuntime.fetchFile('https://placesvault.test/style', quiet), { url: 'https://placesvault.test/style', options: quiet });
+});
+
+test('the extension runs MapLibre from its own files', async t => {
+  const document = page(t, 'chrome-extension://fixture/extension/archive.html');
+  const library = fakeMapLibrary();
+  const imported = [];
+  useMapRuntime(t, { importModule: async url => { imported.push(url); return library; } });
+  assert.equal(await loadMapLibrary('chrome-extension://fixture/vendor/maplibre-gl/'), library);
+  assert.deepEqual(imported, ['chrome-extension://fixture/vendor/maplibre-gl/maplibre-gl.mjs']);
+  assert.equal(library.workerUrl, 'chrome-extension://fixture/vendor/maplibre-gl/maplibre-gl-worker.mjs');
+  const link = document.head.querySelector('link');
+  assert.equal(link.rel, 'stylesheet');
+  assert.equal(link.href, 'chrome-extension://fixture/vendor/maplibre-gl/maplibre-gl.css');
+});
+
+test('the single file fetches the pinned files with their hashes and runs them from memory', async t => {
+  const document = page(t);
+  const library = fakeMapLibrary();
+  const imported = [];
+  const objects = [];
+  setGlobals(t, { URL: class extends URL { static createObjectURL(blob) { objects.push(blob); return `blob:test/${objects.length}`; } } });
+  const network = fakeMapNetwork({ 'maplibre-gl.css': { body: '.maplibregl-map { overflow: hidden; }' } });
+  useMapRuntime(t, { fetchFile: network.fetchFile, importModule: async url => { imported.push(url); return library; } });
+  assert.equal(await loadMapLibrary(null), library);
+  assert.deepEqual(network.requests, Object.values(mapLibraryFiles).map(([file, integrity]) => ({ url: `${mapLibraryCdn}${file}`, options: { integrity, ...quiet } })));
+  assert.deepEqual(imported, ['blob:test/1']);
+  assert.equal(library.workerUrl, 'blob:test/2');
+  assert.equal(objects[0].type, 'text/javascript');
+  assert.equal(await objects[1].text(), `/* ${mapLibraryCdn}maplibre-gl-worker.mjs */`);
+  assert.deepEqual(document.adoptedStyleSheets.map(sheet => sheet.cssRules[0].cssText), ['.maplibregl-map { overflow: hidden; }']);
+
+  useMapRuntime(t, { fetchFile: fakeMapNetwork({ 'maplibre-gl-worker.mjs': { ok: false, status: 404 } }).fetchFile });
+  await assert.rejects(loadMapLibrary(null), /maplibre-gl-worker\.mjs could not be fetched \(404\)/);
+});
+
+test('the map draws the places, opens their cards and follows the list', async t => {
+  const document = page(t);
+  const container = document.getElementById('map');
+  const network = fakeMapNetwork();
+  useMapRuntime(t, { fetchFile: network.fetchFile });
+  const library = fakeMapLibrary();
+  const asked = [];
+  const describe = ids => {
+    asked.push(ids);
+    const card = document.createElement('p');
+    card.textContent = ids.join(', ');
+    return card;
+  };
+  const view = await openPlaceMap(library, container, describe);
+  const [map] = library.maps;
+  assert.deepEqual(network.requests, [{ url: mapStyleUrl, options: quiet }]);
+  assert.equal(map.options.container, container);
+  assert.equal(map.options.style.version, 8);
+  assert.equal(map.options.locale['Map.Title'], 'Harita');
+  assert.equal(map.options.dragRotate, false);
+  assert.deepEqual(map.rotation, ['touch', 'keyboard']);
+  assert.ok(map.controls[0].control instanceof library.NavigationControl);
+  assert.deepEqual([map.controls[0].control.options, map.controls[0].position], [{ showCompass: false }, 'top-right']);
+
+  const places = [{ id: 'a', latitude: 40, longitude: -3 }, { id: 'b', latitude: 41, longitude: -4 }];
+  // Points that arrive before the map has loaded wait for it.
+  view.show(mapPoints(places));
+  assert.equal(map.sources.size, 0);
+  await map.fire('load');
+  assert.deepEqual(map.layers.map(layer => layer.id), ['place-clusters', 'place-cluster-count', 'place-points']);
+  assert.deepEqual(map.layers[1].layout['text-font'], ['Test Sans']);
+  const source = map.getSource('places');
+  assert.deepEqual([source.options.cluster, source.options.clusterMaxZoom], [true, 14]);
+  assert.equal(source.data.features.length, 2);
+  assert.deepEqual(map.fits, [{ bounds: [[-4, 40], [-3, 41]], options: { padding: 48, maxZoom: 14, duration: 0 } }]);
+
+  // The same places again, as after an edit, keep the map where the person moved it.
+  view.show(mapPoints(places));
+  assert.equal(map.fits.length, 1);
+
+  const [a, b] = mapPoints(places).features;
+  await map.fire('click', 'place-points', { features: [a, a, b] });
+  assert.deepEqual(asked, [['a', 'b']]);
+  assert.deepEqual(map.popups[0].at, [-3, 40]);
+  assert.equal(container.textContent, 'a, b');
+  await map.fire('click', 'place-points', { features: [b] });
+  assert.equal(map.popups[0].removed, true);
+  assert.equal(container.textContent, 'b');
+
+  // A different set of places closes the card and brings the new ones into sight; no places leave the map as it is.
+  view.show(mapPoints([places[0]]));
+  assert.equal(map.popups[1].removed, true);
+  assert.equal(map.fits.length, 2);
+  view.show(mapPoints([]));
+  assert.equal(map.fits.length, 2);
+  assert.equal(source.data.features.length, 0);
+
+  const cluster = { properties: { cluster_id: 5 }, geometry: { coordinates: [1, 2] } };
+  map.clusterZoom = async id => (id === 5 ? 12 : 0);
+  await map.fire('click', 'place-clusters', { features: [cluster] });
+  assert.deepEqual(map.eases, [{ center: [1, 2], zoom: 12 }]);
+  // Places at one spot never part, so their group opens a card that lists them.
+  map.clusterZoom = async () => 15;
+  map.clusterLeaves = async (id, limit, offset) => (id === 5 && limit === Infinity && offset === 0 ? [a, b] : []);
+  await map.fire('click', 'place-clusters', { features: [cluster] });
+  assert.deepEqual(asked.at(-1), ['a', 'b']);
+  assert.deepEqual(map.popups.at(-1).at, [1, 2]);
+  map.clusterZoom = async () => { throw new Error('test cluster gone'); };
+  await map.fire('click', 'place-clusters', { features: [cluster] });
+  assert.equal(map.eases.length, 1);
+
+  for (const layer of ['place-clusters', 'place-points']) {
+    await map.fire('mouseenter', layer);
+    assert.equal(map.canvas.style.cursor, 'pointer');
+    await map.fire('mouseleave', layer);
+    assert.equal(map.canvas.style.cursor, '');
+  }
+  view.resize();
+  view.remove();
+  assert.deepEqual([map.resized, map.removed], [1, true]);
+});
+
+test('a map that cannot start says why, and cluster numbers fall back to a common font', async t => {
+  const document = page(t);
+  const container = document.getElementById('map');
+  const library = fakeMapLibrary();
+  useMapRuntime(t, { fetchFile: fakeMapNetwork({ '/positron': { ok: false, status: 503 } }).fetchFile });
+  await assert.rejects(openPlaceMap(library, container, () => null), /map style could not be fetched \(503\)/);
+  useMapRuntime(t, { fetchFile: fakeMapNetwork().fetchFile });
+  library.fail = true;
+  await assert.rejects(openPlaceMap(library, container, () => null), /test WebGL unavailable/);
+  library.fail = false;
+  for (const style of [{ version: 8 }, { version: 8, layers: [{ id: 'water', type: 'fill' }, { id: 'road', layout: { 'line-cap': 'round' } }] }]) {
+    useMapRuntime(t, { fetchFile: fakeMapNetwork({ '/positron': { body: style } }).fetchFile });
+    await openPlaceMap(library, container, () => null);
+    const map = library.maps.at(-1);
+    await map.fire('load');
+    assert.deepEqual(map.layers[1].layout['text-font'], ['Noto Sans Regular']);
+  }
+});
