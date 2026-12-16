@@ -93,7 +93,8 @@
         const name = lines[index - 1];
         const control = [...root.querySelectorAll('button:not([aria-haspopup], [disabled])')].find(button =>
           isRendered(button) && (button.matches('.SMP2wb') || label(button) === name)) || item;
-        if (control.matches('button') && label(control) && label(control) !== name && !control.matches('.SMP2wb')) break;
+        if (!control.matches('.SMP2wb') && label(control) !== name &&
+          (label(control) || !inline(content(control)).includes(name))) break;
         if ([...rows.keys()].some(row => row.contains(root) || root.contains(row))) break;
         rows.set(root, { name, control });
         break;
@@ -116,7 +117,8 @@
       if (!tab && !opened) {
         const saved = buttons.find(button => matches(savedText)(button) &&
           !button.matches('[aria-pressed], [aria-checked], [aria-haspopup]') &&
-          button.closest('nav, [role="navigation"], [role="menubar"], [role="toolbar"], .wo1ice'));
+          (button.closest('nav, [role="navigation"], [role="menubar"], [role="toolbar"], .wo1ice') ||
+            (!button.closest('main, [role="main"], [role="dialog"]') && label(button) && button.matches('button[jsaction]'))));
         if (!saved) return null;
         opened = true;
         saved.click();

@@ -437,3 +437,80 @@ test('compact sidebar, keyboard navigation and a small viewport preserve categor
     await context.close();
   }
 });
+
+test('the real map draws a single emoji and opens its card without sending place data', async () => {
+  const cafe = makePlace({ name: 'Test Coffee', latitude: 40, longitude: -3, category: 'Kafeler' });
+  const { tab, context, errors } = await open(1100, 760, { places: [cafe], categories: ['Kafeler'], importHistory: [] });
+  const external = [];
+  await tab.route('https://**', async route => {
+    const target = new URL(route.request().url());
+    const headers = { 'access-control-allow-origin': '*' };
+    if (target.host === 'cdn.jsdelivr.net') {
+      const file = target.pathname.split('/').pop();
+      return route.fulfill({ path: fileURLToPath(new URL('vendor/maplibre-gl/' + file, root)), headers, contentType: types[extname(file)] });
+    }
+    external.push(target.href);
+    if (target.pathname === '/styles/positron') {
+      return route.fulfill({ headers, json: { version: 8, sources: {}, layers: [], glyphs: 'https://tiles.openfreemap.org/{fontstack}/{range}.pbf' } });
+    }
+    return route.abort();
+  });
+  const rendered = [];
+  tab.on('console', message => { if (message.type() === 'error') rendered.push(message.text()); });
+  await tab.evaluate(() => {
+    const draw = OffscreenCanvasRenderingContext2D.prototype.fillText;
+    globalThis.badges = [];
+    OffscreenCanvasRenderingContext2D.prototype.fillText = function (...args) {
+      globalThis.badges.push(args[0]);
+      return draw.apply(this, args);
+    };
+  });
+  try {
+    await tab.click('#show-map');
+    await tab.click('[data-action="allow-map"]');
+    await tab.waitForFunction(() => globalThis.badges.includes('☕'), null, { timeout: 10000 });
+    const canvas = tab.locator('#map-canvas canvas').first();
+    for (let tryPin = 0; tryPin < 10 && !await tab.locator('.map-card-title').isVisible(); tryPin++) {
+      await canvas.click();
+      await tab.waitForTimeout(250);
+    }
+    assert.equal(await tab.locator('.map-card-title').textContent({ timeout: 2000 }), cafe.name);
+    await tab.screenshot({ path: output + 'map-pin.png' });
+    assert.deepEqual(external, ['https://tiles.openfreemap.org/styles/positron']);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    throw Error(JSON.stringify({ errors, rendered, external, error: error.message }));
+  } finally { await context.close(); }
+});
+
+test('Maps navigation in Chromium reads structured rows and skips menu and place controls', async () => {
+  const tab = await browser.newPage();
+  await tab.route(url + 'panel', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+  await tab.goto(url + 'panel');
+  await tab.setContent('<nav><button aria-pressed="true">Saved</button><button aria-label="Kaydedildi"></button></nav><main></main>');
+  await tab.addScriptTag({ content: await readFile(new URL('extension/maps-capture.js', root), 'utf8') });
+  const answer = await tab.evaluate(async () => {
+    const main = document.querySelector('main');
+    let unexpected = 0;
+    document.querySelector('[aria-pressed]').onclick = () => unexpected++;
+    document.querySelector('[aria-label]').onclick = () => {
+      main.innerHTML = '<button role="tab" aria-selected="true">Listeler</button><button>Yeni liste</button>' +
+        ['Breakfast', 'Day trips', 'Starred'].map((name, i) =>
+          '<div role="listitem"><button class="SMP2wb" aria-label="' + name + '"></button><div class="fontTitleMedium">' + name +
+          '</div><div class="fontBodyMedium">' + ['Gizli ·40 yer', 'Paylaşılan ·0 yer', 'Gizli'][i] +
+          '</div><button aria-haspopup="menu">More</button></div>').join('');
+      main.querySelectorAll('[aria-haspopup]').forEach(button => button.onclick = () => unexpected++);
+      main.querySelectorAll('.SMP2wb').forEach(button => button.onclick = () => {
+        main.innerHTML = '<h1 data-list-title>' + button.getAttribute('aria-label') + '</h1><h2 data-list-count="0"></h2>';
+      });
+    };
+    const api = globalThis.placesVaultMaps;
+    const names = await api.savedLists('scan', '');
+    const opened = [];
+    for (const name of names) if (await api.savedLists('open', name)) opened.push(api.listName());
+    return { names, opened, unexpected };
+  });
+  const names = ['Breakfast', 'Day trips', 'Starred'];
+  assert.deepEqual(answer, { names, opened: names, unexpected: 0 });
+  await tab.close();
+});

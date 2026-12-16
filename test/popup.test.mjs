@@ -342,3 +342,12 @@ test('probe failure leaves manual import available', async t => {
   assert.equal($('step-list').dataset.state, 'current');
   assert.equal($('capture').disabled, false);
 });
+
+test('reopening the popup while importing does not inject a second reader', async t => {
+  let injected = false;
+  const { $ } = await popup(t, { status: { phase: 'running', name: 'Tea', stage: 'loading', found: 5 },
+    scripting: { executeScript: async () => { injected = true; } } });
+  assert.equal(injected, false);
+  assert.equal($('step-capture').dataset.state, 'done');
+  assert.equal($('stop').hidden, false);
+});

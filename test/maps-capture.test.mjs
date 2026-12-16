@@ -982,6 +982,8 @@ test('missing, busy, duplicate and cancelled Saved panels fail closed', async t 
   const f = fixture(t, { hasList: false });
   const body = f.window.document.body;
   assert.equal(await panelAction(f), null);
+  body.innerHTML = '<button jsaction="open" aria-label="Saved"></button>';
+  assert.equal(await panelAction(f), null);
   body.innerHTML = '<button role="tab">Lists</button>';
   assert.equal(await panelAction(f), null);
   body.innerHTML += '<section role="tabpanel"><button>Trip\n3 places</button><button>Trip\nShared</button></section>';

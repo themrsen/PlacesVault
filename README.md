@@ -12,7 +12,7 @@ PlacesVault is a free, open-source Chrome extension. No account, subscription, o
 
 ### What you can do
 
-- Import an open Google Maps list or choose a Google Takeout ZIP, CSV, or GeoJSON file.
+- Import an open Google Maps list, import saved lists in sequence, or choose a Google Takeout ZIP, CSV, or GeoJSON file.
 - Filter by country, city, rating, review count, tags, or visit status. Switch between the list and the map to explore the same results.
 - Keep personal notes, tags, and plans. Edits stay in PlacesVault and never change your Google Maps lists.
 - Reimport a list to see what’s new, what’s missing, and which places have closed. Check **Archive health** for missing details and duplicate records.
@@ -32,6 +32,12 @@ Keep that folder in the same location. Loading an unpacked copy from another pat
 2. Open PlacesVault from the Chrome toolbar and click **Import list**. Keep the Maps tab open. You can close the popup while the import runs.
 3. Click **View my places** to open your archive. To stop a long import, click **Stop** and choose whether to save the places already read or pause if that option is available.
 
+**Have several lists?** On Google Maps, click **Import all lists**. PlacesVault opens **Saved → Lists** and imports the lists it can identify one at a time in the same tab. If the panel isn't recognized, open it yourself and retry. Keep that tab open and use another tab while it runs. The counter shows overall progress. Each list has a separate receipt in **Import history**.
+
+A partial import, pause, or error stops the queue. Completed lists stay in the archive. Resume a draft from its own list. Import identical list names individually. Google can change its layout, so compare the detected total with your panel before relying on the result.
+
+**On the map**, numbered circles group nearby places. Individual pins show your category emoji when available. Tap a pin for details.
+
 <img src="docs/screenshots/popup.png" width="340" alt="PlacesVault popup with Import list and View my places">
 
 For a bulk import, select **Saved** and **Maps (your places)** in [Google Takeout](https://takeout.google.com/). In PlacesVault, choose **Add places → Choose files** and select the ZIP.
@@ -40,7 +46,7 @@ To try the archive without installing the extension, download [PlacesVault.html]
 
 ### Review category suggestions
 
-Open **Uncategorized → Categorize**. PlacesVault checks the Google type, place name, and list names. It also learns from confirmed categories in your archive. For example, if you file several dry cleaners under “Errands,” another dry cleaner can appear there as a suggestion.
+Open **Uncategorized → Categorize**. PlacesVault checks the Google type, place name, and list names. It also learns from confirmed categories in your archive. A recurring word or pair of words in three distinct, consistently labeled names can suggest a category even if a later import lacks a Google type. Review these unchecked guesses before applying them. For example, if you file several dry cleaners under “Errands,” another dry cleaner can appear there as a suggestion.
 
 Review the checked groups, edit names, and select any extra suggestions you want. Click **Confirm selection** to apply them. You can undo the result from the confirmation message.
 
@@ -63,7 +69,7 @@ Local suggestions run in your browser without an API key or model download. **As
 
 ### Privacy and support
 
-PlacesVault reads the open Maps list in your existing Google session. There are no ads or analytics. The optional map asks for permission before loading tiles from OpenFreeMap, which can see your IP address and the area you view. The standalone HTML file also downloads and verifies MapLibre from jsDelivr when you enable the map.
+Opening the popup checks for an open list. Only **Import all lists** navigates through saved lists in your existing Google session. There are no ads or analytics. The optional map asks for permission before loading tiles from OpenFreeMap, which can see your IP address and the area you view. The standalone HTML file also downloads and verifies MapLibre from jsDelivr when you enable the map.
 
 Read the [privacy policy](docs/gizlilik-politikasi.md#english) in English. The [user guide](docs/kullanim-kilavuzu.md) and [changelog](CHANGELOG.md) are in Turkish. [Share an idea](https://github.com/themrsen/PlacesVault/discussions/categories/fikirler), [ask a question](https://github.com/themrsen/PlacesVault/discussions/categories/sorular), or [report a bug](https://github.com/themrsen/PlacesVault/issues/new/choose). For security issues, follow [SECURITY.md](SECURITY.md).
 
@@ -103,7 +109,13 @@ Bu klasörü kurduktan sonra taşıma. Chrome eklentinin kimliğini klasörün y
 
 1. Google Haritalar’da **Kaydedilenler**’den bir liste aç. Paylaşım bağlantısıyla açtığın bir liste de olur.
 2. Chrome’un eklenti menüsünden PlacesVault’u aç ve **Listeyi aktar**’a tıkla. Aktarma bitene kadar Haritalar sekmesini açık tut; eklenti penceresini kapatabilirsin.
-3. **Yerlerimi gör** ile arşivini aç. Başka listeler için aynı adımları tekrarla.
+3. **Yerlerimi gör** ile arşivini aç. Her listenin sonucunu **Aktarma geçmişi** bölümünde görebilirsin.
+
+**Birden fazla listen varsa** Haritalar sekmesinde **Tüm listeleri aktar**’a tıkla. PlacesVault **Kaydedilenler → Listeler** panelini açar ve tanıyabildiği listeleri aynı sekmede sırayla aktarır. Panel bulunamazsa kendin açıp tekrar dene. Sekmeyi açık tut ve işlem sürerken başka bir sekme kullan. Google’ın sayfa düzeni değişebildiği için bulunan liste sayısını paneldeki sayıyla karşılaştır.
+
+Kısmi aktarmada, duraklatmada veya hatada sıra durur. Tamamlanan listeler arşivde kalır. Taslağa yalnız ait olduğu listeden devam edebilirsin. Aynı adlı listeleri tek tek aktar.
+
+**Haritada** yakın yerler sayılı gruplar halinde görünür. Tekil iğnelerde varsa kategori emojisi gösterilir. Ayrıntılar için iğneye tıkla.
 
 Büyük listelerde ayrıntıların okunması birkaç dakika sürebilir. **Durdur**’a basarak o ana kadar okunanları kaydedebilirsin. Duraklatma seçeneği görünüyorsa daha sonra kaldığın yerden devam edebilirsin.
 
@@ -113,7 +125,7 @@ Eklentiyi kurmadan denemek için [PlacesVault.html](PlacesVault.html) dosyasın�
 
 ### Kategori önerilerini gözden geçir
 
-**Kategorisiz → Kategorilere ayır** yolunu izle. PlacesVault yerin Google türünü, adını ve liste adlarını değerlendirir. Onayladığın kategorilerden de öğrenir. Örneğin birkaç kuru temizlemeciyi “Günlük işler” altında topladıysan bir sonrakinde aynı kategoriyi önerebilir.
+**Kategorisiz → Kategorilere ayır** yolunu izle. PlacesVault yerin Google türünü, adını ve liste adlarını değerlendirir. Onayladığın kategorilerden de öğrenir. Aynı kategorideki üç farklı yer adında tekrar eden bir kelime veya kelime çifti, türü eksik yeni bir yer için öneri sağlayabilir. Bu tahminler işaretsiz gelir. Örneğin birkaç kuru temizlemeciyi “Günlük işler” altında topladıysan bir sonrakinde aynı kategoriyi önerebilir.
 
 Önerileri gözden geçir, gerekirse kategori adını düzenle ve **Seçilenleri onayla**’ya bas. Sonuç bildirimindeki **Geri al** ile işlemi geri alabilirsin.
 
@@ -139,7 +151,7 @@ Arşiv yalnız bu bilgisayardaki Chrome’da durur ve başka bir yere kopyalanma
 
 ### Gizlilik
 
-PlacesVault senden hesap, şifre ya da kişisel bilgi istemez. Geliştiriciye hiçbir veri gelmez; reklam ya da analiz aracı yoktur. Aktarırken liste, açık Haritalar sekmesinde senin Google oturumunla okunur. Haritayı açmayı seçersen harita görüntüleri OpenFreeMap’ten indirilir ve bunun için önce onayın sorulur. Yerlerin, notların ve listelerin hiçbir sunucuya gönderilmez. Ayrıntılar [gizlilik politikasında](docs/gizlilik-politikasi.md).
+PlacesVault senden hesap, şifre ya da kişisel bilgi istemez. Geliştiriciye hiçbir veri gelmez; reklam ya da analiz aracı yoktur. Eklenti penceresi açıldığında açık liste olup olmadığı kontrol edilir. Yalnız **Tüm listeleri aktar** seçeneği kayıtlı listeler arasında gezinir. Haritayı açmayı seçersen harita görüntüleri OpenFreeMap’ten indirilir ve bunun için önce onayın sorulur. Yerlerin, notların ve listelerin hiçbir sunucuya gönderilmez. Ayrıntılar [gizlilik politikasında](docs/gizlilik-politikasi.md).
 
 ### Sık sorulanlar
 

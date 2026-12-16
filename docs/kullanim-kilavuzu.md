@@ -13,7 +13,11 @@ Kurulum ve ilk aktarma [README](../README.md)’de. Bu kılavuz arşivdeki her �
 
 1. Google Haritalar’da kendi hesabınla **Kaydedilenler** bölümünden bir listeyi aç. Bir paylaşım bağlantısıyla açılan listeyi de kullanabilirsin.
 2. Chrome’un eklentiler menüsünden **PlacesVault**’u aç ve **Listeyi aktar**’a tıkla. Aktarma sırasında Haritalar sekmesini açık tut; eklenti penceresini kapatabilirsin, aktarma sürer.
-3. **Yerlerimi gör** ile kişisel arşivini aç. Başka bir listeyi eklemek için Haritalar’da o listeyi aç ve aynı işlemi tekrarla.
+3. **Yerlerimi gör** ile kişisel arşivini aç. Tek listeyi veya tüm listeleri aktarabilirsin.
+
+**Tüm listeleri aktar** seçeneği Google Haritalar’da Kaydedilenler bölümündeki Listeler sekmesini bulur. Panel açılmazsa kendin açıp tekrar dene. Her liste aynı sekmede açılır ve ayrı kaydedilir. Bu sırada Haritalar sekmesini kullanma. Eklenti penceresini kapatıp yeniden açabilirsin. Bulunan liste sayısını kontrol et. Google’ın farklı sayfa düzenlerinde bazı listeler algılanamayabilir. Aynı adlı listeleri tek tek aktar.
+
+Durdurduğunda önceki listeler korunur. Duraklatma, kısmi sonuç veya hata sırayı sonlandırır. Taslak yalnız o sırada okunan listeye aittir. Devam etmek için aynı listeyi aç. Kalan listeleri tek tek aktarabilir veya tüm listeleri yeniden taratabilirsin. Sonuçları **Aktarma geçmişi** bölümünde kontrol et.
 
 Eklenti penceresi, sonuç yokken bu üç adımı gösterir ve Haritalar’da olup olmadığına göre sıradakini öne çıkarır. Aktarma bitince adımların yerine sonuç kartı gelir: liste adı, durum etiketi (Tamamlandı, Kısmi, Duraklatıldı…) ve sayılar. Kartı köşesindeki **×** ile kapatabilirsin; kapatmazsan yarım saat sonra kendiliğinden kaybolur ve pencere bir sonraki liste için temiz açılır. Devam ettirilebilecek bir taslak, sen devam edene ya da silene kadar kalır.
 
@@ -129,7 +133,7 @@ Dil menüsünden **Türkçe** veya **English (US)** seç. Eklenti penceresi ve a
 
 ## Harita
 
-- **Liste / Harita** düğmesi görünümdeki konumu olan bütün yerleri haritada gösterir. Yakın yerler sayılı gruplarda toplanır; bir iğneye tıklayınca yerin kartı açılır, aynı noktadaki yerler tek kartta listelenir. Arama ve filtreler haritayı da daraltır. En uzak görünümde tek bir dünya pencereyi doldurur.
+- **Liste / Harita** düğmesi görünümdeki konumu olan bütün yerleri haritada gösterir. Tekil yerlerde varsa kategori emojisi görünür. Yakın yerler sayılı gruplarda toplanır ve bir iğneye tıklayınca yerin kartı açılır, aynı noktadaki yerler tek kartta listelenir. Arama ve filtreler haritayı da daraltır. En uzak görünümde tek bir dünya pencereyi doldurur.
 - Haritayı kaydırdığında ya da yakınlaştırdığında üstte **Bu alanda ara** düğmesi çıkar. Basınca liste ve harita yalnız ekranda görünen bölgedeki yerleri gösterir; listeye geçtiğinde de bu daralma kalır ve tablonun üstünde yazar. **Alanı kaldır** daralmayı kaldırır. Seçilen alan adres çubuğunda tutulur. Bir yerin çevresindeki kayıtlar için yer penceresindeki **Yakındaki kayıtlar**’ı kullan.
 - Harita ilk kez açılırken onay ister: harita görüntüleri [OpenFreeMap](https://openfreemap.org/)’ten indirilir ve OpenFreeMap IP adresini ve baktığın bölgeyi görebilir; yerlerin, notların ve listelerin gönderilmez. Tek dosyalık `PlacesVault.html` haritayı çizen MapLibre’yi de ilk açılışta jsDelivr’den indirir ve değişmediğini doğrulamadan çalıştırmaz. Onayı haritanın altındaki **Harita onayını geri al** ile kaldırabilirsin.
 - Satırlardaki harita düğmesi kayıtlı Google bağlantısını veya konum kimliğini açar. Elindeki bilgi koordinatsa haritada bir işaret gösterir. Arama gerektiğinde yer adını, mevcut adresi veya yer türünü kullanır.
