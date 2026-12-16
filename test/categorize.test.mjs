@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyCategoryPlan, categoryEmoji, categoryPlan, fullTypeLabel, normalizeVaultLabels, setManualCategory, skipCategorySuggestions, sourceCategoryRule, undoCategoryPlan } from '../src/categorize.mjs';
+import { applyCategoryPlan, categoryEmoji, categoryPlan, clearCategory, fullTypeLabel, normalizeVaultLabels, setManualCategory, sourceCategoryRule, undoCategoryPlan } from '../src/categorize.mjs';
 import { emptyVault, makePlace } from '../src/places.mjs';
 import { planCapturedPlaces } from '../src/takeout.mjs';
 
@@ -152,7 +152,7 @@ test('longer Google types are read by their head word, and many places of an unk
   assert.equal(sourceCategoryRule('Arkeoloji müzesi'), undefined, 'Personal category names are not read by head word');
 
   const many = (label, count, extra = {}) => Array.from({ length: count }, (_, index) => makePlace({ name: `${label} ${index}`, sourceCategory: label, ...extra }));
-  const places = [...many('şarap imalathanesi', 8), ...many('Eczane', 7), ...many('Yiyecek ve içecek', 9), ...many('Kafe', 2)];
+  const places = [...many('şarap imalathanesi', 8), ...many('Kuru temizlemeci', 7), ...many('Yiyecek ve içecek', 9), ...many('Kafe', 2)];
   const plan = categoryPlan({ places, categories: ['Şarap İmalathanesi'] });
   assert.deepEqual(plan.groups.map(group => [group.key, group.name, group.emoji, group.isNew, group.places.length]), [
     ['type:sarap imalathanesi', 'Şarap İmalathanesi', '', false, 8],
@@ -170,10 +170,11 @@ test('category names get an emoji: built-in ones their own, others from their wo
 
 test('Google types the rules once missed are sorted, and a price read as a type is dropped', () => {
   assert.deepEqual(['Tatlı Dükkanı', 'Hamburger', 'Helal', 'Kafeterya', 'Yemekli birahane', 'Peynirci', 'Bazilika', 'Stadyum',
-    'Önemli Kültürel Nokta', 'Etkinlik Mekânı', 'Vahşi Yaşam ve Safari Parkı', 'Seyir Balkonu', '4 yıldızlı otel', 'Doktor']
+    'Önemli Kültürel Nokta', 'Etkinlik Mekânı', 'Vahşi Yaşam ve Safari Parkı', 'Seyir Balkonu', '4 yıldızlı otel', 'Doktor',
+    'Tam Teşekküllü Hastane', 'Kuru temizlemeci']
     .map(type => sourceCategoryRule(type)?.key ?? null),
   ['bakeries', 'restaurants', 'restaurants', 'cafes', 'bars', 'shopping', 'worship', 'wellness', 'history', 'culture', 'attractions',
-    'viewpoints', 'stays', null]);
+    'viewpoints', 'stays', 'health', 'health', null]);
   assert.equal(fullTypeLabel('Hamburger'), 'Hamburger restoranı');
   const priced = makePlace({ name: 'Priced', sourceCategory: 'L 20–40', categoryLabelSource: 'list' });
   const typed = makePlace({ name: 'Typed', sourceCategory: 'Kafe', categoryLabelSource: 'list' });
@@ -185,9 +186,9 @@ test('Google types the rules once missed are sorted, and a price read as a type 
 
 test('a learned list and a rule that land on the same category make one row', () => {
   const lists = ['Hafta sonu'];
-  const settled = name => makePlace({ name, lists, category: 'Restoranlar' });
+  const settled = name => makePlace({ name, lists, category: 'Restoranlar', sourceCategory: 'Tadım mutfağı' });
   const typed = makePlace({ name: 'Helal Yer', sourceCategory: 'Helal' });
-  const listed = makePlace({ name: 'Bir Yer', lists });
+  const listed = makePlace({ name: 'Bir Yer', lists, sourceCategory: 'Tadım mutfağı' });
   const plan = categoryPlan({ places: [settled('A'), settled('B'), settled('C'), typed, listed], categories: ['Restoranlar'] });
   assert.deepEqual(plan.groups.map(group => [group.key, group.name, group.places.map(place => place.name)]),
     [['restaurants', 'Restoranlar', ['Helal Yer', 'Bir Yer']]]);
@@ -221,25 +222,12 @@ test('an applied preview uses existing spellings, and taking it back clears only
   assert.deepEqual(partly.categories, ['Akşam', 'Kahve']);
 });
 
-test('places left out stop being proposed, and taking that back proposes them again unless they moved', () => {
-  const left = makePlace({ name: 'Ada Pastanesi' });
-  const sorted = makePlace({ name: 'Bir Fırın', category: 'Fırınlar ve Tatlıcılar' });
-  const already = makePlace({ name: 'Cafe Pastane', categorySuggestionDismissed: true });
-  const later = makePlace({ name: 'Deniz Pastanesi' });
-  const vault = { places: [left, sorted, already, later], categories: ['Fırınlar ve Tatlıcılar'] };
-  const none = skipCategorySuggestions(vault, new Set([sorted.id, already.id, 'missing']));
-  assert.equal(none.vault, vault, 'Nothing to leave out keeps the same vault');
-  assert.equal(none.skipped.size, 0);
-  const result = skipCategorySuggestions(vault, new Set([left.id, sorted.id, already.id, later.id]));
-  assert.deepEqual([...result.skipped], [left.id, later.id]);
-  assert.deepEqual(result.vault.places.map(place => place.categorySuggestionDismissed), [true, undefined, true, true]);
-  assert.deepEqual(categoryPlan(result.vault).groups, []);
-  assert.deepEqual(categoryPlan(result.vault).guesses, []);
-  // A place given a category by hand in the meantime is left alone.
-  const moved = { ...result.vault, places: result.vault.places.map(place => place.id === later.id ? setManualCategory(place, 'Tatlı') : place) };
-  const undone = undoCategoryPlan(moved, { applied: new Map(), created: [], skipped: result.skipped });
-  assert.deepEqual(undone.places.map(place => [place.category, place.categorySuggestionDismissed]), [
-    ['', undefined], ['Fırınlar ve Tatlıcılar', undefined], ['', true], ['Tatlı', undefined],
-  ]);
-  assert.equal('categorySuggestionDismissed' in undone.places[0], false);
+test('deleting a category leaves its places open to proposals, while clearing one by hand turns them down', () => {
+  const pastry = makePlace({ name: 'Ada Pastanesi', category: 'Tatlı', categoryNew: true });
+  const cleared = clearCategory(pastry);
+  assert.deepEqual([cleared.category, 'categoryNew' in cleared, 'categorySuggestionDismissed' in cleared], ['', false, false]);
+  assert.deepEqual(categoryPlan({ places: [cleared], categories: [] }).guesses.map(group => group.places.length), [1]);
+  const byHand = setManualCategory(pastry, '');
+  assert.equal(byHand.categorySuggestionDismissed, true);
+  assert.deepEqual(categoryPlan({ places: [byHand], categories: [] }).guesses, []);
 });

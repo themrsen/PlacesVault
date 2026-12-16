@@ -240,7 +240,7 @@ async function saveCapture(job, result) {
   if (receipt.unseen) notes.push('Listede artık görünmeyen yerler arşivinde duruyor; Aktarma geçmişi’nden inceleyebilirsin.');
   if (receipt.closed) notes.push('Haritalar’da kapanan yerleri Arşiv sağlığı listeler.');
   if (receipt.forgotten) notes.push('Daha önce sildiğin yerler eklenmedi. İstersen Aktarma geçmişi’nden geri getirebilirsin.');
-  if (receipt.suggested) notes.push('Arşivde Kategorilere ayır düğmesiyle önerilen kategorileri önizleyip uygulayabilirsin.');
+  if (receipt.suggested) notes.push('Arşivin Kategorisiz sayfasındaki Kategorilere ayır düğmesiyle önerileri önizleyip uygulayabilirsin.');
   if (cleanupFailed) notes.push('Aktarma sonucu kaydedildi. Eski taslak kapatılamadı.');
   await publish(job, {
     ...receipt, name: result.name, expected, canResume: Boolean(job.checkpoint), message: notes.join(' '),

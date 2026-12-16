@@ -177,5 +177,8 @@ export const categoryCases = [
   ['Splash', [], 'attractions', 'Water park'],
   ['Çemberlitaş', [], 'wellness', 'Türk hamamı'],
   ['Yeşil Köşe', [], null, 'Kitapçı ve kafe'],
-  ['Merkez', [], null, 'Eczane'],
+  ['Merkez', [], 'health', 'Eczane'],
+  // A hospital saved in a pizza list is still a hospital.
+  ['Infant Cristina University Hospital', ['Madrid - Pizza'], 'health', 'Tam Teşekküllü Hastane'],
+  ['Hospital Universitario La Paz', ['Madrid - Pizza'], 'health'],
 ];

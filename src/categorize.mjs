@@ -18,6 +18,12 @@ const categoryRules = [
   ['stays', 'Oteller ve Konaklama', 'Hotels & Stays', '🛏️', 'hotel|oteller|otel|hostel|hostal|motel|resort hotel|tatil köyü|guest house|pansiyon|bed and breakfast|lodging|konaklama|alojamiento|resort|cottage|campground|kamp alanı|camping'],
   ['shopping', 'Alışveriş', 'Shopping', '🛍️', 'shopping mall|alışveriş merkezi|centro comercial|market|supermarket|süpermarket|mercado|department store|alışveriş|book store|bookshop|kitapçı|librería|clothing store|giyim mağazası|mağaza|tienda|gift shop|hediyelik eşya mağazası|peynirci|cheese shop|aktar|herbalist|kuruyemişçi|nut store|bakkal|grocery store|çiçekçi|florist|parfümeri|perfume store|şarküteri|delicatessen'],
   ['wellness', 'Spor ve Sağlık', 'Sports & Wellness', '🏋️', 'gym|fitness center|spor salonu|gimnasio|sports complex|spor kompleksi|spa|hamam|hammam|massage spa|masaj salonu|sauna|thermal baths|kaplıca|balneario|jimnastik merkezi|gymnastics center|basketbol sahası|basketball court|stadyum|stadium|estadio|futbol sahası|soccer field|spor kulübü|sports club|golf kulübü|golf club|golf course|at binme hizmeti|horseback riding service'],
+  ['health', 'Sağlık Hizmetleri', null, '🏥', 'hospital|hospitals|hastane|hastaneler|devlet hastanesi|özel hastane|tam teşekküllü hastane|' +
+    'üniversite hastanesi|eğitim ve araştırma hastanesi|general hospital|university hospital|private hospital|children\'s hospital|' +
+    'hospital universitario|hospital general|hospital privado|clinic|klinik|kliniği|medical clinic|medical center|tıp merkezi|sağlık merkezi|' +
+    'health center|health centre|centro de salud|centro médico|clínica|emergency room|acil servis|urgencias|pharmacy|eczane|farmacia|' +
+    'dentist|diş hekimi|dişçi|dental clinic|diş kliniği|clínica dental|doctor|doktor|médico|veterinarian|veteriner|veterinario|' +
+    'physiotherapist|fizyoterapist|fisioterapeuta'],
   ['transport', 'Ulaşım', 'Transport', '🚉', 'train station|tren istasyonu|estación de tren|subway station|metro istasyonu|estación de metro|bus station|otobüs terminali|estación de autobuses|airport|havalimanı|havaalanı|aeropuerto|ferry terminal|feribot terminali|marina|yat limanı'],
   ['attractions', 'Gezilecek Yerler', null, '📷', 'tourist attraction|turistik yer|turistik cazibe merkezi|atracción turística|animal park|zoo|hayvanat bahçesi|aquarium|akvaryum|theme park|amusement park|eğlence parkı|tema parkı|lunapark|water park|su parkı|aquapark|parque de atracciones|parque temático|parque acuático|meydan|town square|plaza|lighthouse|deniz feneri|oyun/eğlence merkezi|amusement center|boğa güreşi arenası|bullring|plaza de toros|vahşi yaşam ve safari parkı|wildlife and safari park|safari park'],
   ['settlements', 'Şehirler ve Bölgeler', null, '🏘️', 'city|town|village|locality|municipality|neighborhood|neighbourhood|region|island|şehir|kasaba|köy|mahalle|ilçe|bölge|ada|ciudad|pueblo|municipio|isla'],
@@ -116,6 +122,11 @@ const signal = (label, words) => [label, new RegExp(`\\b(?:${words})\\b`, 'u')];
 const stayNames = [
   signal('hotel', 'hotel\\w*|otel\\w*|hostel\\w*|pansiyon\\w*|motel|resort|suites|guest ?house|bed and breakfast|campground|camping'),
 ];
+// A hospital, clinic or pharmacy says so in its name in most languages, and no list it is saved in changes that.
+const healthNames = [
+  signal('hospital', 'hospital\\w*|hastane\\w*|klinik\\w*|clinic\\w*|clinica|eczane\\w*|pharmacy|farmacia|saglik merkezi|' +
+    'tip merkezi|medical cent\\w+|centro de salud|centro medico|veteriner\\w*|veterinari\\w*'),
+];
 const foodNames = [
   signal('cafe', 'cafe|cafes|caffe|kafe\\w*|coffee|coffee roasters|cafeteria|kahve\\w*|espresso|cay bahcesi|cay evi|tea house|teahouse|tea room'),
   signal('restaurant', 'restaurant\\w*|restaurante|ristorante|restoran\\w*|lokanta\\w*|trattoria|osteria|\\w*taverna|tavern|taberna|tasca|' +
@@ -151,7 +162,7 @@ const outdoorNames = [
 const nameTiers = {
   food: [foodNames],
   sightseeing: [venueNames, outdoorNames],
-  missing: [stayNames, foodNames, venueNames, outdoorNames],
+  missing: [stayNames, healthNames, foodNames, venueNames, outdoorNames],
 };
 
 function nameRule(name, tiers) {
@@ -235,8 +246,9 @@ function suggestedRule(place) {
   if (!generic) return direct;
   const byName = nameRule(categoryKey(place.name), nameTiers[generic]);
   const byList = listRule(place, generic === 'food' ? foodRules : generic === 'sightseeing' ? sightseeingRules : null);
-  // When the name and the lists point to different kinds of place, leave the decision to the person.
-  if (byName && byList && byName !== byList) return direct;
+  // When the name and the lists point to different kinds of place, leave the decision to the person, except for a
+  // hospital, clinic or pharmacy: its name settles it whatever list it was saved in.
+  if (byName && byList && byName !== byList) return byName.key === 'health' ? byName : direct;
   return byName || byList || direct;
 }
 
@@ -280,31 +292,36 @@ function learnedRuleNames(places) {
   return names;
 }
 
-// A list whose places the person has mostly categorized, almost all the same way, passes that category on.
-// Mixed lists such as "Want to go" teach nothing.
+// A list whose places the person has mostly categorized, almost all the same way, passes that category on, with the
+// Google types of the places that taught it. Mixed lists such as "Want to go" teach nothing.
 function learnedListCategories(places) {
   const lists = new Map();
   for (const place of places) {
     for (const list of place.lists) {
       const key = fold(list);
-      if (!lists.has(key)) lists.set(key, { size: 0, votes: new Map() });
+      if (!lists.has(key)) lists.set(key, { size: 0, votes: new Map(), types: [] });
       const entry = lists.get(key);
       entry.size += 1;
-      if (settled(place)) addVote(entry.votes, 'list', place.category);
+      if (!settled(place)) continue;
+      addVote(entry.votes, 'list', place.category);
+      entry.types.push([fold(place.category), categoryKey(place.sourceCategory)]);
     }
   }
   const categories = new Map();
-  for (const [key, { size, votes }] of lists) {
+  for (const [key, { size, votes, types }] of lists) {
     if (!votes.size) continue;
     const { name, count, total } = leader(votes.get('list'));
-    if (total >= 3 && total / size >= 0.6 && count / total >= 0.9) categories.set(key, name);
+    if (total < 3 || total / size < 0.6 || count / total < 0.9) continue;
+    categories.set(key, { name, types: new Set(types.filter(([category, type]) => category === fold(name) && type).map(([, type]) => type)) });
   }
   return categories;
 }
 
+// The category every list of the place agrees on, with the types its places had; none when the lists disagree.
 function listCategory(place, learned) {
-  const categories = new Set(place.lists.map(list => learned.get(fold(list))).filter(Boolean));
-  return categories.size === 1 ? [...categories][0] : '';
+  const found = place.lists.map(list => learned.get(fold(list))).filter(Boolean);
+  if (new Set(found.map(item => fold(item.name))).size !== 1) return null;
+  return { name: found[0].name, types: new Set(found.flatMap(item => [...item.types])) };
 }
 
 const typeGroupMinimum = 8;
@@ -347,12 +364,16 @@ export function categoryPlan(vault, ids) {
       join(rule === direct ? groups : guesses, target, place);
       continue;
     }
+    // A list sorted one way passes its category to places of the kinds it already holds. With no type of its own, or
+    // only a general one, the place gets it as a guess to check. A different kind of place, such as a hospital saved in
+    // a pizza list, gets nothing from the list: the list's name says what the person meant to save, not what this is.
     const learned = listCategory(place, lists);
-    if (learned) {
-      join(groups, entry(`list:${fold(learned)}`, learned, categoryEmoji(learned)), place);
+    const type = categoryKey(place.sourceCategory);
+    const vague = !type || foodAndDrink.has(type) || sightseeing.has(type);
+    if (learned && (vague || learned.types.has(type))) {
+      join(vague ? guesses : groups, entry(`list:${fold(learned.name)}`, learned.name, categoryEmoji(learned.name)), place);
       continue;
     }
-    const type = categoryKey(place.sourceCategory);
     if (!type || foodAndDrink.has(type)) continue;
     if (!byType.has(type)) byType.set(type, []);
     byType.get(type).push(place);
@@ -391,28 +412,10 @@ export function applyCategoryPlan(vault, assignments) {
   return { vault: { ...vault, places, categories: uniqueLabels([...vault.categories, ...created]) }, applied, created };
 }
 
-// Leaves the given places uncategorized on purpose: the preview stops proposing for them until a category is set by hand.
-// Places categorized or already left out in the meantime are not touched.
-export function skipCategorySuggestions(vault, ids) {
-  const skipped = new Set();
-  const places = vault.places.map(place => {
-    if (!ids.has(place.id) || place.category || place.categorySuggestionDismissed) return place;
-    skipped.add(place.id);
-    return { ...place, categorySuggestionDismissed: true };
-  });
-  return { vault: skipped.size ? { ...vault, places } : vault, skipped };
-}
-
 // Takes back an applied plan: places still in the category it gave lose it, and the categories it made go if empty.
-// Places it left uncategorized are proposed for again.
-export function undoCategoryPlan(vault, { applied, created, skipped = new Set() }) {
-  const places = vault.places.map(place => {
-    if (applied.has(place.id) && fold(place.category) === fold(applied.get(place.id))) return { ...place, category: '' };
-    if (!skipped.has(place.id) || place.category || !place.categorySuggestionDismissed) return place;
-    const restored = { ...place };
-    delete restored.categorySuggestionDismissed;
-    return restored;
-  });
+export function undoCategoryPlan(vault, { applied, created }) {
+  const places = vault.places.map(place =>
+    applied.has(place.id) && fold(place.category) === fold(applied.get(place.id)) ? { ...place, category: '' } : place);
   const used = new Set(places.map(place => fold(place.category)));
   const removable = new Set(created.map(fold).filter(name => !used.has(name)));
   return { ...vault, places, categories: vault.categories.filter(name => !removable.has(fold(name))) };
@@ -462,6 +465,13 @@ export function categoryEmoji(category) {
   const named = nameEmojis.find(([, keys]) => keys.some(({ word, prefix }) =>
     words.some(part => part === word || (prefix && part.startsWith(word)))))?.[0];
   return named || (sourceCategoryRule(category) || headRule(categoryKey(category)))?.emoji || '';
+}
+
+// Takes the category away without turning down proposals for the place, as when the category itself is deleted.
+export function clearCategory(place) {
+  const cleared = { ...place, category: '' };
+  delete cleared.categoryNew;
+  return cleared;
 }
 
 export function setManualCategory(place, category) {

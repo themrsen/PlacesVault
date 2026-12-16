@@ -202,16 +202,7 @@ test('dialogs reached from another dialog lead back to it', async t => {
   assert.deepEqual([$('place-dialog').open, $('import-dialog').open], [false, true]);
   app.close('import-dialog');
 
-  // The rules' preview hands the rest to the AI, and the AI dialog leads back to the same preview.
-  action('suggest-categories');
-  action('ai-categorize', $('suggestions-dialog'));
-  const aiBack = $('ai-dialog').querySelector('[data-action="dialog-return"]');
-  assert.deepEqual([aiBack.hidden, aiBack.textContent.trim()], [false, 'Kategorilere ayır']);
-  aiBack.click();
-  assert.equal($('suggestions-dialog').open, true);
-  app.close('suggestions-dialog');
-  assert.equal(aiBack.hidden, true, 'A closed dialog forgets where it came from');
-
+  // The AI dialog's offer to try the rules first leads back to the AI from the preview.
   action('ai-categorize');
   action('suggest-categories', $('ai-dialog'));
   assert.deepEqual([$('suggestions-ai-back').hidden, $('suggestions-ai-back-label').textContent], [false, 'Yapay zekayla ayır']);

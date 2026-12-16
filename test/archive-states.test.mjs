@@ -149,7 +149,7 @@ test('file imports report ZIP progress, skipped rows and category-only backups, 
   const observer = new window.MutationObserver(() => progress.push($('import-feedback').textContent));
   observer.observe($('import-feedback'), { childList: true, subtree: true, characterData: true });
   upload([zipFile([['First.csv', 'Name,Rating\nPark,4.7'], ['Second.csv', 'Name,Rating\nGarden,4.6\n,4.1']], 'Places.zip')]);
-  await until(() => /2 yeni yer eklendi, 1 satır atlandı\. 1 yer için kategori tahminim var\./.test(notice(app)), 'The ZIP import did not finish');
+  await until(() => /2 yeni yer eklendi, 1 satır atlandı\. 1 yer için kategori tahmini var\./.test(notice(app)), 'The ZIP import did not finish');
   observer.disconnect();
   assert.ok(progress.some(text => /Arşivdeki dosya 2 \/ 2/.test(text)), progress.join('\n'));
   upload([csv(JSON.stringify({ format: 'placesvault-v1', places: [], categories: ['Extra'] }), 'Backup.json')]);
@@ -206,7 +206,7 @@ test('Takeout previews without new rows explain themselves and stale controls do
   await until(() => $('takeout-dialog').open, 'A history-only preview did not open');
   action('apply-takeout');
   await until(() => !$('takeout-dialog').open, 'The history-only preview was not saved');
-  assert.match($('notice').querySelector('p').textContent, /^Takeout arşivi işlendi\. 1 yer için kategori tahminim var\. 1 yerde eksik alan var\.$/);
+  assert.match($('notice').querySelector('p').textContent, /^Takeout arşivi işlendi\. 1 yer için kategori tahmini var\. 1 yerde eksik alan var\.$/);
 });
 
 test('a temporary session warns after a Takeout save, and exports explain places without coordinates', async t => {

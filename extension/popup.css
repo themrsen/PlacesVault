@@ -33,7 +33,8 @@ p { color: var(--muted); }
   padding: 8px 12px; background: var(--surface); color: var(--brand-text); font: inherit; font-size: var(--text-base); font-weight: var(--weight-semibold);
   text-decoration: none; cursor: pointer; box-shadow: var(--shadow);
   transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-fast) var(--ease-out); }
-:is(.actions :is(button, a), .stop-choices button:not(.history-link)):hover:not(:disabled) { background: var(--subtle); border-color: var(--line-control); }
+/* The filled button keeps its own hover below; this rule is for the outlined ones only. */
+:is(.actions :is(button, a), .stop-choices button:not(.history-link)):not(.primary):hover:not(:disabled) { background: var(--subtle); border-color: var(--line-control); }
 :is(.actions :is(button, a), .stop-choices button):active:not(:disabled) { transform: translateY(1px); }
 .actions .primary { order: -1; border-color: var(--brand); background: var(--brand); color: var(--surface); }
 .actions .primary:hover:not(:disabled) { background: var(--brand-hover); border-color: var(--brand-hover); }

@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="Google Haritalar listelerini bilgisayarında sakla, düzenle ve indir.">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-26/arthLBdLiTqSayWN7y3vuc0TsgEiTJNKZwNUwoBI=' blob:; style-src 'sha256-TPqnrIfYqc6GrhYbflO2Yb26YdOLLXoUvjZEQQ9oSHc='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fFusNtERH0wAzxMl5al9LaAsElpHQiuGn9OXp/WYhHY=' blob:; style-src 'sha256-2Q/M1jdm9QrHRbmG35Zh2EZorQzdyR/PP0UKe00J/Rw='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>PlacesVault</title>
   <style>
 /* PlacesVault design tokens: shared by the archive and the extension popup. */
@@ -682,13 +682,18 @@ details[open] > summary::before { transform: rotate(45deg); }
 .emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; }
 .emoji-option { position: relative; }
 .emoji-option input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.emoji-option span { display: grid; place-items: center; height: 38px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: 19px; line-height: 1; transition: border-color var(--duration-fast), background var(--duration-fast), transform var(--duration-fast) var(--ease-out); }
-.emoji-option:hover span { border-color: var(--line-control); transform: translateY(-1px); }
+/* Only the tile itself; the Otomatik tile holds a mark of its own that must not become a second tile. */
+.emoji-option > span { display: grid; place-items: center; height: 38px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: 19px; line-height: 1; transition: border-color var(--duration-fast), background var(--duration-fast), transform var(--duration-fast) var(--ease-out); }
+.emoji-option:hover > span { border-color: var(--line-control); transform: translateY(-1px); }
 .emoji-option input:checked + span { border: 2px solid var(--brand); background: var(--tint); }
 .emoji-option input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
 .emoji-option.emoji-auto { grid-column: span 3; }
-.emoji-auto span { grid-auto-flow: column; gap: 6px; padding: 0 8px; color: var(--ink-soft); font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.emoji-auto > span { grid-auto-flow: column; gap: 6px; padding: 0 8px; color: var(--ink-soft); font-size: var(--text-md); font-weight: var(--weight-semibold); }
 .emoji-auto .emoji-mark, .emoji-auto .monogram { font-size: var(--text-lg); }
+.emoji-own { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 10px; margin-top: 4px; color: var(--ink-soft); font-size: var(--text-md); font-weight: var(--weight-medium); }
+.emoji-own input { width: 9ch; min-height: var(--control); padding: 0 10px; border: 1px solid var(--line-control); border-radius: var(--radius); font-size: 19px; text-align: center; }
+.emoji-own .field-hint { grid-column: 1 / -1; margin: 0; }
+.emoji-own .field-hint.is-error { color: var(--danger); }
 .place-links { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px 0 0 -12px; }
 .field-hint { margin-top: 4px; font-size: var(--text-sm); font-weight: var(--weight-regular); }
 .address-fields { margin-top: 10px; }
@@ -873,8 +878,6 @@ details[open] > summary::before { transform: rotate(45deg); }
               <button type="button" class="icon-button" data-action="add-category" aria-label="Kategori ekle" title="Kategori ekle"><svg class="icon"><use href="#i-plus"/></svg></button>
             </div>
             <div class="nav-group" id="category-nav"></div>
-            <button type="button" class="nav-item nav-suggest" id="categorize-button" data-action="suggest-categories" hidden><svg class="icon"><use href="#i-sparkle"/></svg><span class="nav-text">Kategorilere ayır</span><span class="count-badge" id="categorize-count"></span></button>
-            <button type="button" class="nav-item nav-suggest" id="ai-button" data-action="ai-categorize" hidden><svg class="icon"><use href="#i-chat"/></svg><span class="nav-text">Yapay zekayla ayır</span></button>
           </section>
           <section class="nav-section" id="list-section" hidden>
             <div class="section-label"><h2><button type="button" class="section-toggle" id="list-toggle" data-action="toggle-lists" aria-expanded="true" aria-controls="list-nav">Kaynak listeler<svg class="icon"><use href="#i-chevron"/></svg></button></h2></div>
@@ -921,6 +924,11 @@ details[open] > summary::before { transform: rotate(45deg); }
           <label class="segment"><input type="radio" name="nearby-radius" value="20"><span>20 km</span></label>
           <label class="segment"><input type="radio" name="nearby-radius" value="50"><span>50 km</span></label>
         </div>
+      </div>
+      <div id="categorize-bar" class="category-activity categorize-bar" hidden>
+        <span class="area-bar-text"><svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg> <span id="categorize-bar-text"></span></span>
+        <button type="button" class="button small secondary" id="categorize-ai" data-action="ai-categorize"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Yapay zekaya sor</button>
+        <button type="button" class="button small primary" id="categorize-page" data-action="suggest-categories" aria-describedby="categorize-bar-text"><svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg> Kategorilere ayır</button>
       </div>
       <div id="category-activity" class="category-activity" hidden>
         <strong id="category-new-count"></strong>
@@ -1002,7 +1010,7 @@ details[open] > summary::before { transform: rotate(45deg); }
           <p class="filter-error" id="minimum-reviews-error" role="status" hidden>Yorum sayısı için 0 veya daha büyük bir tam sayı gir.</p>
         </div>
         <div id="area-bar" class="category-activity area-bar" role="status" hidden>
-          <span class="area-bar-text"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg> Yalnız haritada seçtiğin alandaki yerler gösteriliyor.</span>
+          <span class="area-bar-text"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg> Liste ve harita yalnızca haritada seçtiğin alandaki yerleri gösteriyor.</span>
           <button type="button" class="button small secondary" data-action="clear-area">Alanı kaldır</button>
         </div>
         <div id="rows-area" class="table-card" hidden>
@@ -1171,7 +1179,6 @@ details[open] > summary::before { transform: rotate(45deg); }
           <span class="health-text"><strong id="health-uncategorized-title"></strong><small id="health-uncategorized-detail"></small></span>
           <button type="button" class="button small secondary" id="suggest-categories" data-action="suggest-categories" hidden>Kategorilere ayır</button>
           <button type="button" class="button small secondary" id="health-ai" data-action="ai-categorize" hidden>Yapay zekaya sor</button>
-          <button type="button" class="button small secondary" id="view-uncategorized" data-action="view" data-view="uncategorized" data-name="" hidden>Yerleri gör</button>
         </li>
       </ul>
       <ul class="health-list" id="health-status" hidden></ul>
@@ -1284,14 +1291,13 @@ details[open] > summary::before { transform: rotate(45deg); }
       <p class="muted" id="suggestions-caption"></p>
       <ul class="suggestion-groups" id="suggestions-list"></ul>
       <section class="unsure" id="suggestions-unsure" aria-labelledby="unsure-title" hidden>
-        <h3 id="unsure-title"><span id="unsure-title-text">Emin olmadıklarım</span> <span class="count-badge" id="unsure-count"></span></h3>
+        <h3 id="unsure-title"><span id="unsure-title-text">Kontrol etmen gerekenler</span> <span class="count-badge" id="unsure-count"></span></h3>
         <p class="muted field-hint" id="unsure-hint">Google türü olmayan yerlerin kategorisi adlarından ya da liste adlarından tahmin edildi. Doğru bulduğun kategorileri işaretle.</p>
         <ul class="suggestion-groups" id="unsure-list"></ul>
       </section>
-      <p class="ai-offer" id="suggestions-ai" hidden><button type="button" class="button small secondary" data-action="ai-categorize"><svg class="icon"><use href="#i-chat"/></svg> <span id="suggestions-ai-text"></span></button></p>
       <p class="form-error" id="suggestions-error" role="status" hidden></p>
     </div>
-    <div class="dialog-footer"><button type="button" id="suggestions-skip" class="button quiet footer-start" data-action="skip-suggestions" hidden></button><button type="button" id="suggestions-close" class="button secondary" data-action="close">Vazgeç</button><button type="button" class="button primary" id="suggestions-save" data-action="apply-suggestions">Kategorilere ayır</button></div>
+    <div class="dialog-footer"><button type="button" id="suggestions-close" class="button secondary" data-action="close">Vazgeç</button><button type="button" class="button primary" id="suggestions-save" data-action="apply-suggestions">Seçilenleri onayla</button></div>
   </dialog>
 
   <dialog id="ai-dialog" class="suggestions-dialog" aria-labelledby="ai-title">
@@ -1345,6 +1351,11 @@ details[open] > summary::before { transform: rotate(45deg); }
         <fieldset class="emoji-field" id="category-emoji-field">
           <legend>Simge</legend>
           <div class="emoji-grid" id="category-emojis"></div>
+          <div class="emoji-own">
+            <label for="category-own-emoji">Başka bir emoji</label>
+            <input id="category-own-emoji" type="text" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="category-own-emoji-hint">
+            <p class="muted field-hint" id="category-own-emoji-hint" role="status">Emoji listesini Windows’ta Windows + nokta (.), Mac’te Control + Command + Boşluk açar.</p>
+          </div>
         </fieldset>
         <div id="category-error" class="form-error" role="alert" hidden></div>
       </div>
@@ -2199,6 +2210,12 @@ const categoryRules = [
   ['stays', 'Oteller ve Konaklama', 'Hotels & Stays', '🛏️', 'hotel|oteller|otel|hostel|hostal|motel|resort hotel|tatil köyü|guest house|pansiyon|bed and breakfast|lodging|konaklama|alojamiento|resort|cottage|campground|kamp alanı|camping'],
   ['shopping', 'Alışveriş', 'Shopping', '🛍️', 'shopping mall|alışveriş merkezi|centro comercial|market|supermarket|süpermarket|mercado|department store|alışveriş|book store|bookshop|kitapçı|librería|clothing store|giyim mağazası|mağaza|tienda|gift shop|hediyelik eşya mağazası|peynirci|cheese shop|aktar|herbalist|kuruyemişçi|nut store|bakkal|grocery store|çiçekçi|florist|parfümeri|perfume store|şarküteri|delicatessen'],
   ['wellness', 'Spor ve Sağlık', 'Sports & Wellness', '🏋️', 'gym|fitness center|spor salonu|gimnasio|sports complex|spor kompleksi|spa|hamam|hammam|massage spa|masaj salonu|sauna|thermal baths|kaplıca|balneario|jimnastik merkezi|gymnastics center|basketbol sahası|basketball court|stadyum|stadium|estadio|futbol sahası|soccer field|spor kulübü|sports club|golf kulübü|golf club|golf course|at binme hizmeti|horseback riding service'],
+  ['health', 'Sağlık Hizmetleri', null, '🏥', 'hospital|hospitals|hastane|hastaneler|devlet hastanesi|özel hastane|tam teşekküllü hastane|' +
+    'üniversite hastanesi|eğitim ve araştırma hastanesi|general hospital|university hospital|private hospital|children\'s hospital|' +
+    'hospital universitario|hospital general|hospital privado|clinic|klinik|kliniği|medical clinic|medical center|tıp merkezi|sağlık merkezi|' +
+    'health center|health centre|centro de salud|centro médico|clínica|emergency room|acil servis|urgencias|pharmacy|eczane|farmacia|' +
+    'dentist|diş hekimi|dişçi|dental clinic|diş kliniği|clínica dental|doctor|doktor|médico|veterinarian|veteriner|veterinario|' +
+    'physiotherapist|fizyoterapist|fisioterapeuta'],
   ['transport', 'Ulaşım', 'Transport', '🚉', 'train station|tren istasyonu|estación de tren|subway station|metro istasyonu|estación de metro|bus station|otobüs terminali|estación de autobuses|airport|havalimanı|havaalanı|aeropuerto|ferry terminal|feribot terminali|marina|yat limanı'],
   ['attractions', 'Gezilecek Yerler', null, '📷', 'tourist attraction|turistik yer|turistik cazibe merkezi|atracción turística|animal park|zoo|hayvanat bahçesi|aquarium|akvaryum|theme park|amusement park|eğlence parkı|tema parkı|lunapark|water park|su parkı|aquapark|parque de atracciones|parque temático|parque acuático|meydan|town square|plaza|lighthouse|deniz feneri|oyun/eğlence merkezi|amusement center|boğa güreşi arenası|bullring|plaza de toros|vahşi yaşam ve safari parkı|wildlife and safari park|safari park'],
   ['settlements', 'Şehirler ve Bölgeler', null, '🏘️', 'city|town|village|locality|municipality|neighborhood|neighbourhood|region|island|şehir|kasaba|köy|mahalle|ilçe|bölge|ada|ciudad|pueblo|municipio|isla'],
@@ -2297,6 +2314,11 @@ const signal = (label, words) => [label, new RegExp(`\\b(?:${words})\\b`, 'u')];
 const stayNames = [
   signal('hotel', 'hotel\\w*|otel\\w*|hostel\\w*|pansiyon\\w*|motel|resort|suites|guest ?house|bed and breakfast|campground|camping'),
 ];
+// A hospital, clinic or pharmacy says so in its name in most languages, and no list it is saved in changes that.
+const healthNames = [
+  signal('hospital', 'hospital\\w*|hastane\\w*|klinik\\w*|clinic\\w*|clinica|eczane\\w*|pharmacy|farmacia|saglik merkezi|' +
+    'tip merkezi|medical cent\\w+|centro de salud|centro medico|veteriner\\w*|veterinari\\w*'),
+];
 const foodNames = [
   signal('cafe', 'cafe|cafes|caffe|kafe\\w*|coffee|coffee roasters|cafeteria|kahve\\w*|espresso|cay bahcesi|cay evi|tea house|teahouse|tea room'),
   signal('restaurant', 'restaurant\\w*|restaurante|ristorante|restoran\\w*|lokanta\\w*|trattoria|osteria|\\w*taverna|tavern|taberna|tasca|' +
@@ -2332,7 +2354,7 @@ const outdoorNames = [
 const nameTiers = {
   food: [foodNames],
   sightseeing: [venueNames, outdoorNames],
-  missing: [stayNames, foodNames, venueNames, outdoorNames],
+  missing: [stayNames, healthNames, foodNames, venueNames, outdoorNames],
 };
 
 function nameRule(name, tiers) {
@@ -2416,8 +2438,9 @@ function suggestedRule(place) {
   if (!generic) return direct;
   const byName = nameRule(categoryKey(place.name), nameTiers[generic]);
   const byList = listRule(place, generic === 'food' ? foodRules : generic === 'sightseeing' ? sightseeingRules : null);
-  // When the name and the lists point to different kinds of place, leave the decision to the person.
-  if (byName && byList && byName !== byList) return direct;
+  // When the name and the lists point to different kinds of place, leave the decision to the person, except for a
+  // hospital, clinic or pharmacy: its name settles it whatever list it was saved in.
+  if (byName && byList && byName !== byList) return byName.key === 'health' ? byName : direct;
   return byName || byList || direct;
 }
 
@@ -2461,31 +2484,36 @@ function learnedRuleNames(places) {
   return names;
 }
 
-// A list whose places the person has mostly categorized, almost all the same way, passes that category on.
-// Mixed lists such as "Want to go" teach nothing.
+// A list whose places the person has mostly categorized, almost all the same way, passes that category on, with the
+// Google types of the places that taught it. Mixed lists such as "Want to go" teach nothing.
 function learnedListCategories(places) {
   const lists = new Map();
   for (const place of places) {
     for (const list of place.lists) {
       const key = fold(list);
-      if (!lists.has(key)) lists.set(key, { size: 0, votes: new Map() });
+      if (!lists.has(key)) lists.set(key, { size: 0, votes: new Map(), types: [] });
       const entry = lists.get(key);
       entry.size += 1;
-      if (settled(place)) addVote(entry.votes, 'list', place.category);
+      if (!settled(place)) continue;
+      addVote(entry.votes, 'list', place.category);
+      entry.types.push([fold(place.category), categoryKey(place.sourceCategory)]);
     }
   }
   const categories = new Map();
-  for (const [key, { size, votes }] of lists) {
+  for (const [key, { size, votes, types }] of lists) {
     if (!votes.size) continue;
     const { name, count, total } = leader(votes.get('list'));
-    if (total >= 3 && total / size >= 0.6 && count / total >= 0.9) categories.set(key, name);
+    if (total < 3 || total / size < 0.6 || count / total < 0.9) continue;
+    categories.set(key, { name, types: new Set(types.filter(([category, type]) => category === fold(name) && type).map(([, type]) => type)) });
   }
   return categories;
 }
 
+// The category every list of the place agrees on, with the types its places had; none when the lists disagree.
 function listCategory(place, learned) {
-  const categories = new Set(place.lists.map(list => learned.get(fold(list))).filter(Boolean));
-  return categories.size === 1 ? [...categories][0] : '';
+  const found = place.lists.map(list => learned.get(fold(list))).filter(Boolean);
+  if (new Set(found.map(item => fold(item.name))).size !== 1) return null;
+  return { name: found[0].name, types: new Set(found.flatMap(item => [...item.types])) };
 }
 
 const typeGroupMinimum = 8;
@@ -2528,12 +2556,16 @@ function categoryPlan(vault, ids) {
       join(rule === direct ? groups : guesses, target, place);
       continue;
     }
+    // A list sorted one way passes its category to places of the kinds it already holds. With no type of its own, or
+    // only a general one, the place gets it as a guess to check. A different kind of place, such as a hospital saved in
+    // a pizza list, gets nothing from the list: the list's name says what the person meant to save, not what this is.
     const learned = listCategory(place, lists);
-    if (learned) {
-      join(groups, entry(`list:${fold(learned)}`, learned, categoryEmoji(learned)), place);
+    const type = categoryKey(place.sourceCategory);
+    const vague = !type || foodAndDrink.has(type) || sightseeing.has(type);
+    if (learned && (vague || learned.types.has(type))) {
+      join(vague ? guesses : groups, entry(`list:${fold(learned.name)}`, learned.name, categoryEmoji(learned.name)), place);
       continue;
     }
-    const type = categoryKey(place.sourceCategory);
     if (!type || foodAndDrink.has(type)) continue;
     if (!byType.has(type)) byType.set(type, []);
     byType.get(type).push(place);
@@ -2572,28 +2604,10 @@ function applyCategoryPlan(vault, assignments) {
   return { vault: { ...vault, places, categories: uniqueLabels([...vault.categories, ...created]) }, applied, created };
 }
 
-// Leaves the given places uncategorized on purpose: the preview stops proposing for them until a category is set by hand.
-// Places categorized or already left out in the meantime are not touched.
-function skipCategorySuggestions(vault, ids) {
-  const skipped = new Set();
-  const places = vault.places.map(place => {
-    if (!ids.has(place.id) || place.category || place.categorySuggestionDismissed) return place;
-    skipped.add(place.id);
-    return { ...place, categorySuggestionDismissed: true };
-  });
-  return { vault: skipped.size ? { ...vault, places } : vault, skipped };
-}
-
 // Takes back an applied plan: places still in the category it gave lose it, and the categories it made go if empty.
-// Places it left uncategorized are proposed for again.
-function undoCategoryPlan(vault, { applied, created, skipped = new Set() }) {
-  const places = vault.places.map(place => {
-    if (applied.has(place.id) && fold(place.category) === fold(applied.get(place.id))) return { ...place, category: '' };
-    if (!skipped.has(place.id) || place.category || !place.categorySuggestionDismissed) return place;
-    const restored = { ...place };
-    delete restored.categorySuggestionDismissed;
-    return restored;
-  });
+function undoCategoryPlan(vault, { applied, created }) {
+  const places = vault.places.map(place =>
+    applied.has(place.id) && fold(place.category) === fold(applied.get(place.id)) ? { ...place, category: '' } : place);
   const used = new Set(places.map(place => fold(place.category)));
   const removable = new Set(created.map(fold).filter(name => !used.has(name)));
   return { ...vault, places, categories: vault.categories.filter(name => !removable.has(fold(name))) };
@@ -2643,6 +2657,13 @@ function categoryEmoji(category) {
   const named = nameEmojis.find(([, keys]) => keys.some(({ word, prefix }) =>
     words.some(part => part === word || (prefix && part.startsWith(word)))))?.[0];
   return named || (sourceCategoryRule(category) || headRule(categoryKey(category)))?.emoji || '';
+}
+
+// Takes the category away without turning down proposals for the place, as when the category itself is deleted.
+function clearCategory(place) {
+  const cleared = { ...place, category: '' };
+  delete cleared.categoryNew;
+  return cleared;
 }
 
 function setManualCategory(place, category) {
@@ -4418,13 +4439,6 @@ function renderNavigation(vault) {
     return navItem('category', name, name, counts.get(key)?.count || 0, 'tag', newCounts.get(key)?.count || 0);
   }));
   if (!categories.length) $('category-nav').append(node('p', 'nav-placeholder', 'Henüz kategori yok'));
-  const suggested = vault.places.some(place => !place.category) ? suggestedCount() : 0;
-  $('categorize-button').hidden = !suggested;
-  $('categorize-count').textContent = amount(suggested);
-  // The visible name stays the spoken name, as speech control users say what they see; the count is explained after it.
-  $('categorize-button').setAttribute('aria-description', `${amount(suggested)} yer için öneri var`);
-  // The rules' preview offers the AI itself for what it cannot sort, so the sidebar shows one way in at a time.
-  $('ai-button').hidden = !aiCounts().uncategorized || Boolean(suggested);
   const lists = Array.from(namedCounts(vault.places.flatMap(place => place.lists)).values());
   lists.sort((left, right) => collator.compare(left.name, right.name));
   $('list-section').hidden = !lists.length;
@@ -4581,6 +4595,14 @@ function render() {
   $('show-new-only-field').hidden = state.view.type === 'auto';
   if (!categoryNewCount) state.newOnly = false;
   $('show-new-only').checked = state.newOnly;
+  // The Kategorisiz page carries the ways to sort it: the rules' preview when it has something, and an AI assistant.
+  const sorting = state.view.type === 'uncategorized' && current.length > 0;
+  const suggested = sorting ? suggestedCount() : 0;
+  $('categorize-bar').hidden = !sorting;
+  $('categorize-bar-text').textContent = suggested ? `${amount(suggested)} yer için kategori önerisi hazır.` :
+    'Şu an kurallarla önerilecek kategori yok.';
+  $('categorize-page').disabled = !suggested;
+  $('categorize-ai').hidden = !aiCounts().uncategorized;
   renderBackupStatus();
   renderNavigation(vault);
   for (const field of Object.keys(multiFilters)) renderMultiFilter(field, current);
@@ -4670,13 +4692,12 @@ function renderHealth(vault) {
   $('health-uncategorized').hidden = !uncategorized;
   $('health-uncategorized').classList.toggle('attention', Boolean(suggested));
   $('health-uncategorized-title').textContent = `${amount(uncategorized)} yer kategorisiz`;
-  // The preview opens only when it has something to show; otherwise the row leads to the places themselves.
+  // The preview opens only when it has something to show; otherwise an AI assistant can be asked.
   const askable = aiCounts().uncategorized;
   $('health-uncategorized-detail').textContent = suggested ? `${amount(suggested)} yer için öneri var` : askable ?
     'Şu an öneri yok; yapay zekaya sorabilir ya da kategoriyi elle seçebilirsin.' : 'Şu an öneri yok; kategoriyi elle seçebilirsin.';
   $('suggest-categories').hidden = !suggested;
   $('health-ai').hidden = Boolean(suggested) || !askable;
-  $('view-uncategorized').hidden = Boolean(suggested);
   const statuses = [];
   let closed = 0;
   for (const status of healthStatuses) {
@@ -5262,7 +5283,7 @@ function categoryProposal(ids) {
   const plan = categoryPlan(visibleVault(), ids);
   const sorted = planCount(plan);
   if (sorted) return { scope: ids, message: ` Bunlardan ${amount(sorted)} yer ${amount(plan.groups.length)} kategoriye ayrılabilir.` };
-  if (plan.guesses.length) return { scope: ids, message: ` ${amount(guessCount(plan))} yer için kategori tahminim var.` };
+  if (plan.guesses.length) return { scope: ids, message: ` ${amount(guessCount(plan))} yer için kategori tahmini var.` };
   return { scope: null, message: '' };
 }
 
@@ -6337,7 +6358,7 @@ async function restoreForgotten(id) {
 }
 
 // The Kategorilere ayır preview. Categories read from Google types come ticked, one row each, with a few of their
-// places and a name the person can change. Guesses from names and lists wait unticked under "Emin olmadıklarım",
+// places and a name the person can change. Guesses from names and lists wait unticked under "Kontrol etmen gerekenler",
 // grouped the same way, where single places can be left out. Nothing is written until the person applies it.
 // An AI assistant's answer opens the same preview: its categories for uncategorized places come ticked, and the
 // places whose category it would change wait unticked apart from them.
@@ -6349,22 +6370,17 @@ function openSuggestions(ids = null, ai = null) {
   const { groups, guesses } = suggestionDraft;
   const pool = vault.places.filter(place => !place.category && (!ids || ids.has(place.id)));
   const suggested = planCount(suggestionDraft) + guessCount(suggestionDraft);
-  const editHint = 'Kategorinin adını değiştirmek için üzerine yaz.';
+  const editHint = 'Düzenlemek için kategori adına tıkla.';
+  const share = suggested === pool.length ? 'hepsi' : `${amount(suggested)} tanesi`;
   $('suggestions-caption').textContent = ai ? `${aiReport(ai)} ${editHint}` : suggested ?
-    `${ids ? 'Son eklenen' : 'Kategorisiz'} ${amount(pool.length)} yerden ${amount(suggested)} yer için öneri var. ${editHint}` :
+    `${ids ? 'Son eklenen' : 'Kategorisiz'} ${amount(pool.length)} yerin ${share} için öneri bulundu. ${editHint}` :
     'Şu an önerilecek bir kategori yok.';
   $('suggestions-title').textContent = ai ? 'Yapay zekanın önerileri' : 'Kategorilere ayır';
   $('suggestions-ai-back').hidden = !ai;
   $('suggestions-ai-back-label').textContent = 'Yapay zekanın cevabı';
-  $('unsure-title-text').textContent = ai ? 'Kategorisi değişecekler' : 'Emin olmadıklarım';
+  $('unsure-title-text').textContent = ai ? 'Kategorisi değişecekler' : 'Kontrol etmen gerekenler';
   $('unsure-hint').textContent = ai ? 'Bu yerlerin zaten bir kategorisi var. Yapay zekanın önerisini doğru bulduklarını işaretle.' :
     'Google türü olmayan yerlerin kategorisi adlarından ya da liste adlarından tahmin edildi. Doğru bulduğun kategorileri işaretle.';
-  // Places the rules have nothing for can go to an AI assistant from here.
-  const proposed = new Set([...groups, ...guesses].flatMap(group => group.places.map(place => place.id)));
-  const left = ai ? 0 : aiCandidates(vault, 'uncategorized').filter(place => !proposed.has(place.id)).length;
-  $('suggestions-ai').hidden = !left;
-  $('suggestions-ai-text').textContent = suggested ? `Önerim olmayan ${amount(left)} yer için yapay zekaya sor` :
-    `${amount(left)} kategorisiz yeri yapay zekaya sor`;
   $('suggestions-close').textContent = suggested ? 'Vazgeç' : 'Kapat';
   $('suggestions-error').hidden = true;
   $('suggestions-save').hidden = !suggested;
@@ -6446,20 +6462,16 @@ function syncSuggestionGroup(row, fromGroup) {
   group.indeterminate = chosen > 0 && chosen < picks.length;
 }
 
-// The chosen places, each with the category name it gets, and the proposed places left unticked.
+// The chosen places, each with the category name it gets. Places left unticked stay as they are and are proposed again.
 function suggestionChoices() {
   const dialog = $('suggestions-dialog');
   const names = new Map([...dialog.querySelectorAll('[data-plan-name]')].map(input => [input.dataset.planName, input.value.trim()]));
   const assignments = new Map();
-  const unchosen = new Set();
   for (const row of dialog.querySelectorAll('[data-group]')) {
     const key = row.dataset.group.slice(row.dataset.group.indexOf(':') + 1);
-    for (const pick of row.querySelectorAll('[data-place-check]')) {
-      if (pick.checked) assignments.set(pick.dataset.placeCheck, names.get(key));
-      else unchosen.add(pick.dataset.placeCheck);
-    }
+    for (const pick of row.querySelectorAll('[data-place-check]:checked')) assignments.set(pick.dataset.placeCheck, names.get(key));
   }
-  return { names, assignments, unchosen };
+  return { names, assignments };
 }
 
 function updateSuggestionTotal(event) {
@@ -6469,22 +6481,16 @@ function updateSuggestionTotal(event) {
   if (row && (target.dataset.groupCheck || target.dataset.placeCheck)) syncSuggestionGroup(row, Boolean(target.dataset.groupCheck));
   if (!suggestionDraft) return;
   if (target) $('suggestions-error').hidden = true;
-  const { names, assignments, unchosen } = suggestionChoices();
+  const { names, assignments } = suggestionChoices();
   for (const label of dialog.querySelectorAll('[data-name-for]')) label.textContent = names.get(label.dataset.nameFor) || '…';
-  $('suggestions-save').textContent = assignments.size ? `${amount(assignments.size)} yeri ayır` : 'Kategorilere ayır';
+  $('suggestions-save').textContent = assignments.size ? `Seçilenleri onayla (${amount(assignments.size)})` : 'Seçilenleri onayla';
   $('suggestions-save').disabled = state.writing || !assignments.size;
-  // Leaving the rest out finishes the preview: what is ticked is applied, the others stop being proposed.
-  // An AI answer leaves unticked places as they are; only the rules' own proposals can be turned down for good.
-  $('suggestions-skip').hidden = !unchosen.size || Boolean(suggestionDraft.from);
-  $('suggestions-skip').textContent = assignments.size ? `Ayır, kalan ${amount(unchosen.size)} yeri bir daha önerme` :
-    `${amount(unchosen.size)} yeri bir daha önerme`;
-  $('suggestions-skip').disabled = state.writing;
 }
 
-function saveSuggestions(skipRest = false) {
-  const button = $(skipRest ? 'suggestions-skip' : 'suggestions-save');
+function saveSuggestions() {
+  const button = $('suggestions-save');
   if (!suggestionDraft || button.disabled || button.hidden) return;
-  const { assignments, unchosen } = suggestionChoices();
+  const { assignments } = suggestionChoices();
   if ([...assignments.values()].some(name => !name)) {
     $('suggestions-error').textContent = 'Kategori adı boş kalamaz.';
     $('suggestions-error').hidden = false;
@@ -6497,24 +6503,15 @@ function saveSuggestions(skipRest = false) {
     return;
   }
   let result;
-  let skipped = new Set();
-  void submitChange('suggestions', vault => {
-    result = applyCategoryPlan(vault, assignments);
-    if (!skipRest) return result.vault;
-    const left = skipCategorySuggestions(result.vault, unchosen);
-    skipped = left.skipped;
-    return left.vault;
-  }, () => {
+  void submitChange('suggestions', vault => (result = applyCategoryPlan(vault, assignments)).vault, () => {
     const { applied, created } = result;
-    if (!applied.size && !skipped.size) {
+    if (!applied.size) {
       notice('Seçtiğin yerler bu arada kategorilendiği için bir şey değişmedi.');
       return;
     }
     const categories = new Set([...applied.values()].map(fold)).size;
     const opened = created.length ? ` ${amount(created.length)} yeni kategori açıldı.` : '';
-    const sorted = applied.size ? `${amount(applied.size)} yer ${amount(categories)} kategoriye ayrıldı.${opened}` : '';
-    const left = skipped.size ? `${amount(skipped.size)} yer kategorisiz bırakıldı; bunlar bir daha önerilmeyecek.` : '';
-    notice([sorted, left].filter(Boolean).join(' '), [], false, { categorized: { applied, created, skipped, demo } });
+    notice(`${amount(applied.size)} yer ${amount(categories)} kategoriye ayrıldı.${opened}`, [], false, { categorized: { applied, created, demo } });
   });
 }
 
@@ -6644,7 +6641,7 @@ async function undoCategorizing() {
   state.writing = true;
   try {
     await updateVault(vault => record.previous ? undoAiAnswers(vault, record) : undoCategoryPlan(vault, record));
-    notice(record.applied.size ? 'Kategorilere ayırma geri alındı.' : 'Kategorisiz bırakılan yerler için yine öneri gösterilecek.');
+    notice('Kategorilere ayırma geri alındı.');
     render();
   } catch (error) {
     notice('Kategoriler geri alınamadı.', [{ name: 'Kayıt', message: error.message }], true, { categorized: record });
@@ -6897,6 +6894,20 @@ function drawCategoryIcons(chosen) {
 }
 
 const chosenCategoryIcon = () => $('category-emojis').querySelector('input:checked')?.value || '';
+const ownEmojiHint = 'Emoji listesini Windows’ta Windows + nokta (.), Mac’te Control + Command + Boşluk açar.';
+
+// Any emoji typed or pasted, as from the system's emoji list, becomes a tile of its own and is chosen.
+function chooseOwnEmoji() {
+  const field = $('category-own-emoji');
+  const icon = categoryIconValue(field.value);
+  const wrong = Boolean(field.value.trim()) && !icon;
+  $('category-own-emoji-hint').textContent = wrong ? 'Buraya yalnız bir emoji yaz.' : ownEmojiHint;
+  $('category-own-emoji-hint').classList.toggle('is-error', wrong);
+  field.toggleAttribute('aria-invalid', wrong);
+  if (!icon) return;
+  drawCategoryIcons(icon);
+  updateCategoryForm();
+}
 
 // Keeps the dialog in step with the name typed: the icon choice appears for a new category, and the button says
 // what pressing it will do.
@@ -6952,6 +6963,8 @@ function showCategory(mode, id = '') {
   $('bulk-hint').textContent = mode === 'bulk' ? 'Seçtiğin kategori bu yerlerin şu anki kategorisinin yerine geçer.' :
     'Seçtiğin kategori bu yerin şu anki kategorisinin yerine geçer.';
   drawCategoryIcons(state.categoryIconInitial);
+  $('category-own-emoji').value = '';
+  chooseOwnEmoji();
   updateCategoryForm();
   $('category-dialog').showModal();
   label.focus();
@@ -7009,7 +7022,8 @@ async function deleteCategory() {
   const label = state.categoryTarget;
   if (!await ask('Kategori silinsin mi?', `${label} kategorisi silinir. Bu kategorideki yerler arşivinde kalır.`, 'Kategoriyi sil')) return;
   void submitChange('category', vault => ({
-    places: vault.places.map(place => sameLabel(place.category, label) ? setManualCategory(place, '') : place),
+    // Deleting a category is not a verdict on its places: they stay open to new proposals.
+    places: vault.places.map(place => sameLabel(place.category, label) ? clearCategory(place) : place),
     categories: vault.categories.filter(name => !sameLabel(name, label)),
   }), () => {
     resetView();
@@ -7187,7 +7201,6 @@ function handleClick(event) {
     case 'preview-categories': openSuggestions(categorizeScope); break;
     case 'undo-categorize': void undoCategorizing(); break;
     case 'apply-suggestions': saveSuggestions(); break;
-    case 'skip-suggestions': saveSuggestions(true); break;
     case 'mark-category-seen': void markCategorySeen(); break;
     case 'edit-category': showCategory('edit'); break;
     case 'delete-category': void deleteCategory(); break;
@@ -7281,6 +7294,7 @@ function attachEvents() {
   formValue($('place-form'), 'rating').addEventListener('paste', pasteRatingLine);
   $('category-form').addEventListener('submit', saveCategory);
   $('category-name').addEventListener('input', updateCategoryForm);
+  $('category-own-emoji').addEventListener('input', chooseOwnEmoji);
   setupCombo($('category-name'), $('category-list'), { clear: true });
   setupCombo($('place-category'), $('place-category-list'));
   $('ai-answer').addEventListener('input', describeAiAnswer);
