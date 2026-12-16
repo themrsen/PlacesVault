@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { makePlace } from '../src/places.mjs';
 import { archive, map } from './helpers/archive.mjs';
 import { setGlobals, until } from './helpers/environment.mjs';
-import { fakeMapLibrary, fakeMapNetwork, useMapRuntime } from './helpers/fake-map.mjs';
+import { fakeBounds, fakeMapLibrary, fakeMapNetwork, useMapRuntime } from './helpers/fake-map.mjs';
 
 const consentKey = 'placesvault:map-consent';
 const cafe = makePlace({ name: 'Mavi Kafe', mapsUrl: map(1), category: 'Kafeler', rating: '4.5', reviewCount: '120',
@@ -164,4 +164,58 @@ test('the extension runs MapLibre from its own folder, and a browser without sto
   assert.equal(document.head.querySelector('link[href$="maplibre-gl.css"]').href, 'chrome-extension://fixture/vendor/maplibre-gl/maplibre-gl.css');
   action('forget-map');
   assert.equal($('map-consent').hidden, false);
+});
+
+test('“Bu alanda ara” narrows the list and the map to the area on screen, stays in the address and is cleared', async t => {
+  const library = fakeMapLibrary();
+  mapPage(t, library);
+  const app = await archive(t, { vault, url: 'https://placesvault.test/#/?gorunum=harita', settings: { [consentKey]: '1' } });
+  const { $, action, window, visibleRows, document } = app;
+  await until(() => !$('map-footer').hidden, 'The map did not open');
+  const [view] = library.maps;
+  await view.fire('load');
+  assert.equal($('search-area').hidden, true, 'Nothing to search before the map moves');
+  view.bounds = fakeBounds(-3.8, 40.3, -3.6, 40.5);
+  await view.fire('moveend', null, { originalEvent: {} });
+  assert.equal($('search-area').hidden, false);
+  const fits = view.fits.length;
+  action('search-area');
+  assert.equal($('search-area').hidden, true);
+  assert.equal($('area-bar').hidden, false);
+  assert.equal($('map-count').textContent, 'Bu alanda 2 yer');
+  assert.equal(view.fits.length, fits, 'The map jumped away from the area');
+  assert.match(window.location.hash, /alan=-3\.8%2C40\.3%2C-3\.6%2C40\.5/);
+  action('show-list');
+  assert.equal(visibleRows().length, 2);
+  assert.equal($('area-bar').hidden, false, 'The list says it is narrowed');
+
+  // An empty area keeps the map, so the person can move it and search again.
+  action('show-map');
+  view.bounds = fakeBounds(100, 0, 101, 1);
+  await view.fire('moveend', null, { originalEvent: {} });
+  action('search-area');
+  assert.deepEqual([$('map-area').hidden, $('no-results').hidden, $('map-status').hidden], [false, true, true]);
+  assert.equal($('map-count').textContent, 'Bu alanda kayıtlı yer yok');
+  action('show-list');
+  assert.equal($('no-results').hidden, false);
+  action('show-map');
+  // Moving the map to show the whole world offers no area.
+  view.bounds = fakeBounds(-200, -80, 200, 80);
+  await view.fire('moveend', null, { originalEvent: {} });
+  assert.equal($('search-area').hidden, true);
+
+  action('clear-area', $('area-bar'));
+  assert.equal($('area-bar').hidden, true);
+  assert.equal($('map-count').textContent, 'Haritada 4 yer · 1 yerin konumu yok');
+  assert.doesNotMatch(window.location.hash, /alan=/);
+
+  // The address brings the area back; a damaged one and a change of view leave it out.
+  window.location.hash = '#/?gorunum=harita&alan=-3.8,40.3,-3.6,40.5';
+  await until(() => !$('area-bar').hidden, 'The address did not bring the area back');
+  assert.equal($('map-count').textContent, 'Bu alanda 2 yer');
+  document.querySelector('#category-nav [data-name="Kafeler"]').click();
+  assert.equal($('area-bar').hidden, true);
+  window.location.hash = '#/?gorunum=harita&alan=1,2,x,4';
+  await until(() => $('map-count').textContent === 'Haritada 4 yer · 1 yerin konumu yok', 'A damaged area was used');
+  assert.equal($('area-bar').hidden, true);
 });

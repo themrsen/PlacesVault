@@ -10,7 +10,7 @@ import { openVault, vaultChanges } from './storage.mjs';
 import { planTakeout } from './takeout.mjs';
 import { placeCity, placeCountry } from './location.mjs';
 import { aiCandidates, aiPlan, aiPromptParts, applyAiAnswers, readAiAnswer, undoAiAnswers } from './ai-categorize.mjs';
-import { loadMapLibrary, mapPoints, openPlaceMap } from './map-view.mjs';
+import { areaText, areaValue, inMapArea, loadMapLibrary, mapPoints, openPlaceMap } from './map-view.mjs';
 
 const $ = id => document.getElementById(id);
 const node = (tag, className = '', value = '') => {
@@ -39,6 +39,8 @@ const state = {
   vault: emptyVault(), demo: null, view: { type: 'all', name: '' }, query: '', countries: [], cities: [],
   minimumRating: '', minimumReviews: '', completeness: '', personalTag: '', visitFilter: '', reviewedOnly: false, sort: 'name', page: 0,
   selected: new Set(), results: [], importBusy: false, writing: false, editing: null, categoryMode: null, categoryTarget: '', newOnly: false, mapMode: false,
+  // The box chosen on the map with "Bu alanda ara"; the list and the map then hold only the places inside it.
+  area: null,
 };
 let storage;
 let takeoutDraft;
@@ -88,7 +90,8 @@ let hiddenColumns = new Set();
 // The map fetches nothing until the person agrees, and the agreement is kept in this browser until they take it back.
 // `shown` notes whether the map was on screen at the last render, because a map that was hidden measures its box again.
 const mapConsentKey = 'placesvault:map-consent';
-const mapState = { consent: false, library: null, view: null, opening: false, failed: false, shown: false };
+// `moved` is the area the person last moved the map to, offered by the "Bu alanda ara" button until it is used.
+const mapState = { consent: false, library: null, view: null, opening: false, failed: false, shown: false, moved: null };
 let historyLimit = pageSize;
 let pushRoute = false;
 let readVersion = 0;
@@ -171,7 +174,31 @@ function emojiMark(value) {
 }
 
 // A category's icon: the one the person chose, or else one the archive reads from the name.
-const categoryIcon = name => visibleVault().categoryIcons?.[fold(name)] || categoryEmoji(name);
+// Every category gets a mark of its own. An icon chosen by hand is kept; a guessed icon that another category already
+// wears, by hand or by an earlier guess, gives way to the first letter of the name. Worked out once per archive.
+const iconCache = { vault: null, icons: new Map() };
+function categoryIcons() {
+  const vault = visibleVault();
+  if (iconCache.vault === vault) return iconCache.icons;
+  const chosen = vault.categoryIcons || {};
+  const taken = new Set(Object.values(chosen));
+  const icons = new Map();
+  for (const name of vault.categories) {
+    const key = fold(name);
+    const guess = chosen[key] ? '' : categoryEmoji(name);
+    icons.set(key, chosen[key] || (taken.has(guess) ? '' : guess));
+    taken.add(guess);
+  }
+  Object.assign(iconCache, { vault, icons });
+  return icons;
+}
+// A name not yet among the categories, as one being typed, gets what it would get once added.
+function categoryIcon(name) {
+  const icons = categoryIcons();
+  if (icons.has(fold(name))) return icons.get(fold(name));
+  const guess = categoryEmoji(name);
+  return [...icons.values()].includes(guess) ? '' : guess;
+}
 
 function categoryMark(name) {
   const emoji = categoryIcon(name);
@@ -452,8 +479,10 @@ function renderHealth(vault) {
   $('health-backup').classList.toggle('attention', Boolean(backup?.stale));
   // Like the other rows, the title says what was found and the line under it why it matters.
   $('health-backup-title').textContent = !backup?.lastAt ? 'Henüz yedek yok' : backup.stale ? 'Yedek bir haftadan eski' : 'Yedek güncel';
-  $('health-backup-detail').textContent = backup?.lastAt ? `Son yedek ${backupAge(backup.lastAt)}` :
-    'Tarayıcı verisi silinirse yerlerin de gider.';
+  // Where weekly backups are possible, the line also says whether they are on, since that is the fix for a stale one.
+  const weekly = !canAutoBackup() ? '' : backup?.auto ? ' · Her hafta otomatik' : ' · Otomatik yedek kapalı';
+  $('health-backup-detail').textContent = backup?.lastAt ? `Son yedek ${backupAge(backup.lastAt)}${weekly}` :
+    `Tarayıcı verisi silinirse yerlerin de gider.${weekly ? ' Her hafta otomatik yedeklemeyi açabilirsin.' : ''}`;
   $('health-duplicates').hidden = !duplicates;
   $('health-duplicates').classList.toggle('attention', Boolean(duplicates));
   $('find-duplicates').hidden = !duplicates;
@@ -709,6 +738,7 @@ function renderResults(current = viewPlaces(visibleVault().places)) {
     (!visitFilter || (visitStatusValue(place.visitStatus) || 'unassigned') === visitFilter) &&
     (!reviewedOnly || place.myReview) &&
     (!state.newOnly || place.categoryNew) &&
+    (!state.area || inMapArea(place, state.area)) &&
     (!query || matchesSearch(place, query, [placeCountry(place)])));
   if (state.sort === 'recent') {
     const position = new Map(matches.map((place, index) => [place.id, index]));
@@ -738,7 +768,9 @@ function renderResults(current = viewPlaces(visibleVault().places)) {
   const start = state.page * pageSize;
   $('places-body').replaceChildren(...matches.slice(start, start + pageSize).map(rowFor));
   $('rows-area').hidden = state.mapMode || !matches.length;
-  $('no-results').hidden = Boolean(matches.length);
+  // An area with nothing in it keeps the map on screen, so the person can move it and search again.
+  $('no-results').hidden = Boolean(matches.length) || (state.mapMode && Boolean(state.area));
+  $('area-bar').hidden = !state.area;
   const activeFilters = activeFilterCount();
   $('filter-count').hidden = !activeFilters;
   $('filter-count').textContent = amount(activeFilters);
@@ -762,7 +794,7 @@ function renderResults(current = viewPlaces(visibleVault().places)) {
 
 // The map shows every place of the view that has a position, not only the current page of the list.
 function renderMap() {
-  const showing = state.mapMode && Boolean(state.results.length);
+  const showing = state.mapMode && Boolean(state.results.length || state.area);
   $('show-list').setAttribute('aria-pressed', String(!state.mapMode));
   $('show-map').setAttribute('aria-pressed', String(state.mapMode));
   $('map-area').hidden = !showing;
@@ -773,7 +805,7 @@ function renderMap() {
   const points = mapPoints(state.results);
   const located = points.features.length;
   const status = !mapState.consent ? '' : mapState.failed ? 'Harita yüklenemedi. İnternet bağlantını kontrol edip yeniden dene.' :
-    !mapState.view ? 'Harita yükleniyor…' : located ? '' : 'Bu görünümdeki yerlerin konumu kayıtlı değil, bu yüzden haritada gösterilemiyor.';
+    !mapState.view ? 'Harita yükleniyor…' : located || state.area ? '' : 'Bu görünümdeki yerlerin konumu kayıtlı değil, bu yüzden haritada gösterilemiyor.';
   $('map-consent').hidden = mapState.consent;
   $('map-status').hidden = !status;
   $('map-status-text').textContent = status;
@@ -781,9 +813,11 @@ function renderMap() {
   // The empty map box stays in place while the map loads, so the page does not jump when it appears.
   $('map-canvas').hidden = !mapState.consent || mapState.failed;
   $('map-footer').hidden = !mapState.view;
-  $('map-count').textContent = `Haritada ${amount(located)} yer${points.missing ? ` · ${amount(points.missing)} yerin konumu yok` : ''}`;
+  $('map-count').textContent = state.area ? (located ? `Bu alanda ${amount(located)} yer` : 'Bu alanda kayıtlı yer yok') :
+    `Haritada ${amount(located)} yer${points.missing ? ` · ${amount(points.missing)} yerin konumu yok` : ''}`;
+  $('search-area').hidden = !mapState.moved;
   if (mapState.view) {
-    mapState.view.show(points);
+    mapState.view.show(points, Boolean(state.area));
     if (!mapState.shown) mapState.view.resize();
     mapState.shown = true;
   } else if (mapState.consent && !mapState.opening && !mapState.failed) void openMap();
@@ -798,7 +832,10 @@ async function openMap() {
       mapState.library = null;
       throw error;
     });
-    mapState.view = await openPlaceMap(await mapState.library, $('map-canvas'), mapCard);
+    mapState.view = await openPlaceMap(await mapState.library, $('map-canvas'), mapCard, area => {
+      mapState.moved = area;
+      $('search-area').hidden = !area;
+    });
   } catch {
     mapState.failed = true;
   }
@@ -872,6 +909,7 @@ function currentRoute() {
   if (state.sort !== (type === 'nearby' ? 'distance' : 'name')) params.set('sirala', state.sort);
   if (state.page) params.set('sayfa', state.page + 1);
   if (state.mapMode) params.set('gorunum', 'harita');
+  if (state.area) params.set('alan', areaText(state.area));
   const search = params.toString();
   return path || search ? `#/${path}${search ? `?${search}` : ''}` : '';
 }
@@ -916,6 +954,7 @@ function applyRoute() {
   state.sort = [...$('sort').options].some(option => option.value === sort) ? sort : state.view.type === 'nearby' ? 'distance' : 'name';
   state.page = Math.max(0, (Number.parseInt(params.get('sayfa'), 10) || 1) - 1);
   state.mapMode = params.get('gorunum') === 'harita';
+  state.area = areaValue(params.get('alan') || '');
   if (activeFilterCount()) setFiltersOpen(true, false);
 }
 
@@ -943,6 +982,8 @@ function resetFilters() {
 // Empties the filter panel but keeps the search and the view.
 function clearFilterValues() {
   state.reviewedOnly = false;
+  state.area = null;
+  mapState.moved = null;
   state.page = 0;
   state.selected.clear();
   $('reviewed-only').checked = false;
@@ -1085,6 +1126,7 @@ function historyRow(entry, open) {
   if (entry.pending) counts.push([`${amount(entry.pending)} kontrol bekliyor`, 'is-warning']);
   if (entry.coverage?.incomplete) counts.push([`${amount(entry.coverage.incomplete)} yerde eksik alan`, '']);
   if (entry.forgottenIds) counts.push([`${amount(entry.forgottenIds.length)} silinmiş yer eklenmedi`, '']);
+  if (entry.closedIds) counts.push([`${amount(entry.closedIds.length)} yer Haritalar’da kapanmış`, 'is-warning']);
   if (entry.source === 'maps' && entry.expected === null) counts.push(['Toplam bilinmiyor', '']);
   const chips = node('span', 'history-counts');
   chips.append(...counts.map(([text, tone]) => node('span', `history-chip ${tone}`.trim(), text)));
@@ -1469,7 +1511,7 @@ function refreshExports() {
   $('export-kml').disabled = !count;
   $('export-geo-count').textContent = mapCopy('Harita ve veri araçları');
   $('export-geo').disabled = !count;
-  $('export-gpx-count').textContent = mapCopy('Çevrimdışı harita uygulamaları');
+  $('export-gpx-count').textContent = mapCopy('Telefondaki çevrimdışı harita uygulamaları');
   $('export-gpx').disabled = !count;
   document.querySelector('[data-action="export-csv"]').disabled = !places.length;
   $('export-print-count').textContent = `${amount(places.length)} yer · Yazdırma penceresi açılır`;
@@ -1621,6 +1663,8 @@ async function noteBackup(now) {
   } catch {
     notice('Yedek indirildi ama yedek tarihi kaydedilemedi.', [], true);
   }
+  // Archive health counts a missing backup among the things to look at, so it changes with the backup too.
+  renderHealth(visibleVault());
   renderBackupStatus();
   if ($('backup-dialog').open) renderBackup();
 }
@@ -1658,6 +1702,7 @@ async function toggleAutoBackup(event) {
     if (!granted) throw new Error('Otomatik yedek için Chrome’un indirme iznine ihtiyaç var.');
     if (!enabled) void chrome.permissions.remove({ permissions: ['downloads'] }).catch(() => {});
     await updateVault(vault => setAutoBackup(vault, enabled), true);
+    renderHealth(visibleVault());
     renderBackup();
     if (enabled) await runAutoBackup(false);
   } catch (error) {
@@ -2992,6 +3037,17 @@ function handleClick(event) {
     case 'toggle-filters': setFiltersOpen(!filtersOpen); break;
     case 'clear': resetFilters(); renderResults(); $('search').focus(); break;
     case 'clear-filters': clearFilterValues(); render(); $('filter-toggle').focus(); break;
+    case 'search-area':
+      state.area = mapState.moved;
+      mapState.moved = null;
+      state.page = 0;
+      renderResults();
+      break;
+    case 'clear-area':
+      state.area = null;
+      state.page = 0;
+      renderResults();
+      break;
     case 'prev': changePage(-1); break;
     case 'next': changePage(1); break;
     case 'back-to-health': closeDialog(button.closest('dialog'), openHealth); break;
@@ -3224,6 +3280,9 @@ function attachEvents() {
 async function start() {
   storage = await openVault();
   state.vault = storage.vault;
+  // A browser short of disk space may clear a page's saved data. Asking to keep it stops that where the browser
+  // agrees; the extension also holds the unlimitedStorage permission, which keeps Chrome from clearing it.
+  void globalThis.navigator?.storage?.persist?.().catch(() => {});
   try { listsCollapsed = localStorage.getItem(listsCollapsedKey) === '1'; } catch { /* Folding then starts open. */ }
   try { setFiltersOpen(localStorage.getItem(filtersOpenKey) === '1', false); } catch { /* The filter panel then starts closed. */ }
   try {

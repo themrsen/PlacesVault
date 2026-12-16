@@ -4,7 +4,7 @@ Bu politika PlacesVault'un 0.18.0 sürümünü anlatır. / This policy describes
 
 ## Türkçe
 
-**Yürürlük tarihi:** 15 Aralık 2026
+**Yürürlük tarihi:** 16 Aralık 2026
 
 PlacesVault, Google Haritalar'da kaydettiğin yerleri kendi bilgisayarında arşivlemene, düzenlemene ve dışa aktarmana yarayan bir Chrome eklentisi ve tek dosyalık bir arşiv sayfasıdır. Bu politika hangi bilgileri işlediğini ve nerede tuttuğunu anlatır.
 
@@ -45,6 +45,7 @@ PlacesVault, Google Haritalar'da kaydettiğin yerleri kendi bilgisayarında arş
 - **scripting:** Açık Haritalar listesini okuyan kodu o sekmede çalıştırmak için.
 - **storage:** Aktarma ilerlemesini ve yarım kalan aktarmayı yerel olarak tutmak için.
 - **contextMenus:** Seçili metinden ya da bir Haritalar bağlantısından sağ tıkla yer eklemek için.
+- **unlimitedStorage:** Disk dolduğunda Chrome’un arşivi kendiliğinden silmemesi için. Bu izin yalnız tarayıcındaki yerel depoyla ilgilidir; hiçbir veri dışarı gönderilmez.
 - **downloads (isteğe bağlı):** Yalnız otomatik yedeği açarsan istenir; yedek dosyasını İndirilenler klasörüne kaydetmek için. Otomatik yedeği kapatınca kullanılmaz.
 
 ### Saklama ve silme
@@ -65,7 +66,7 @@ Sorular için GitHub'da bir konu (issue) aç: https://github.com/themrsen/Places
 
 ## English
 
-**Effective date:** 15 December 2026
+**Effective date:** 16 December 2026
 
 PlacesVault is a Chrome extension and a single-file archive page that let you archive, organize and export the places you saved in Google Maps on your own computer. This policy explains what information it handles and where it is kept.
 
@@ -106,6 +107,7 @@ PlacesVault is a Chrome extension and a single-file archive page that let you ar
 - **scripting:** To run the code that reads the open Maps list in that tab.
 - **storage:** To keep import progress and unfinished imports locally.
 - **contextMenus:** To add a place from selected text or a Maps link with a right-click.
+- **unlimitedStorage:** So that Chrome does not clear the archive by itself when the disk runs low. It concerns only the local storage in your browser; no data leaves it.
 - **downloads (optional):** Requested only if you turn on automatic backups, to save the backup file to your Downloads folder. Not used when automatic backups are off.
 
 ### Retention and deletion

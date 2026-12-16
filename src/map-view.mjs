@@ -30,6 +30,32 @@ export function worldZoom(width) {
   return Math.max(0, Math.log2(Math.max(width, 1) / worldSize));
 }
 
+// The part of the world the map shows, as a box for "Bu alanda ara". West is brought into -180…180 and east follows
+// it, so a box across the 180th meridian has an east beyond 180. A map that shows the whole world gives no box.
+export function mapArea(bounds) {
+  const west = bounds.getWest();
+  const east = bounds.getEast();
+  if (east - west >= 360) return null;
+  const shift = Math.floor((west + 180) / 360) * 360;
+  const round = value => Math.round(value * 1e4) / 1e4;
+  return { west: round(west - shift), south: round(bounds.getSouth()), east: round(east - shift), north: round(bounds.getNorth()) };
+}
+
+export function inMapArea(place, area) {
+  if (!hasCoordinates(place) || place.latitude < area.south || place.latitude > area.north) return false;
+  return (place.longitude < area.west ? place.longitude + 360 : place.longitude) <= area.east;
+}
+
+// The box as it is written in the page's address, and read back from it. A damaged one is no box.
+export const areaText = area => [area.west, area.south, area.east, area.north].join(',');
+export function areaValue(text) {
+  const values = String(text).split(',').map(Number);
+  if (values.length !== 4 || values.some(value => !Number.isFinite(value))) return null;
+  const [west, south, east, north] = values;
+  if (west < -180 || west >= 180 || east <= west || east - west >= 360 || south < -90 || north > 90 || north <= south) return null;
+  return { west, south, east, north };
+}
+
 // The places that have a position, as map points, and how many have none.
 export function mapPoints(places) {
   const features = [];
@@ -103,8 +129,9 @@ function labelFont(style) {
 }
 
 // Opens the map in `container` and returns a view that `show` keeps in step with the list. `describe` builds the
-// card for the places under a click: one place, or several that share a spot.
-export async function openPlaceMap(library, container, describe) {
+// card for the places under a click: one place, or several that share a spot. `moved` hears the area the map shows
+// each time the person moves it.
+export async function openPlaceMap(library, container, describe, moved) {
   const response = await mapRuntime.fetchFile(mapStyleUrl, quietRequest);
   if (!response.ok) throw new Error(`The map style could not be fetched (${response.status}).`);
   const style = await response.json();
@@ -114,12 +141,15 @@ export async function openPlaceMap(library, container, describe) {
   });
   // A wider window needs a closer lowest zoom, so the limit follows the map's box.
   map.on('resize', () => map.setMinZoom(worldZoom(map.getContainer().clientWidth)));
+  // Only a move the person made counts; the map fitting itself to new places carries no original event.
+  map.on('moveend', event => { if (event.originalEvent) moved(mapArea(map.getBounds())); });
   map.addControl(new library.NavigationControl({ showCompass: false }), 'top-right');
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   let ready = false;
   let points = emptyCollection;
   let shownIds = '';
+  let keepView = false;
   let popup = null;
 
   const closePopup = () => {
@@ -133,6 +163,8 @@ export async function openPlaceMap(library, container, describe) {
     // A new set of places, as after a search or filter, closes the open card and brings all of them into sight.
     shownIds = ids;
     closePopup();
+    // Places narrowed to the area on screen stay where they are; moving the map there was the person's choice.
+    if (keepView) return;
     const bounds = mapBounds(points);
     if (bounds) map.fitBounds(bounds, { padding: 48, maxZoom: clusterMaxZoom, duration: 0 });
   };
@@ -176,8 +208,9 @@ export async function openPlaceMap(library, container, describe) {
     map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = ''; });
   }
   return {
-    show(next) {
+    show(next, keep = false) {
       points = next;
+      keepView = keep;
       if (ready) draw();
     },
     // The map measures its box again after it was hidden behind the list.

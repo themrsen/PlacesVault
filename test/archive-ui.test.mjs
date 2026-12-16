@@ -193,7 +193,7 @@ test('map export cards leave out the count of places without coordinates when ev
   const { $, action } = await archive(t, { vault: { places, categories: [] } });
   action('export');
   assert.equal($('export-geo-count').textContent, '2 yer · Harita ve veri araçları');
-  assert.equal($('export-gpx-count').textContent, '2 yer · Çevrimdışı harita uygulamaları');
+  assert.equal($('export-gpx-count').textContent, '2 yer · Telefondaki çevrimdışı harita uygulamaları');
   assert.equal($('export-kml-count').textContent, '2 yer · Google My Maps, Google Earth, Organic Maps');
   assert.equal($('export-print-count').textContent, '2 yer · Yazdırma penceresi açılır');
   assert.equal($('export-json-count').textContent, '2 yer · Kategoriler, notlar ve geçmişle tam yedek');

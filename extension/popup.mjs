@@ -15,7 +15,7 @@ const settledPhases = ['done', 'partial', 'cancelled', 'error'];
 const phaseBadges = { paused: 'Duraklatıldı', done: 'Tamamlandı', partial: 'Kısmi', cancelled: 'Durduruldu', error: 'Tamamlanamadı' };
 
 function showReceipt(receipt) {
-  const { found, expected, added, merged, duplicates, pending, unseen, rejected, suggested, forgotten } = receipt;
+  const { found, expected, added, merged, duplicates, pending, unseen, closed, rejected, suggested, forgotten, repeat } = receipt;
   const rows = [['Listeden okunan', expected === null || expected === undefined ? amount(found) : `${amount(found)} / ${amount(expected)}`]];
   if (!rejected) rows.push(['Arşive eklenen', amount(added ?? 0)]);
   if (!rejected && merged) rows.push(['Zaten arşivde olan', amount(merged)]);
@@ -24,7 +24,8 @@ function showReceipt(receipt) {
   if (suggested) rows.push(['Kategorisi önerilebilecek', amount(suggested)]);
   if (pending) rows.push(['Eşleşmesi belirsiz olan', amount(pending)]);
   if (forgotten) rows.push(['Daha önce sildiğin için eklenmeyen', amount(forgotten)]);
-  if (unseen) rows.push(['Bu okumada görünmeyen eski kayıt', amount(unseen)]);
+  if (unseen) rows.push(['Listede artık görünmeyen', amount(unseen)]);
+  if (closed) rows.push(['Haritalar’da kapanmış', amount(closed)]);
   $('status-summary').replaceChildren(...rows.map(([label, count]) => {
     const row = document.createElement('div');
     const term = document.createElement('dt');

@@ -40,9 +40,14 @@ Denetimden çıkan ama yapılmayan fikirler, önem sırasıyla:
 
 - **Komut paleti (⌘K):** Yer, kategori ve eylemlere tek kutudan ulaşmak. Kısayollar zaten var (**/**); palet bunları keşfedilir kılar.
 - **Satır yoğunluğu:** Rahat / sıkı görünüm. Büyük arşivlerde bir ekranda daha çok yer görmek.
-- **Haritada kategoriye göre renk ve haritadan filtre:** İğneler kategorinin rengini ve simgesini taşısın; harita sınırları listeyi daraltsın.
+- **Haritada kategoriye göre renk:** İğneler kategorinin rengini ve simgesini taşısın. Haritadan filtre (**Bu alanda ara**) yazıldı.
 - **Boş kategori için yol gösteren boş durum:** “Bu kategoride yer yok” yerine, kategorisiz yerlerden öneri getiren bir düğme.
-- **Karanlık tema:** Token’lar hazır; renk değerlerinin ikinci bir takımı yeter.
+
+Bilerek yapılmayanlar:
+
+- **Karanlık tema ve telefon görünümü:** Şimdilik gerek görülmedi.
+- **Konumuma göre yakındakiler:** Chrome, eklenti sayfalarında konumu ancak manifest’te `geolocation` izniyle veriyor ve bu izin isteğe bağlı yapılamıyor; her kullanıcı kurarken konum uyarısı görürdü. Aynı ihtiyacı **Bu alanda ara** ve yer penceresindeki **Yakındaki kayıtlar** karşılıyor.
+- **Yedeği seçilen bir klasöre yazmak:** Haftalık otomatik yedek zaten İndirilenler/PlacesVault’a yazıyor. Bulut klasörü (Dropbox, iCloud) seçebilmek, Chrome’un klasör iznini her oturumda yeniden sorup sormadığı gerçek bir tarayıcıda denenmeden yazılmayacak.
 
 ## Sıradaki
 

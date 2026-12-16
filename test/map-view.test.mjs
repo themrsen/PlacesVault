@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { setGlobals } from './helpers/environment.mjs';
-import { fakeMapLibrary, fakeMapNetwork, useMapRuntime } from './helpers/fake-map.mjs';
-import { loadMapLibrary, mapBounds, mapLibraryCdn, mapLibraryFiles, mapLibraryVersion, mapPoints, mapRuntime, mapStyleUrl, openPlaceMap, worldZoom } from '../src/map-view.mjs';
+import { fakeBounds, fakeMapLibrary, fakeMapNetwork, useMapRuntime } from './helpers/fake-map.mjs';
+import { areaText, areaValue, inMapArea, loadMapLibrary, mapArea, mapBounds, mapLibraryCdn, mapLibraryFiles, mapLibraryVersion, mapPoints, mapRuntime, mapStyleUrl, openPlaceMap, worldZoom } from '../src/map-view.mjs';
 
 const vendor = new URL('../vendor/maplibre-gl/', import.meta.url);
 const quiet = { credentials: 'omit', referrerPolicy: 'no-referrer' };
@@ -196,4 +196,45 @@ test('the lowest zoom fits one world into the map’s width', () => {
   assert.equal(worldZoom(512), 0);
   assert.equal(worldZoom(1024), 1);
   assert.ok(Math.abs(worldZoom(1272) - Math.log2(1272 / 512)) < 1e-9);
+});
+
+test('the area on screen becomes a box that holds places across the 180th meridian and survives the address', () => {
+  assert.deepEqual(mapArea(fakeBounds(-3.71234, 40.3, -3.6, 40.5)), { west: -3.7123, south: 40.3, east: -3.6, north: 40.5 });
+  assert.equal(mapArea(fakeBounds(-200, -80, 200, 80)), null, 'The whole world is no area');
+  // A map moved east past the meridian reports west beyond 180; the box starts back inside the usual range.
+  const pacific = mapArea(fakeBounds(170, -25, 195, -10));
+  assert.deepEqual(pacific, { west: 170, south: -25, east: 195, north: -10 });
+  assert.deepEqual(mapArea(fakeBounds(-190, -25, -165, -10)), { west: 170, south: -25, east: 195, north: -10 });
+  assert.equal(inMapArea({ latitude: -17, longitude: 178 }, pacific), true);
+  assert.equal(inMapArea({ latitude: -13, longitude: -172 }, pacific), true, 'West of the meridian counts past 180');
+  assert.equal(inMapArea({ latitude: -13, longitude: -160 }, pacific), false);
+  assert.equal(inMapArea({ latitude: 0, longitude: 178 }, pacific), false, 'North of the box');
+  assert.equal(inMapArea({ latitude: -30, longitude: 178 }, pacific), false, 'South of the box');
+  assert.equal(inMapArea({ latitude: null, longitude: null }, pacific), false);
+
+  assert.equal(areaText(pacific), '170,-25,195,-10');
+  assert.deepEqual(areaValue('170,-25,195,-10'), pacific);
+  for (const broken of ['', '1,2,3', '1,2,3,x', '-181,0,10,10', '180,0,190,10', '10,0,10,10', '-170,0,190,10', '0,-91,10,10', '0,0,10,91', '0,10,10,10']) {
+    assert.equal(areaValue(broken), null, broken);
+  }
+});
+
+test('moving the map offers its area, and places narrowed to it leave the map where it is', async t => {
+  const document = page(t);
+  useMapRuntime(t, { fetchFile: fakeMapNetwork().fetchFile });
+  const library = fakeMapLibrary();
+  const moves = [];
+  const view = await openPlaceMap(library, document.getElementById('map'), () => document.createElement('p'), area => moves.push(area));
+  const [map] = library.maps;
+  map.bounds = fakeBounds(-4, 40, -3, 41);
+  await map.fire('moveend', null, {});
+  assert.deepEqual(moves, [], 'The map fitting itself to places is not the person moving it');
+  await map.fire('moveend', null, { originalEvent: {} });
+  assert.deepEqual(moves, [{ west: -4, south: 40, east: -3, north: 41 }]);
+  await map.fire('load');
+  view.show(mapPoints([{ id: 'a', latitude: 40.5, longitude: -3.5 }, { id: 'b', latitude: 38, longitude: 23 }]));
+  assert.equal(map.fits.length, 1);
+  view.show(mapPoints([{ id: 'a', latitude: 40.5, longitude: -3.5 }]), true);
+  assert.equal(map.fits.length, 1, 'An area search moved the map');
+  assert.equal(map.getSource('places').data.features.length, 1);
 });

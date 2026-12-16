@@ -87,12 +87,13 @@ test('popup state table controls status text, progress, and action availability'
   assert.match($('status-detail').textContent, /A saved draft/);
   ui.unrelated();
   assert.equal($('status').dataset.phase, 'paused');
-  update({ phase: 'partial', found: 2, expected: 4, duplicates: 1, pending: 1, unseen: 1, detailsRead: 2, suggested: 2, forgotten: 3,
+  update({ phase: 'partial', found: 2, expected: 4, duplicates: 1, pending: 1, unseen: 1, closed: 1, detailsRead: 2, suggested: 2, forgotten: 3,
     coverage: { total: 2, incomplete: 1, missing: { coordinates: 1 } }, message: 'A partial list' });
   assert.match($('status-summary').textContent, /Henüz okunamayan2/);
   assert.match($('status-summary').textContent, /Atlanan tekrar satırları1/);
   assert.match($('status-summary').textContent, /Eşleşmesi belirsiz olan1/);
-  assert.match($('status-summary').textContent, /görünmeyen eski kayıt1/);
+  assert.match($('status-summary').textContent, /Listede artık görünmeyen1/);
+  assert.match($('status-summary').textContent, /Haritalar’da kapanmış1/);
   assert.match($('status-summary').textContent, /Kategorisi önerilebilecek2/);
   assert.match($('status-summary').textContent, /Daha önce sildiğin için eklenmeyen3/);
   assert.match($('status-coverage-summary').textContent, /Koordinat1 yerde yok/);
