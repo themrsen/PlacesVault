@@ -178,7 +178,9 @@ const nameTiers = {
 function nameRule(name, tiers) {
   for (const tier of tiers) {
     const rules = new Set(tier.filter(([, pattern]) => pattern.test(name)).map(([label]) => categoryByLabel.get(label)));
-    if (rules.size) return rules.size === 1 ? [...rules][0] : undefined;
+    // Keep a collision distinct from a missing clue. A learned word must not
+    // turn "Cafe Restaurant" into a confident choice for either side.
+    if (rules.size) return rules.size === 1 ? [...rules][0] : null;
   }
   return undefined;
 }
@@ -257,6 +259,7 @@ function suggestedRule(place, direct) {
   // When the name and the lists point to different kinds of place, leave the decision to the person, except for a
   // hospital, clinic or pharmacy: its name settles it whatever list it was saved in.
   if (byName && byList && byName !== byList) return byName.key === 'health' ? byName : direct || null;
+  if (byName === null && !byList) return direct || null;
   return byName || byList || direct;
 }
 

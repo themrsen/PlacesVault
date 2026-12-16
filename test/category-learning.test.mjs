@@ -130,3 +130,16 @@ test('multilingual names without a type remain optional and never override expli
   assert.deepEqual(places.map(p => proposedCategory(plan, p.id)), ['Restaurants', 'Restaurants', 'Cafés', 'Bakeries & Desserts', 'Shopping', 'Restaurants', 'Restaurants']);
   assert.deepEqual(decide([], [makePlace({ name: 'Five Guys', sourceCategory: 'Hospital' })]), ['Sağlık Hizmetleri']);
 });
+
+test('personal votes cannot break ties between competing name signals', () => {
+  const prior = ['One', 'Two', 'Three'].map(name => settled('Tramonto ' + name, 'Evenings', { sourceCategory: 'Workshop' }));
+  const cases = [
+    { name: 'Tramonto Cafe Restaurant' },
+    { name: 'Tramonto Bakery & Coffee' },
+    { name: 'Tramonto Cafe Restaurant', sourceCategory: 'Restaurant' },
+    { name: 'Tramonto Cafe Restaurant', lists: ['Coffee'] },
+    { name: 'Castle Park', sourceCategory: 'Tourist attraction' },
+  ].map(place => makePlace(place));
+  const plan = categoryPlan({ places: [...prior, ...cases], categories: ['Evenings'] }, undefined, 'en-US');
+  assert.deepEqual(cases.map(place => proposedCategory(plan, place.id)), ['', '', 'Restaurants', 'Cafés', 'Attractions']);
+});
