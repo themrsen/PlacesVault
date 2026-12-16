@@ -76,3 +76,23 @@ test('an entry keeps the valid ids of deleted places an import left out', () => 
   const [plain] = recordImport(start, start, { ...first, id: 'attempt-three', forgottenIds: ['bad id'] }).importHistory;
   assert.equal(Object.hasOwn(plain, 'forgottenIds'), false);
 });
+
+test('an import notes the places it shows closed for good or gone from Maps, and only those', () => {
+  const place = (name, cid, sourceStatus) => makePlace({ name, mapsUrl: `https://maps.google.com/?cid=${cid}`, sourceStatus });
+  const open = place('Open', 1);
+  const working = place('Working', 2, 'operational');
+  const paused = place('Paused', 3);
+  const already = place('Already', 4, 'closed_permanently');
+  const fresh = place('Fresh', 5, 'removed');
+  const unread = place('Unread', 6);
+  const before = { ...start, places: [open, working, paused, already, unread] };
+  const after = [{ ...open, sourceStatus: 'closed_permanently' }, { ...working, sourceStatus: 'removed' },
+    { ...paused, sourceStatus: 'closed_temporarily' }, already, fresh, { ...unread, sourceStatus: 'closed_permanently' }];
+  const observed = new Set([open, working, paused, already, fresh].map(item => item.id));
+  // A temporary closure, a place closed before, a new place and one this import did not read are left out.
+  const [entry] = recordImport(before, { places: after }, { ...first, observed }).importHistory;
+  assert.deepEqual(entry.closedIds, [open.id, working.id]);
+  assert.deepEqual(mergeImportHistory([{ ...entry, closedIds: [...entry.closedIds, 'bad id', open.id] }])[0].closedIds, [open.id, working.id]);
+  assert.equal(mergeImportHistory([{ ...entry, closedIds: ['bad id'] }])[0].closedIds, undefined);
+  assert.equal(recordImport(start, start, first).importHistory[0].closedIds, undefined, 'An import without read places notes none');
+});

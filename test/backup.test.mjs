@@ -229,12 +229,14 @@ test('the extension saves a weekly backup when one is due and asks for the downl
     app.upload([csv(`Name,Google Maps URL\nPark,${map(3)}`)]);
     await until(() => /1 yeni yer eklendi/.test(notice(app)), 'The import did not finish');
     assert.equal(calls.downloads.length, 1, 'A recent weekly backup was repeated');
+    assert.equal(app.$('health-backup-detail').textContent, 'Son yedek bugün · Her hafta otomatik');
   });
 
   await t.test('permission refused, granted and withdrawn', async t => {
     const refused = extensionChrome({ granted: false });
     const app = await archive(t, { url: extensionUrl, chrome: refused.chrome, vault: { places: places(), categories: [] } });
     const { $, action, fire } = app;
+    assert.equal($('health-backup-detail').textContent, 'Tarayıcı verisi silinirse yerlerin de gider. Her hafta otomatik yedeklemeyi açabilirsin.');
     action('open-backup');
     assert.equal($('auto-backup-field').hidden, false);
     $('auto-backup').checked = true;
@@ -255,6 +257,9 @@ test('the extension saves a weekly backup when one is due and asks for the downl
     fire($('auto-backup'), 'change');
     await until(() => refused.calls.removed === 1, 'Turning off weekly backups kept the downloads permission');
     await until(async () => (await app.storage.read()).backup.auto === false, 'Weekly backups were not turned off');
+    app.close('backup-dialog');
+    action('open-health');
+    assert.equal($('health-backup-detail').textContent, 'Son yedek bugün · Otomatik yedek kapalı');
   });
 
   await t.test('failed download and demo mode', async t => {

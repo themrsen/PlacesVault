@@ -25,3 +25,24 @@ jobs:
         run: node tools/build.mjs --check
       - name: Testler ve %100 kapsam
         run: npm run test:coverage:strict
+
+  layout:
+    name: Görünüm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Sayfalar her genişlikte sığıyor, denetimler üst üste binmiyor
+        run: npm run test:layout
+      - name: Ekran görüntüleri
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gorunum-ekranlari
+          path: test/layout/output/
+          if-no-files-found: ignore

@@ -4,7 +4,7 @@
   "description": "Açık Google Haritalar listeni yerel PlacesVault arşivine aktar.",
   "version": "0.18.0",
   "minimum_chrome_version": "120",
-  "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
+  "permissions": ["activeTab", "scripting", "storage", "contextMenus", "unlimitedStorage"],
   "optional_permissions": ["downloads"],
   "background": {
     "service_worker": "extension/worker.mjs",

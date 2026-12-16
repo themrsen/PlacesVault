@@ -186,6 +186,10 @@
           <button type="button" class="button small quiet filter-clear" id="filter-clear" data-action="clear-filters" hidden>Filtreleri temizle</button>
           <p class="filter-error" id="minimum-reviews-error" role="status" hidden>Yorum sayısı için 0 veya daha büyük bir tam sayı gir.</p>
         </div>
+        <div id="area-bar" class="category-activity area-bar" role="status" hidden>
+          <span class="area-bar-text"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg> Yalnız haritada seçtiğin alandaki yerler gösteriliyor.</span>
+          <button type="button" class="button small secondary" data-action="clear-area">Alanı kaldır</button>
+        </div>
         <div id="rows-area" class="table-card" hidden>
           <div class="table-scroll">
           <table id="places-table">
@@ -228,6 +232,7 @@
           </div>
           <div id="map-status" class="map-status" role="status" hidden><span id="map-status-text"></span><button type="button" class="button small secondary" id="map-retry" data-action="allow-map" hidden>Yeniden dene</button></div>
           <div id="map-canvas" class="map-canvas" hidden></div>
+          <button type="button" id="search-area" class="button small primary search-area" data-action="search-area" hidden><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg> Bu alanda ara</button>
           <footer class="table-footer" id="map-footer" hidden>
             <span id="map-count" aria-live="polite"></span>
             <button type="button" class="button small quiet" data-action="forget-map">Harita onayını geri al</button>

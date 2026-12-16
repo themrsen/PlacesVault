@@ -6,6 +6,16 @@ const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
 const validId = id => typeof id === 'string' && /^[a-z0-9-]{8,70}$/i.test(id);
 const shortText = value => typeof value === 'string' ? value.trim().replace(/\s+/gu, ' ').slice(0, 250) : '';
 const coverageFields = Object.entries(placeGapFields);
+// Statuses that mean the place can no longer be visited. A temporary closure is left out: it comes and goes.
+const closedStatuses = new Set(['closed_permanently', 'removed']);
+
+// Places the archive already had that this import shows as closed for good or gone from Google Maps.
+function newlyClosed(before, after, observed) {
+  if (!observed?.size) return [];
+  const previous = new Map(before.map(place => [place.id, place.sourceStatus]));
+  return after.filter(place => observed.has(place.id) && previous.has(place.id) &&
+    closedStatuses.has(place.sourceStatus) && previous.get(place.id) !== place.sourceStatus).map(place => place.id);
+}
 
 function importCoverage(places, observed) {
   if (!observed?.size) return null;
@@ -66,6 +76,9 @@ function readHistoryEntry(value) {
     ...(value.source === 'maps' && Array.isArray(value.unseenIds) ? {
       unseenIds: [...new Set(value.unseenIds.filter(validId))],
     } : {}),
+    ...(Array.isArray(value.closedIds) && value.closedIds.some(validId) ? {
+      closedIds: [...new Set(value.closedIds.filter(validId))],
+    } : {}),
   };
 }
 
@@ -83,8 +96,10 @@ export function mergeImportHistory(...sources) {
 
 export function recordImport(vault, planned, result, restoredHistory = []) {
   const history = mergeImportHistory(vault.importHistory, restoredHistory);
-  const coverage = result.rejected ? null : importCoverage(planned.places ?? vault.places, result.observed);
-  const entry = readHistoryEntry({ ...result, coverage, date: result.date ?? Date.now() });
+  const places = planned.places ?? vault.places;
+  const coverage = result.rejected ? null : importCoverage(places, result.observed);
+  const closedIds = newlyClosed(vault.places, places, result.observed);
+  const entry = readHistoryEntry({ ...result, coverage, closedIds, date: result.date ?? Date.now() });
   if (!entry || history.some(item => item.id === entry.id)) return { ...vault, ...planned, importHistory: history };
 
   if (entry.source === 'maps' && entry.sourceKey && entry.expected !== null) {

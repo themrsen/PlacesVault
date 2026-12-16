@@ -1,6 +1,7 @@
 node_modules/
 coverage/
 test-results/
+test/layout/output/
 
 # Kişisel veriler repoya girmesin: yedekler, dışa aktarılan dosyalar, Takeout arşivleri, tarayıcı kayıtları
 # ve Google giriş dosyaları. Bu kurallar yalnız yanlışlıkla eklemeyi önler; bu dosyaları klasörün dışında tut.

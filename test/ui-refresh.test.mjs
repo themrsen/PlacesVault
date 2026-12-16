@@ -341,3 +341,37 @@ test('category icons are checked, travel with backups and follow their categorie
   await app.storage.update(vault => ({ categories: vault.categories.filter(name => name !== 'Park') }));
   assert.deepEqual((await app.storage.read()).categoryIcons, { kafe: '🫖' });
 });
+
+test('the import history marks places that closed, Archive health says whether weekly backups are on, and storage is kept', async t => {
+  const asked = [];
+  const storage = { persist: () => { asked.push('persist'); return Promise.reject(new Error('test persistence refused')); } };
+  Object.defineProperty(globalThis.navigator, 'storage', { configurable: true, value: storage });
+  t.after(() => { delete globalThis.navigator.storage; });
+  const park = makePlace({ name: 'Park', sourceStatus: 'closed_permanently' });
+  const entry = { id: 'history-closed-01', date: Date.now(), source: 'maps', sourceKey: 'one', title: 'Weekend', expected: 1, read: 1, added: 0, matched: 1, closedIds: [park.id] };
+  const app = await archive(t, { vault: { places: [park], categories: [], importHistory: [entry] } });
+  const { $, action } = app;
+  assert.deepEqual(asked, ['persist'], 'The page asks to keep its data');
+  action('open-history');
+  assert.match($('history-list').textContent, /1 yer Haritalar’da kapanmış/);
+  app.close('history-dialog');
+  // The single file cannot back up by itself, so its health line says nothing about weekly backups.
+  assert.equal($('health-backup-detail').textContent, 'Tarayıcı verisi silinirse yerlerin de gider.');
+});
+
+test('each category gets a mark of its own: a guessed icon another category wears gives way to a letter', async t => {
+  const categories = ['Kahve kavurucuları', 'Müzeler', 'Antikacılar', 'Kafeler'];
+  const app = await archive(t, { vault: { places: [], categories, categoryIcons: { kafeler: '☕' } } });
+  const { $, fire, action } = app;
+  const marks = () => Object.fromEntries([...$('category-nav').querySelectorAll('[data-name]')].map(item =>
+    [item.dataset.name, item.querySelector('.emoji-mark, .monogram').textContent]));
+  // The hand-picked ☕ wins over the guess for coffee roasters, which comes first; antiques no longer look like museums.
+  assert.deepEqual(marks(), { 'Kahve kavurucuları': 'K', Müzeler: '🏛️', Antikacılar: '🏺', Kafeler: '☕' });
+  action('add-category');
+  $('category-name').value = 'Kahve evleri';
+  fire($('category-name'), 'input');
+  assert.equal($('category-auto-icon').textContent, 'K Otomatik', 'A new name shows the mark it would get');
+  $('category-name').value = 'Plajlar';
+  fire($('category-name'), 'input');
+  assert.equal($('category-auto-icon').textContent, '🏖️ Otomatik');
+});

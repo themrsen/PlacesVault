@@ -8,6 +8,16 @@
 - **Gizlilik politikası:** Taslak olmaktan çıktı. Yürürlük tarihi var; iletişim GitHub üzerinden. Web Store'a özgü bölüm kaldırıldı.
 - **Güvenlik:** Açıkların nasıl bildirileceği `SECURITY.md` dosyasında. Yedeklerin, dışa aktarılan dosyaların, Takeout arşivlerinin ve Google giriş dosyalarının repoya yanlışlıkla eklenmesini `.gitignore` engelliyor.
 
+### Kasa ve gezi defteri
+
+- **Arşiv silinmeye karşı korunuyor:** Disk dolduğunda Chrome bazı sitelerin verilerini kendiliğinden silebilir. Eklenti artık `unlimitedStorage` iznini kullanıyor; tek dosyalık sayfa da tarayıcıdan verisini saklamasını istiyor. Gizlilik politikasının izin listesine eklendi.
+- **Ne değişti?** Aynı listeyi yeniden aktarınca özet son aktarmadan beri değişenleri gösteriyor: yeni yerler, listede artık görünmeyen yerler ve Haritalar’da kalıcı olarak kapanan ya da kaldırılan yerler. Değişiklik yoksa bunu söylüyor. Kapanan yerler Aktarma geçmişinde de turuncu bir etiketle görünüyor. “Bu okumada görünmeyen eski kayıt” satırının adı “Listede artık görünmeyen” oldu.
+- **Bu alanda ara:** Haritayı kaydırınca ya da yakınlaştırınca çıkan düğme, listeyi ve haritayı ekrandaki bölgeye daraltıyor. Daralma listeye geçince de kalıyor, tablonun üstünde yazıyor ve adres çubuğunda tutuluyor. Boş bir bölgede harita açık kalıyor; başka yere kaydırıp yeniden arayabilirsin.
+- **Otomatik yedek görünür:** Arşiv sağlığı, yedeğin yanında otomatik yedeğin açık olup olmadığını yazıyor. Yedek alındığında ya da otomatik yedek açılıp kapandığında Arşiv sağlığı ve kenar çubuğundaki sayı hemen güncelleniyor; önceden sayfa yenilenene kadar eski durumda kalıyordu.
+- **Simge çakışması:** Otomatik simge, başka bir kategorinin zaten kullandığı bir simgeyi tekrar vermiyor; onun yerine adın ilk harfini gösteriyor. Elle seçilen simge her zaman önce gelir. Antikacılar artık müzelerle aynı simgeyi değil 🏺 alıyor.
+- **Telefona taşıma:** İndir penceresinde GPX satırı telefondaki çevrimdışı harita uygulamalarını anıyor; README telefonda açmanın yolunu anlatıyor.
+- **Görünüm testi:** `npm run test:layout` arşivi gerçek bir tarayıcıda altı genişlikte açıp sayfaların yana kaymadığını, denetimlerin üst üste binmediğini ve kenardan taşmadığını ölçüyor. CI’da ayrı bir iş olarak çalışıyor ve ekran görüntülerini saklıyor. İlk çalıştırmada bir hata buldu: kategori sayfasında dar pencerede ekran okuyucu etiketi tablonun dışına taşıyor, sayfa yaklaşık 300 piksel yana kayıyordu. Düzeltildi.
+
 ### Arayüz yenilemesi
 
 Bu turda masaüstü ekranlar baştan sona denetlendi: 1024, 1280, 1440 ve 1920 piksel genişlikte her ekran, pencere ve eklenti penceresi ele alındı. Amaç, aynı işi yapan öğelerin her yerde aynı görünmesi, ekranın sadeleşmesi ve her pencereden geri dönülebilmesi.

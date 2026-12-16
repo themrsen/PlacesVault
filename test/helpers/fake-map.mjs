@@ -35,6 +35,7 @@ export function fakeMapLibrary() {
     resize() { this.resized += 1; }
     setMinZoom(zoom) { this.minZoom = zoom; }
     getContainer() { return this.options.container; }
+    getBounds() { return this.bounds; }
     remove() { this.removed = true; }
   }
   class Popup {
@@ -54,6 +55,9 @@ export function fakeMapLibrary() {
   class NavigationControl { constructor(options) { this.options = options; } }
   return Object.assign(library, { Map: FakeMap, Popup, NavigationControl, setWorkerUrl(url) { library.workerUrl = url; } });
 }
+
+// The box a map shows, in the shape MapLibre's LngLatBounds answers with.
+export const fakeBounds = (west, south, east, north) => ({ getWest: () => west, getSouth: () => south, getEast: () => east, getNorth: () => north });
 
 export const fakeStyle = { version: 8, sources: {}, layers: [{ id: 'water', type: 'fill' }, { id: 'labels', type: 'symbol', layout: { 'text-font': ['Test Sans'] } }] };
 

@@ -408,3 +408,30 @@ test('a finished receipt can be put away, one older than half an hour is forgott
   await when(value => value?.phase === 'error', 'The job did not finish');
   assert.equal(typeof chrome.storage.session.data[captureKey].settledAt, 'number', 'A settled result records when it settled');
 });
+
+test('reading a list again says what changed since the last time: nothing, or places now closed', async t => {
+  const { reader, send, when } = await worker(t);
+  const row = sourceStatus => ({ name: 'Park', mapsUrl: 'https://maps.google.com/?cid=1', ...(sourceStatus ? { sourceStatus } : {}) });
+  const read = (rows, id = 'one') => () => ({ result: { name: 'Weekend', key: id, listId: id, expected: rows.length, limited: false, rows } });
+  reader.status = read([row()]);
+  assert.equal((await send('start-capture')).ok, true);
+  await when(status => status?.phase === 'done', 'The first reading was not saved');
+  let receipt = (await send('capture-status')).status;
+  assert.deepEqual([receipt.repeat, receipt.closed], [false, 0]);
+  assert.doesNotMatch(receipt.message, /değişiklik yok/, 'A first reading has nothing to compare with');
+  await send('clear-status');
+  reader.status = read([row()]);
+  assert.equal((await send('start-capture')).ok, true);
+  await when(status => status?.phase === 'done', 'The second reading was not saved');
+  receipt = (await send('capture-status')).status;
+  assert.equal(receipt.repeat, true);
+  assert.match(receipt.message, /^Son aktarmadan beri listede değişiklik yok\./);
+  await send('clear-status');
+  reader.status = read([row('closed_permanently')]);
+  assert.equal((await send('start-capture')).ok, true);
+  await when(status => status?.phase === 'done', 'The third reading was not saved');
+  receipt = (await send('capture-status')).status;
+  assert.equal(receipt.closed, 1);
+  assert.doesNotMatch(receipt.message, /değişiklik yok/);
+  assert.match(receipt.message, /Haritalar’da kapanan yerleri Arşiv sağlığı listeler\./);
+});

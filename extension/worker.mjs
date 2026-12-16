@@ -1,6 +1,6 @@
 import { fold, makePlace } from '../src/places.mjs';
 import { categoryPlan, guessCount, planCount, sourceCategoryRule } from '../src/categorize.mjs';
-import { historyHash, recordImport } from '../src/history.mjs';
+import { historyHash, mergeImportHistory, recordImport } from '../src/history.mjs';
 import { openVault, vaultChanges } from '../src/storage.mjs';
 import { planCapturedPlaces } from '../src/takeout.mjs';
 import { quickAddFields, quickAddHash, quickAddPrefix } from '../src/quick-add.mjs';
@@ -181,6 +181,8 @@ async function saveCapture(job, result) {
   try {
     if (!store.persistent) throw new Error('Yerel arşiv açılamadı. Chrome’u yeniden açıp tekrar dene.');
     await store.update(vault => {
+      // A list read before gets its changes since then pointed out: new places, ones gone from it, ones now closed.
+      const repeat = Boolean(result.listId) && mergeImportHistory(vault.importHistory).some(entry => entry.source === 'maps' && entry.sourceKey === result.listId);
       const plan = planCapturedPlaces(vault, places);
       const found = places.length - plan.duplicates;
       const rejected = expected !== null && found > expected;
@@ -205,7 +207,10 @@ async function saveCapture(job, result) {
         expected, initialExpected: result.initialExpected, read: found, limited: partial, rejected, unseenIds,
         added, matched, duplicateRows: plan.duplicates, pending, observed: plan.observed, forgottenIds,
       });
-      receipt.coverage = saved.importHistory.find(entry => entry.id === job.id)?.coverage ?? null;
+      const entry = saved.importHistory.find(item => item.id === job.id);
+      receipt.coverage = entry?.coverage ?? null;
+      receipt.closed = entry?.closedIds?.length ?? 0;
+      receipt.repeat = repeat && !rejected;
       // The archive proposes categories in a preview; the capture itself never writes one.
       const proposals = categoryPlan(saved, plan.observed);
       receipt.suggested = rejected ? 0 : planCount(proposals) + guessCount(proposals);
@@ -231,7 +236,9 @@ async function saveCapture(job, result) {
   if (result.detailInterrupted && !receipt.rejected) notes.push(detailNotes[result.detailStop] || detailNotes.stopped);
   // Starred places has no list ID, so its locations come one place at a time; Takeout carries them all at once.
   if (!result.listId && receipt.detailsRead) notes.push('Bu listenin konumları yerler tek tek açılarak okundu. Yıldızlı yerleri Google Takeout’taki Maps (your places) dosyasıyla tek seferde alabilirsin.');
-  if (receipt.unseen) notes.push('Bu okumada görünmeyen eski kayıtları Aktarma geçmişi’nden inceleyebilirsin.');
+  if (receipt.repeat && !receipt.added && !receipt.unseen && !receipt.closed) notes.push('Son aktarmadan beri listede değişiklik yok.');
+  if (receipt.unseen) notes.push('Listede artık görünmeyen yerler arşivinde duruyor; Aktarma geçmişi’nden inceleyebilirsin.');
+  if (receipt.closed) notes.push('Haritalar’da kapanan yerleri Arşiv sağlığı listeler.');
   if (receipt.forgotten) notes.push('Daha önce sildiğin yerler eklenmedi. İstersen Aktarma geçmişi’nden geri getirebilirsin.');
   if (receipt.suggested) notes.push('Arşivde Kategorilere ayır düğmesiyle önerilen kategorileri önizleyip uygulayabilirsin.');
   if (cleanupFailed) notes.push('Aktarma sonucu kaydedildi. Eski taslak kapatılamadı.');
