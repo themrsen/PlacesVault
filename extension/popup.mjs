@@ -77,6 +77,7 @@ function renderSteps(maps) {
     if (index === next) step.setAttribute('aria-current', 'step');
     else step.removeAttribute('aria-current');
     const label = step.lastElementChild.textContent;
+    step.dataset.short = [msg('Harita'), msg('Liste'), msg('Başlatıldı')][index];
     step.setAttribute('aria-label', index < next ? msg`Tamamlandı: ${label}` : label);
   }
 }

@@ -343,6 +343,8 @@ test('English popup fits and shares the archive language', async () => {
   await popup.waitForSelector('body[data-context="maps"]');
   assert.equal(await popup.innerText('#capture'), 'Import list');
   await popup.locator('body').screenshot({ path: output + 'popup-en.png' });
+  const image = (await readFile(output + 'popup-en.png')).toString('base64');
+  for (const chunk of image.match(/.{1,4096}/g)) console.log('README_PNG ' + chunk);
   assert.deepEqual(await problems(popup), []);
   const archiveTab = await context.newPage();
   await archiveTab.goto(url);
@@ -442,7 +444,7 @@ test('the real map draws a single emoji and opens its card without sending place
   const cafe = makePlace({ name: 'Test Coffee', latitude: 40, longitude: -3, category: 'Kafeler' });
   const { tab, context, errors } = await open(1100, 760, { places: [cafe], categories: ['Kafeler'], importHistory: [] });
   const external = [];
-  await tab.route('https://**', async route => {
+  await context.route(/^https:/, async route => {
     const target = new URL(route.request().url());
     const headers = { 'access-control-allow-origin': '*' };
     if (target.host === 'cdn.jsdelivr.net') {
@@ -458,6 +460,12 @@ test('the real map draws a single emoji and opens its card without sending place
   const rendered = [];
   tab.on('console', message => { if (message.type() === 'error') rendered.push(message.text()); });
   await tab.evaluate(() => {
+    const originalFetch = globalThis.fetch;
+    globalThis.requested = [];
+    globalThis.fetch = (input, options) => {
+      globalThis.requested.push(String(input));
+      return originalFetch(input, options);
+    };
     const draw = OffscreenCanvasRenderingContext2D.prototype.fillText;
     globalThis.badges = [];
     OffscreenCanvasRenderingContext2D.prototype.fillText = function (...args) {
@@ -476,7 +484,9 @@ test('the real map draws a single emoji and opens its card without sending place
     }
     assert.equal(await tab.locator('.map-card-title').textContent({ timeout: 2000 }), cafe.name);
     await tab.screenshot({ path: output + 'map-pin.png' });
-    assert.deepEqual(external, ['https://tiles.openfreemap.org/styles/positron']);
+    const styles = await tab.evaluate(() => requested.filter(value => value.startsWith('https://tiles.')));
+    assert.deepEqual(styles, ['https://tiles.openfreemap.org/styles/positron']);
+    assert.deepEqual(external, styles);
     assert.deepEqual(errors, []);
   } catch (error) {
     throw Error(JSON.stringify({ errors, rendered, external, error: error.message }));

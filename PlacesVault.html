@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="Google Haritalar listelerini bilgisayarında sakla, düzenle ve indir.">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E8SebcQ1UZIM1w4AYQD+tp5ZF+Z4OjAKcFWB56bZdqo=' blob:; style-src 'sha256-stShqPfmfVAykTwOBOqt2vYQHXYqHpmCgp6yHhZbyA8='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/5OZXjmQtpMhvPF4eQy6fPDtGzsaOTHGOmPYY87hvBk=' blob:; style-src 'sha256-stShqPfmfVAykTwOBOqt2vYQHXYqHpmCgp6yHhZbyA8='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>PlacesVault</title>
   <style>
 /* PlacesVault design tokens: shared by the archive and the extension popup. */
@@ -1443,8 +1443,9 @@ details[open] > summary::before { transform: rotate(45deg); }
 // English (US). {0} inserts a value. {0:place:places} chooses a noun using the same value.
 const english = Object.freeze({
   "Google Haritalar’dan aktar": "Import from Google Maps",
+  "Başlatıldı": "Started",
   "Tüm listeleri aktar": "Import all lists",
-  "Tüm listeleri aktar, Kaydedilenler’deki listeleri bu sekmede sırayla açar ve ayrı ayrı kaydeder.": "Import all lists opens each list under Saved in this tab and saves it separately.",
+  "Toplu aktarımda listeler bu sekmede sırayla açılır ve ayrı ayrı kaydedilir.": "A batch import opens each list under Saved in this tab and saves it separately.",
   "Tamamlandı: {0}": "Done: {0}",
   "Sıra duracak. Önceki listeler arşivde kalır. Açık liste ne olsun?": "The queue will stop. Earlier lists will stay in your archive. What about the current list?",
   "{0} / {1} liste tamamlandı. Toplam {2} yeni yer.": "{0} of {1} lists complete. {2} new {2:place:places} in total.",
