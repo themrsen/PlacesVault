@@ -249,7 +249,7 @@ test('a running capture shows one stop button and asks how to stop only when pre
   assert.equal(focused(), $('stop-keep'), 'Enter must not throw away a capture by default');
   update({ phase: 'running', stage: 'details', found: 3, detailTotal: 3 });
   assert.equal($('stop-choices').hidden, false, 'Progress updates keep an open choice open');
-  assert.equal($('finish').textContent, 'Konum okumayı atla, kaydet');
+  assert.equal($('finish').textContent, 'Ayrıntıları atla, kaydet');
   $('finish').click();
   assert.equal(requests.at(-1).type, 'finish-capture');
   assert.equal($('stop-choices').hidden, true);

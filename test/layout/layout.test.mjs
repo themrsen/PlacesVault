@@ -343,8 +343,6 @@ test('English popup fits and shares the archive language', async () => {
   await popup.waitForSelector('body[data-context="maps"]');
   assert.equal(await popup.innerText('#capture'), 'Import list');
   await popup.locator('body').screenshot({ path: output + 'popup-en.png' });
-  const image = (await readFile(output + 'popup-en.png')).toString('base64');
-  for (const chunk of image.match(/.{1,4096}/g)) console.log('README_PNG ' + chunk);
   assert.deepEqual(await problems(popup), []);
   const archiveTab = await context.newPage();
   await archiveTab.goto(url);

@@ -112,7 +112,7 @@ function render() {
   $('stop-choices').hidden = !stopping || !choosingStop;
   $('cancel').disabled = sending;
   $('finish').disabled = sending || captureStatus?.resuming || !captureStatus?.found;
-  $('finish').textContent = captureStatus?.stage === 'details' ? msg('Konum okumayı atla, kaydet') :
+  $('finish').textContent = captureStatus?.stage === 'details' ? msg('Ayrıntıları atla, kaydet') :
     captureStatus?.found ? msg`Okunan ${amount(captureStatus.found)} yeri kaydet` : msg('Okunanları kaydet');
   $('pause').hidden = !captureStatus?.canPause;
   $('pause').disabled = sending;

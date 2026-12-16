@@ -34,7 +34,7 @@ Keep that folder in the same location. Loading an unpacked copy from another pat
 
 **Have several lists?** On Google Maps, click **Import all lists**. PlacesVault opens **Saved → Lists** and imports the lists it can identify one at a time in the same tab. If the panel isn't recognized, open it yourself and retry. Keep that tab open and use another tab while it runs. The counter shows overall progress. Each list has a separate receipt in **Import history**.
 
-A partial import, pause, or error stops the queue. Completed lists stay in the archive. Resume a draft from its own list. Import identical list names individually. Google can change its layout, so compare the detected total with your panel before relying on the result.
+When locations or Google types are missing, the extension may open individual place cards. Large lists take longer. **Stop → Skip details and save** ends the queue and saves the places already read. A partial import, pause, or error stops the queue. Completed lists stay in the archive. Resume a draft from its own list. Import identical list names individually. Google can change its layout, so compare the detected total with your panel before relying on the result.
 
 **On the map**, numbered circles group nearby places. Individual pins show your category emoji when available. Tap a pin for details.
 
@@ -113,7 +113,7 @@ Bu klasörü kurduktan sonra taşıma. Chrome eklentinin kimliğini klasörün y
 
 **Birden fazla listen varsa** Haritalar sekmesinde **Tüm listeleri aktar**’a tıkla. PlacesVault **Kaydedilenler → Listeler** panelini açar ve tanıyabildiği listeleri aynı sekmede sırayla aktarır. Panel bulunamazsa kendin açıp tekrar dene. Sekmeyi açık tut ve işlem sürerken başka bir sekme kullan. Google’ın sayfa düzeni değişebildiği için bulunan liste sayısını paneldeki sayıyla karşılaştır.
 
-Kısmi aktarmada, duraklatmada veya hatada sıra durur. Tamamlanan listeler arşivde kalır. Taslağa yalnız ait olduğu listeden devam edebilirsin. Aynı adlı listeleri tek tek aktar.
+Konumu veya Google türü eksik olan yerlerin kartları tek tek açılabilir. **Durdur → Ayrıntıları atla, kaydet** sırayı bitirir ve okunan yerleri kaydeder. Kısmi aktarmada, duraklatmada veya hatada sıra durur. Tamamlanan listeler arşivde kalır. Taslağa yalnız ait olduğu listeden devam edebilirsin. Aynı adlı listeleri tek tek aktar.
 
 **Haritada** yakın yerler sayılı gruplar halinde görünür. Tekil iğnelerde varsa kategori emojisi gösterilir. Ayrıntılar için iğneye tıkla.
 

@@ -996,3 +996,19 @@ test('missing, busy, duplicate and cancelled Saved panels fail closed', async t 
   f.reader.cancel('panel');
   assert.equal(await job, null);
 });
+
+test('a bulk coordinate match can still get a missing type from its own detail card', async t => {
+  const places = [1, 2].map(id => ['Place ' + id, 40 + id / 10, -3, ['1', String(id)]]);
+  const { reader, scroller, readResult, window } = fixture(t, { count: 2, listData: {
+    entries: [pageAddress], respond: () => reply(listResponse('fixture', places)),
+  } });
+  scroller.querySelector('[data-category]').remove();
+  scroller.querySelector('button').addEventListener('click', () => {
+    window.document.querySelector('[data-place-details]').insertAdjacentHTML('beforeend', '<button class="DkEaL">Bookstore</button>');
+  });
+  reader.start('job');
+  const result = await readResult();
+  assert.equal(result.detailsRead, 1);
+  assert.deepEqual(result.rows.map(row => [row.latitude, row.sourceCategory, row.categoryLabelSource]),
+    [[40.1, 'Bookstore', 'details'], [40.2, 'Cafetería', 'list']]);
+});

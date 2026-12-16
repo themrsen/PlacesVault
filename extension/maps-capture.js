@@ -855,8 +855,11 @@
     applyOpenDetails(records, initialDetail);
     applyOpenDetails(records, openDetails(context));
     await addListData(context, records, job);
-    const queue = [...records].filter(row => row.fields.sourceStatus !== 'removed' && !row.listData && (row.hasOpener || row.detailRead))
-      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+    // A coordinate match does not imply a known place type. Fill these gaps after
+    // missing locations so a stop still prioritizes getting places onto the map.
+    const queue = [...records].filter(row => row.fields.sourceStatus !== 'removed' &&
+      (!row.listData || !row.fields.sourceCategory) && (row.hasOpener || row.detailRead))
+      .sort((a, b) => Number(Boolean(a.listData)) - Number(Boolean(b.listData)) || (a.position ?? 0) - (b.position ?? 0));
     let detailStop = '';
     let failures = 0;
     let attempted = queue.filter(row => row.detailRead || row.detailAttempted).length;

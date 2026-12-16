@@ -165,9 +165,9 @@ function normalizeCapture(result) {
 
 // Said after the receipt, so the person knows why locations are missing and that the places were still saved.
 const detailNotes = {
-  failed: 'Bazı yerlerin konumu ve harita bağlantısı okunamadı: üç yer üst üste açılamayınca bu adım durdu. Yerler yine de kaydedildi.',
-  'list-closed': 'Liste kapandığı için konum okuma durdu. Yerler yine de kaydedildi.',
-  stopped: 'Konum okuma yarıda bırakıldı. Yerler yine de kaydedildi.',
+  failed: 'Üç yer üst üste açılamadığı için bazı ayrıntılar eksik kaldı. Yerler yine de kaydedildi.',
+  'list-closed': 'Liste kapandığı için ayrıntılar okunamadı. Yerler yine de kaydedildi.',
+  stopped: 'Ayrıntıları okuma yarıda bırakıldı. Yerler yine de kaydedildi.',
 };
 
 async function saveCapture(job, result) {
