@@ -391,3 +391,20 @@ test('worker closes an IndexedDB archive and reports a draft it could not remove
   assert.match(receipt.message, /Eski taslak kapatılamadı/);
   assert.equal(receipt.added, 1);
 });
+
+test('a finished receipt can be put away, one older than half an hour is forgotten, and a running one stays', async t => {
+  const { chrome, reader, send, when } = await worker(t);
+  chrome.storage.session.data[captureKey] = { phase: 'done', found: 2, settledAt: Date.now() };
+  assert.equal((await send('capture-status')).status.phase, 'done');
+  assert.equal((await send('clear-status')).ok, true);
+  assert.equal((await send('capture-status')).status, undefined);
+  chrome.storage.session.data[captureKey] = { phase: 'partial', found: 2, settledAt: Date.now() - 31 * 60 * 1000 };
+  assert.equal((await send('capture-status')).status, undefined);
+  assert.equal(captureKey in chrome.storage.session.data, false, 'A stale receipt is removed, not only hidden');
+  assert.equal((await send('start-capture')).ok, true);
+  const refused = await send('clear-status');
+  assert.deepEqual([refused.ok, refused.message], [false, 'Aktarma sürerken sonuç kapatılamaz.']);
+  reader.status = () => ({ result: { error: 'unknown-reader-error' } });
+  await when(value => value?.phase === 'error', 'The job did not finish');
+  assert.equal(typeof chrome.storage.session.data[captureKey].settledAt, 'number', 'A settled result records when it settled');
+});

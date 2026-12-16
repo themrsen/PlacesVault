@@ -10,11 +10,14 @@ let actionError = '';
 let confirmingDiscard = false;
 let choosingStop = false;
 const amount = value => number.format(value);
+const settledPhases = ['done', 'partial', 'cancelled', 'error'];
+// A short state label beside the list name, so the card says how the capture went before its numbers do.
+const phaseBadges = { paused: 'Duraklatıldı', done: 'Tamamlandı', partial: 'Kısmi', cancelled: 'Durduruldu', error: 'Tamamlanamadı' };
 
 function showReceipt(receipt) {
   const { found, expected, added, merged, duplicates, pending, unseen, rejected, suggested, forgotten } = receipt;
   const rows = [['Listeden okunan', expected === null || expected === undefined ? amount(found) : `${amount(found)} / ${amount(expected)}`]];
-  if (!rejected) rows.push(['Yerlerim’e eklenen', amount(added ?? 0)]);
+  if (!rejected) rows.push(['Arşive eklenen', amount(added ?? 0)]);
   if (!rejected && merged) rows.push(['Zaten arşivde olan', amount(merged)]);
   if (expected > found) rows.push(['Henüz okunamayan', amount(expected - found)]);
   if (duplicates) rows.push(['Atlanan tekrar satırları', amount(duplicates)]);
@@ -53,11 +56,22 @@ function showCoverage(coverage) {
     return [row];
   });
   $('status-coverage-summary').replaceChildren(...rows);
-  $('status-coverage-detail').textContent = coverage.incomplete ? 'Yerlerim sayfasındaki Arşiv sağlığı düğmesi bu yerleri listeler.' : '';
+  $('status-coverage-detail').textContent = coverage.incomplete ? 'Arşivin kenar çubuğundaki Arşiv sağlığı bu yerleri listeler.' : '';
+}
+
+function renderSteps(maps) {
+  // The page in front decides which step is next: open Maps first, then open a list and start.
+  const states = maps ? ['done', 'current', 'current'] : ['current', '', ''];
+  for (const [index, id] of ['step-open', 'step-list', 'step-capture'].entries()) {
+    if (states[index]) $(id).dataset.state = states[index];
+    else delete $(id).dataset.state;
+  }
 }
 
 function render() {
   const maps = isMapsPage(tab?.url);
+  document.body.dataset.context = maps ? 'maps' : 'other';
+  renderSteps(maps);
   const active = captureStatus?.phase === 'running';
   const canResume = !active && captureStatus?.canResume;
   const finishing = active && captureStatus.finishing;
@@ -86,13 +100,17 @@ function render() {
   $('history').hidden = active;
   const settled = ['done', 'partial'].includes(captureStatus?.phase);
   // After a capture the archive is the natural next step; another capture stays one click away.
+  // Only one button is filled at a time, so the next step is never in doubt.
   $('archive').className = settled ? 'primary' : 'secondary';
   $('capture').className = settled ? 'secondary' : 'primary';
+  $('open-maps').className = settled ? 'secondary' : 'primary';
   $('capture').textContent = settled ? 'Başka liste aktar' : 'Listeyi aktar';
-  $('guide').hidden = !actionError && (active || settled || captureStatus?.phase === 'paused');
-  $('guide').textContent = actionError || (canResume ? 'Devam etmek için Haritalar’da aynı listeyi aç.' :
-    maps ? 'Kaydedilenler’den bir listeyi açıp Listeyi aktar’a tıkla.' :
-    'Başlamak için Haritalar’ı aç ve Kaydedilenler’den bir liste seç.');
+  // The steps teach the first capture; once there is a result, the card takes their place.
+  $('steps').hidden = Boolean(captureStatus);
+  const guide = actionError || (canResume && !maps ? 'Devam etmek için Haritalar’da aynı listeyi aç.' : '');
+  $('guide').textContent = guide;
+  $('guide').hidden = !guide;
+  $('guide').classList.toggle('is-error', Boolean(actionError));
   const status = $('status');
   status.hidden = !captureStatus;
   if (!captureStatus) return;
@@ -104,6 +122,12 @@ function render() {
   // A finished list whose locations could not be read is still a problem worth the warning color.
   status.dataset.attention = String(hasReceipt && Boolean(captureStatus.attention));
   progress.hidden = !active;
+  $('status-hint').hidden = !active || finishing || pausing;
+  // A finished result can be put away; a draft that can still continue stays until it is resumed or deleted.
+  $('clear-status').hidden = !settledPhases.includes(phase) || Boolean(captureStatus.canResume);
+  const badge = active ? (finishing ? 'Kaydediliyor' : pausing ? 'Duraklatılıyor' : 'Aktarılıyor') : phaseBadges[phase];
+  $('status-badge').textContent = badge;
+  $('status-badge').hidden = !name || !badge || Boolean(rejected);
   $('status-summary').hidden = !hasReceipt;
   showCoverage(hasReceipt && !rejected ? captureStatus.coverage : null);
   const determinate = stage === 'details' && detailTotal > 0;
@@ -134,7 +158,7 @@ function render() {
     showReceipt(captureStatus);
     $('status-detail').textContent = message || '';
   } else {
-    $('status-title').textContent = phase === 'cancelled' ? 'Aktarma durduruldu' : 'Aktarma tamamlanamadı';
+    $('status-title').textContent = name || (phase === 'cancelled' ? 'Aktarma durduruldu' : 'Aktarma tamamlanamadı');
     $('status-detail').textContent = message || '';
   }
 }
@@ -148,6 +172,7 @@ async function send(type) {
     const result = await chrome.runtime.sendMessage({ type, tabId: tab?.id });
     if (!result?.ok) throw new Error(result?.message || 'İşlem tamamlanamadı. Yeniden dene.');
     if (type === 'open-archive' || type === 'open-history') window.close();
+    if (type === 'clear-status') captureStatus = undefined;
   } catch (error) {
     actionError = error.message;
   } finally {
@@ -190,6 +215,10 @@ for (const [id, type] of [['finish', 'finish-capture'], ['pause', 'pause-capture
   });
 }
 $('archive').addEventListener('click', () => void send('open-archive'));
+$('clear-status').addEventListener('click', async () => {
+  await send('clear-status');
+  [$('capture'), $('open-maps')].find(button => !button.hidden)?.focus();
+});
 $('history').addEventListener('click', () => void send('open-history'));
 chrome.storage.session.onChanged.addListener(changes => {
   if (!changes[captureKey]) return;

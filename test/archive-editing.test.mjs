@@ -50,7 +50,7 @@ test('place dialogs guard missing records, unsaved changes and writes that are s
   assert.equal($('confirm-title').textContent, 'Değişiklikler kaydedilmedi');
   await answer(false);
   assert.equal($('place-dialog').open, true);
-  assert.equal($('view-title').textContent, 'Yerlerim');
+  assert.equal($('view-title').textContent, 'Tüm yerler');
   close('place-dialog');
   await answer(false);
   assert.equal($('place-dialog').open, true);
@@ -194,7 +194,7 @@ test('category dialogs cover renames, conflicts, bulk labels and refused deletio
   action('bulk-category');
   category().value = 'Trips';
   submit('category-form');
-  await until(() => message(app) === 'Seçili yerlerin kategorisi güncellendi.', 'A new bulk label was not created');
+  await until(() => message(app) === 'Seçili yerler Trips kategorisine eklendi.', 'A new bulk label was not created');
   assert.ok((await app.storage.read()).categories.includes('Trips'));
   document.querySelector(`[data-select-place="${places[2].id}"]`).click();
   action('bulk-category');
@@ -217,7 +217,7 @@ test('category previews handle empty results, empty names, stale drafts and plac
     const { $, action } = app;
     synthetic(app, 'apply-suggestions');
     action('suggest-categories');
-    assert.equal($('suggestions-caption').textContent, 'Şu an önerebileceğim bir kategori yok.');
+    assert.equal($('suggestions-caption').textContent, 'Şu an önerilecek bir kategori yok.');
     assert.equal($('suggestions-close').textContent, 'Kapat');
     assert.equal($('suggestions-save').hidden, true);
     assert.equal($('categorize-button').hidden, true);

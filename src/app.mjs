@@ -1,4 +1,4 @@
-import { appleMapsLink, compatiblePlaceKeys, deletedPlaces, directMapLink, distanceInKilometers, emptyVault, exportCsv, exportGeoJson, exportGpx, exportKml, fold, googlePlaceKeys, hasCoordinates, makePlace, mapsLink, mapTarget, matchesSearch, mergeImport, parseCsv, parseJson, parseRatingLine, personalTagsValue, placeGapFields, ratingValue, reviewCountValue, safeLink, sourceStatusLabels, uniqueLabels, visitStatusLabels, visitStatusValue } from './places.mjs';
+import { appleMapsLink, categoryIconValue, compatiblePlaceKeys, deletedPlaces, directMapLink, distanceInKilometers, emptyVault, exportCsv, exportGeoJson, exportGpx, exportKml, fold, googlePlaceKeys, hasCoordinates, makePlace, mapsLink, mapTarget, matchesSearch, mergeImport, parseCsv, parseJson, parseRatingLine, personalTagsValue, placeGapFields, ratingValue, reviewCountValue, safeLink, sourceStatusLabels, uniqueLabels, visitStatusLabels, visitStatusValue } from './places.mjs';
 import { applyCategoryPlan, categoryEmoji, categoryPlan, guessCount, planCount, setManualCategory, skipCategorySuggestions, undoCategoryPlan } from './categorize.mjs';
 import { backupAge, backupContent, backupFileName, backupFolder, backupState, recordBackup, replaceWithBackup, setAutoBackup } from './backup.mjs';
 import { deletePlaces, forgetDeletion, restoreDeleted, restorePlaces } from './deleted.mjs';
@@ -38,7 +38,7 @@ function icon(name) {
 const state = {
   vault: emptyVault(), demo: null, view: { type: 'all', name: '' }, query: '', countries: [], cities: [],
   minimumRating: '', minimumReviews: '', completeness: '', personalTag: '', visitFilter: '', reviewedOnly: false, sort: 'name', page: 0,
-  selected: new Set(), results: [], importBusy: false, writing: false, editing: null, categoryMode: null, newOnly: false, mapMode: false,
+  selected: new Set(), results: [], importBusy: false, writing: false, editing: null, categoryMode: null, categoryTarget: '', newOnly: false, mapMode: false,
 };
 let storage;
 let takeoutDraft;
@@ -63,6 +63,15 @@ let changes;
 // The sidebar remembers a folded "Kaynak listeler" section between visits.
 const listsCollapsedKey = 'placesvault:lists-collapsed';
 let listsCollapsed = false;
+// The filter panel stays as the person left it; a view that opens with filters on shows them.
+const filtersOpenKey = 'placesvault:filters-open';
+let filtersOpen = false;
+// Dialogs reached from another dialog offer the way back to it, by the dialog's id.
+const dialogReturns = new Map();
+let suggestionScope = null;
+// Icons offered for a category, after the automatic one the archive picks from the name.
+const categoryIconChoices = ['🍽️', '☕', '🥐', '🍰', '🍷', '🍸', '🍺', '🍕', '🍣', '🍔', '🏛️', '🖼️', '🎭', '🎵', '⛪', '🏰',
+  '🌳', '🏖️', '⛰️', '🏞️', '🛍️', '📚', '🏨', '✈️', '🚆', '🏟️', '💆', '🏋️', '❤️', '⭐', '📍', '🎉'];
 // Category pages show a place's details in columns of these widths. A column the person hides stays hidden on later
 // visits until they show it again.
 const placeColumns = [
@@ -161,8 +170,11 @@ function emojiMark(value) {
   return marker;
 }
 
+// A category's icon: the one the person chose, or else one the archive reads from the name.
+const categoryIcon = name => visibleVault().categoryIcons?.[fold(name)] || categoryEmoji(name);
+
 function categoryMark(name) {
-  const emoji = categoryEmoji(name);
+  const emoji = categoryIcon(name);
   if (emoji) return emojiMark(emoji);
   const marker = node('span', 'monogram', [...name.trim()][0].toLocaleUpperCase('tr'));
   marker.setAttribute('aria-hidden', 'true');
@@ -208,14 +220,14 @@ function renderNavigation(vault) {
   $('categorize-count').textContent = amount(suggested);
   // The visible name stays the spoken name, as speech control users say what they see; the count is explained after it.
   $('categorize-button').setAttribute('aria-description', `${amount(suggested)} yer için öneri var`);
-  $('ai-button').hidden = !aiCounts().uncategorized;
+  // The rules' preview offers the AI itself for what it cannot sort, so the sidebar shows one way in at a time.
+  $('ai-button').hidden = !aiCounts().uncategorized || Boolean(suggested);
   const lists = Array.from(namedCounts(vault.places.flatMap(place => place.lists)).values());
   lists.sort((left, right) => collator.compare(left.name, right.name));
   $('list-section').hidden = !lists.length;
   $('list-nav').replaceChildren(...lists.map(({ name, count }) => navItem('list', name, name, count, 'list')));
   $('list-nav').hidden = listsCollapsed;
   $('list-toggle').setAttribute('aria-expanded', String(!listsCollapsed));
-  $('category-options').replaceChildren(...categories.map(name => new Option(name, name)));
   updateNavFade();
 }
 
@@ -309,6 +321,18 @@ function toggleMulti(field, open = $(`${multiFilters[field].id}-panel`).hidden) 
   if (open) $(`${id}-search`).focus();
 }
 
+const activeFilterCount = () => Object.keys(filterInputs).filter(field => state[field] !== '').length + Number(state.reviewedOnly) +
+  Object.keys(multiFilters).filter(field => state[field].length).length;
+
+function setFiltersOpen(open, remember = true) {
+  filtersOpen = open;
+  $('filter-toggle').setAttribute('aria-expanded', String(open));
+  $('filter-options').hidden = !open;
+  if (!open) for (const field of Object.keys(multiFilters)) toggleMulti(field, false);
+  if (!remember) return;
+  try { localStorage.setItem(filtersOpenKey, open ? '1' : ''); } catch { /* The panel then starts closed next time. */ }
+}
+
 function showReviewValidation(invalid) {
   $('minimum-reviews').setAttribute('aria-invalid', String(invalid));
   $('minimum-reviews-error').hidden = !invalid;
@@ -326,23 +350,26 @@ function render() {
   const empty = onHome && !vault.places.length;
   $('welcome').hidden = !empty;
   $('collection').hidden = empty;
-  $('page-actions').hidden = false;
   renderHealth(vault);
   $('import-places').hidden = empty;
   $('export-places').hidden = empty && !vault.categories.length && !vault.importHistory?.length;
+  $('page-actions').hidden = $('import-places').hidden && $('export-places').hidden;
+  // Views reached from a place or an import result lead back to the whole archive from above the title.
+  $('breadcrumb').hidden = !['nearby', 'unseen'].includes(state.view.type);
   $('edit-category').hidden = state.view.type !== 'category';
   $('demo-banner').hidden = !state.demo;
-  $('view-title').textContent = onHome ? 'Yerlerim' : { uncategorized: 'Kategorisiz', auto: 'Otomatik atananlar' }[state.view.type] || state.view.name;
+  $('view-title').textContent = onHome ? 'Tüm yerler' : { uncategorized: 'Kategorisiz', auto: 'Otomatik atananlar' }[state.view.type] || state.view.name;
   const inCategory = state.view.type === 'category';
   $('view-mark').replaceChildren(...(inCategory ? [categoryMark(state.view.name)] : []));
   $('view-mark').hidden = !inCategory;
   $('category-column').hidden = inCategory || state.view.type === 'uncategorized';
   renderColumns();
-  $('view-caption').textContent = empty ? 'Google Haritalar’da kaydettiğin yerlerin kişisel arşivi.' : `${amount(current.length)} yer`;
+  $('view-caption').textContent = empty ? 'Google Haritalar’da kaydettiğin yerlerin kişisel arşivi.' :
+    nearby ? `${amount(current.length)} yer · kuş uçuşu en çok ${amount(state.view.radius)} km` : `${amount(current.length)} yer`;
   $('nearby-controls').hidden = !nearby;
   $('sort-distance').hidden = !nearby;
   $('sort-distance').disabled = !nearby;
-  if (nearby) $('nearby-radius').value = String(state.view.radius);
+  if (nearby) for (const radio of $('nearby-radius').querySelectorAll('input')) radio.checked = Number(radio.value) === state.view.radius;
   else if (state.sort === 'distance') state.sort = 'name';
   $('sort').value = state.sort;
   const categoryNewCount = ['category', 'auto'].includes(state.view.type) ? current.filter(place => place.categoryNew).length : 0;
@@ -423,8 +450,10 @@ function renderHealth(vault) {
   $('health-button').hidden = !places.length;
   $('health-backup').hidden = !backup;
   $('health-backup').classList.toggle('attention', Boolean(backup?.stale));
+  // Like the other rows, the title says what was found and the line under it why it matters.
+  $('health-backup-title').textContent = !backup?.lastAt ? 'Henüz yedek yok' : backup.stale ? 'Yedek bir haftadan eski' : 'Yedek güncel';
   $('health-backup-detail').textContent = backup?.lastAt ? `Son yedek ${backupAge(backup.lastAt)}` :
-    'Henüz yedek yok. Tarayıcı verisi silinirse yerlerin de gider.';
+    'Tarayıcı verisi silinirse yerlerin de gider.';
   $('health-duplicates').hidden = !duplicates;
   $('health-duplicates').classList.toggle('attention', Boolean(duplicates));
   $('find-duplicates').hidden = !duplicates;
@@ -438,8 +467,8 @@ function renderHealth(vault) {
   $('health-uncategorized-title').textContent = `${amount(uncategorized)} yer kategorisiz`;
   // The preview opens only when it has something to show; otherwise the row leads to the places themselves.
   const askable = aiCounts().uncategorized;
-  $('health-uncategorized-detail').textContent = suggested ? `${amount(suggested)} yer için önerim var` : askable ?
-    'Şu an önerim yok; yapay zekaya sorabilir ya da kategoriyi elle seçebilirsin.' : 'Şu an önerim yok; kategoriyi elle seçebilirsin.';
+  $('health-uncategorized-detail').textContent = suggested ? `${amount(suggested)} yer için öneri var` : askable ?
+    'Şu an öneri yok; yapay zekaya sorabilir ya da kategoriyi elle seçebilirsin.' : 'Şu an öneri yok; kategoriyi elle seçebilirsin.';
   $('suggest-categories').hidden = !suggested;
   $('health-ai').hidden = Boolean(suggested) || !askable;
   $('view-uncategorized').hidden = Boolean(suggested);
@@ -479,6 +508,7 @@ function showHealthFilter(filter) {
   resetFilters();
   state.completeness = filter;
   $('completeness').value = filter;
+  setFiltersOpen(true, false);
   pushRoute = true;
   render();
   $('view-title').focus();
@@ -628,11 +658,22 @@ function rowFor(place) {
   if (place.lists.length) listText.title = place.lists.join(', ');
   lists.append(listText);
   const category = node('td', 'category-cell');
+  const pick = node('button', 'category-pick');
+  pick.type = 'button';
+  pick.dataset.action = 'row-category';
+  pick.dataset.id = place.id;
+  pick.title = place.category ? `${place.category} · Kategoriyi değiştir` : 'Kategori seç';
+  pick.setAttribute('aria-label', place.category ? `${place.name} · Kategori: ${place.category}. Değiştir` : `${place.name} için kategori seç`);
   if (place.category) {
     const label = node('span', 'category-label');
     label.append(categoryMark(place.category), node('span', 'category-text', place.category));
-    category.append(label);
-  } else category.append(node('span', 'category-empty', 'Kategorisiz'));
+    pick.append(label);
+  } else {
+    const empty = node('span', 'category-empty');
+    empty.append('Kategorisiz', icon('plus'));
+    pick.append(empty);
+  }
+  category.append(pick);
 
   const mapCell = node('td', 'external-cell');
   const link = node('a', 'icon-button');
@@ -698,15 +739,16 @@ function renderResults(current = viewPlaces(visibleVault().places)) {
   $('places-body').replaceChildren(...matches.slice(start, start + pageSize).map(rowFor));
   $('rows-area').hidden = state.mapMode || !matches.length;
   $('no-results').hidden = Boolean(matches.length);
-  const activeFilters = Object.keys(filterInputs).filter(field => state[field] !== '').length + Number(reviewedOnly) +
-    Object.keys(multiFilters).filter(field => state[field].length).length;
+  const activeFilters = activeFilterCount();
   $('filter-count').hidden = !activeFilters;
-  $('filter-count').textContent = `(${amount(activeFilters)})`;
+  $('filter-count').textContent = amount(activeFilters);
+  $('filter-toggle').setAttribute('aria-label', activeFilters ? `Filtreler, ${amount(activeFilters)} etkin` : 'Filtreler');
+  $('filter-clear').hidden = !activeFilters;
   const narrowed = Boolean(query || activeFilters || state.newOnly);
   $('no-results-title').textContent = narrowed ? 'Eşleşen yer yok' : 'Bu görünümde yer yok';
   $('no-results-copy').textContent = narrowed ? 'Aramayı değiştir veya filtreleri temizle.' :
     state.view.type === 'nearby' ? 'Bu yarıçap içinde koordinatlı kayıt bulunamadı. Daha geniş bir yarıçap seçebilirsin.' :
-      state.view.type === 'category' ? 'Yerlerim’den istediğin yerleri seçip bu kategoriye ekleyebilirsin.' : 'Eklediğin yerler burada görünür.';
+      state.view.type === 'category' ? 'Tüm yerler’den istediğin yerleri seçip bu kategoriye ekleyebilirsin. Bir satırdaki kategoriye tıklaman da yeter.' : 'Eklediğin yerler burada görünür.';
   $('clear-filters').hidden = !narrowed;
   $('pager').hidden = pages <= 1;
   $('page-count').textContent = `${amount(state.page + 1)} / ${amount(pages)}`;
@@ -874,6 +916,7 @@ function applyRoute() {
   state.sort = [...$('sort').options].some(option => option.value === sort) ? sort : state.view.type === 'nearby' ? 'distance' : 'name';
   state.page = Math.max(0, (Number.parseInt(params.get('sayfa'), 10) || 1) - 1);
   state.mapMode = params.get('gorunum') === 'harita';
+  if (activeFilterCount()) setFiltersOpen(true, false);
 }
 
 function renderSelection() {
@@ -892,12 +935,17 @@ function renderSelection() {
 function resetFilters() {
   state.query = '';
   state.newOnly = false;
+  $('search').value = '';
+  $('show-new-only').checked = false;
+  clearFilterValues();
+}
+
+// Empties the filter panel but keeps the search and the view.
+function clearFilterValues() {
   state.reviewedOnly = false;
   state.page = 0;
   state.selected.clear();
-  $('search').value = '';
   $('reviewed-only').checked = false;
-  $('show-new-only').checked = false;
   for (const [field, id] of Object.entries(filterInputs)) {
     state[field] = '';
     $(id).value = '';
@@ -996,12 +1044,13 @@ async function updateVault(change, real = false) {
 function categoryProposal(ids) {
   const plan = categoryPlan(visibleVault(), ids);
   const sorted = planCount(plan);
-  if (sorted) return { scope: ids, message: ` Bunlardan ${amount(sorted)} yeri ${amount(plan.groups.length)} kategoriye ayırabilirim.` };
+  if (sorted) return { scope: ids, message: ` Bunlardan ${amount(sorted)} yer ${amount(plan.groups.length)} kategoriye ayrılabilir.` };
   if (plan.guesses.length) return { scope: ids, message: ` ${amount(guessCount(plan))} yer için kategori tahminim var.` };
   return { scope: null, message: '' };
 }
 
 const historySourceLabels = { maps: 'Google Haritalar', 'google-saved': 'Google hesabı (API)', takeout: 'Google Takeout', file: 'Dosya' };
+const historySourceIcons = { maps: 'pin', 'google-saved': 'download', takeout: 'download', file: 'file' };
 
 function coverageNotice(id) {
   const incomplete = state.vault.importHistory?.find(entry => entry.id === id)?.coverage?.incomplete;
@@ -1013,11 +1062,16 @@ function historyRow(entry, open) {
   const details = node('details', 'history-item');
   details.dataset.id = entry.id;
   details.open = open;
+  // The summary reads like a receipt: where and when, how it went, then the counts as chips, the new places marked.
   const summary = node('summary', 'history-item-summary');
-  const name = node('span', 'history-item-title', entry.title);
+  const mark = node('span', 'option-icon');
+  mark.append(icon(historySourceIcons[entry.source]));
+  const main = node('span', 'history-main');
+  const heading = node('span', 'history-heading');
   const status = importStatus(entry);
   const label = node('span', 'history-status', status);
   label.classList.toggle('history-warning', !['Tamamlandı', 'Okuma bitti'].includes(status));
+  heading.append(node('span', 'history-item-title', entry.title), label);
   const source = node('span', 'history-source', `${historySourceLabels[entry.source]} · `);
   const date = new Date(entry.date);
   const time = node('time', '', historyDateFormat.format(date));
@@ -1025,23 +1079,25 @@ function historyRow(entry, open) {
   source.append(time);
   const read = entry.expected === null ? amount(entry.read) : `${amount(entry.read)} / ${amount(entry.expected)}`;
   const remaining = entry.expected === null ? 0 : Math.max(0, entry.expected - entry.read);
-  const counts = [`${read} ${entry.source === 'maps' ? 'yer' : 'satır'} okundu`];
-  counts.push(entry.rejected ? 'Bu denemede yer kaydedilmedi' : `${amount(entry.added)} yeni yer eklendi`);
-  if (remaining) counts.push(`${amount(remaining)} eksik`);
-  if (entry.pending) counts.push(`${amount(entry.pending)} kontrol bekliyor`);
-  if (entry.coverage?.incomplete) counts.push(`${amount(entry.coverage.incomplete)} yerde eksik alan`);
-  if (entry.forgottenIds) counts.push(`${amount(entry.forgottenIds.length)} silinmiş yer eklenmedi`);
-  if (entry.source === 'maps' && entry.expected === null) counts.push('Toplam bilinmiyor');
-  summary.append(name, label, source, node('span', 'history-counts', counts.join(' · ')));
+  const counts = [[`${read} ${entry.source === 'maps' ? 'yer' : 'satır'} okundu`, '']];
+  counts.push(entry.rejected ? ['Bu denemede yer kaydedilmedi', 'is-warning'] : [`${amount(entry.added)} yeni yer eklendi`, entry.added ? 'is-new' : '']);
+  if (remaining) counts.push([`${amount(remaining)} eksik`, 'is-warning']);
+  if (entry.pending) counts.push([`${amount(entry.pending)} kontrol bekliyor`, 'is-warning']);
+  if (entry.coverage?.incomplete) counts.push([`${amount(entry.coverage.incomplete)} yerde eksik alan`, '']);
+  if (entry.forgottenIds) counts.push([`${amount(entry.forgottenIds.length)} silinmiş yer eklenmedi`, '']);
+  if (entry.source === 'maps' && entry.expected === null) counts.push(['Toplam bilinmiyor', '']);
+  const chips = node('span', 'history-counts');
+  chips.append(...counts.map(([text, tone]) => node('span', `history-chip ${tone}`.trim(), text)));
+  main.append(heading, source, chips);
   if (!entry.rejected && entry.previousRead !== null && entry.read > entry.previousRead) {
-    summary.append(node('span', 'history-comparison', `Önceki denemeye göre ${amount(entry.read - entry.previousRead)} yer daha okundu.`));
+    main.append(node('span', 'history-comparison', `Önceki denemeye göre ${amount(entry.read - entry.previousRead)} yer daha okundu.`));
   }
-  summary.append(icon('chevron'));
+  summary.append(mark, main, icon('chevron'));
   details.append(summary);
   const body = node('div', 'history-item-body');
   const facts = [
     ['Başlangıç toplamı', entry.initialExpected !== null && entry.initialExpected !== entry.expected ? entry.initialExpected : null],
-    ['Önceki denemede okunan', entry.previousRead], ['Yerlerim’de zaten vardı', entry.rejected ? null : entry.matched],
+    ['Önceki denemede okunan', entry.previousRead], ['Arşivde zaten vardı', entry.rejected ? null : entry.matched],
     ['Güncellenen yer', entry.updated], ['Tekrar eden satır', entry.duplicateRows || null],
     ['Atlanan satır', entry.skipped || null], ['Okunamayan dosya', entry.issues || null], ['Eklenen değerlendirme', entry.reviews || null],
     ['Haritalar dışı kayıt', entry.filtered || null],
@@ -1106,6 +1162,8 @@ function renderHistory() {
   const focusedId = document.activeElement?.closest('.history-item')?.dataset.id;
   list.replaceChildren(...entries.slice(0, historyLimit).map(entry => historyRow(entry, openIds.has(entry.id))));
   $('history-empty').hidden = Boolean(entries.length);
+  $('history-summary').hidden = !entries.length;
+  $('history-summary').textContent = `${amount(entries.length)} aktarma · en yenisi en üstte. Ayrıntılar için birine tıkla.`;
   $('history-more').hidden = entries.length <= historyLimit;
   if (focusedId) [...list.querySelectorAll('details')].find(item => item.dataset.id === focusedId)?.querySelector('summary').focus();
 }
@@ -1123,9 +1181,9 @@ function openHistory() {
   $('history-title').focus();
 }
 
+// Leaving the history address closes the dialog through popstate, like any other window.
 function showHistoryFromLink() {
   if (location.hash === historyHash) openHistory();
-  else if ($('history-dialog').open) $('history-dialog').close();
 }
 
 function reviewUnseen(id) {
@@ -1191,9 +1249,11 @@ async function importFiles(files, options) {
     importFeedback('Yerler arşive kaydediliyor…', [], true);
     await updateVault(vault => {
       summary = mergeImport(vault, batch.places, batch.categories, { deleted: deletedPlaces(vault) });
-      return recordImport(vault, { places: summary.places, categories: summary.categories }, {
+      const recorded = recordImport(vault, { places: summary.places, categories: summary.categories }, {
         ...info, added: summary.added, matched: summary.merged, observed: summary.observed, forgottenIds: summary.forgotten,
       }, batch.importHistory);
+      // Icons from a backup fill in categories that have none here; icons already chosen in this archive stay.
+      return batch.categoryIcons ? { ...recorded, categoryIcons: { ...batch.categoryIcons, ...vault.categoryIcons } } : recorded;
     }, true);
     state.demo = null;
     resetView();
@@ -1372,8 +1432,9 @@ async function applyTakeout() {
   }
 }
 
-function showGuide() {
-  $('takeout-guide').open = true;
+// Help opens at the part that answers the question asked: getting a Maps list in, or getting a Takeout file.
+function showGuide(section) {
+  for (const part of ['maps', 'takeout', 'privacy']) $(`${part}-guide`).open = part === section;
   $('help-dialog').showModal();
 }
 
@@ -1751,10 +1812,11 @@ function editPlace(id, draft) {
     formValue(form, key).value = key === 'personalTags' ? value.join(', ') : value;
   }
   for (const field of ['name', 'mapsUrl', 'rating', 'reviewCount']) formValue(form, field).removeAttribute('aria-invalid');
-  $('place-title').textContent = place ? 'Yeri düzenle' : 'Yer ekle';
+  $('place-title').textContent = place ? 'Yeri düzenle' : 'Yeni yer';
   $('place-link-details').open = !place || !directMapLink(place);
   $('delete-place').hidden = !place;
   $('place-nearby').hidden = !hasCoordinates(place);
+  $('place-links').hidden = !place;
   $('place-error').hidden = true;
   $('place-details').hidden = !place;
   $('place-metrics').hidden = !place;
@@ -1767,6 +1829,8 @@ function editPlace(id, draft) {
     const target = mapTarget(place);
     $('place-metrics-link').href = target.url;
     $('place-metrics-link').textContent = mapActionLabels[target.kind];
+    $('place-map-link').href = target.url;
+    $('place-map-text').textContent = mapActionLabels[target.kind];
   }
   $('place-dialog').showModal();
   formValue(form, 'name').focus();
@@ -2060,18 +2124,20 @@ function openSuggestions(ids = null, ai = null) {
   if (busy() || $('suggestions-dialog').open) return;
   const vault = visibleVault();
   suggestionDraft = ai ? { groups: ai.plan.groups, guesses: ai.plan.changes, from: ai.plan.from } : categoryPlan(vault, ids || undefined);
+  if (!ai) suggestionScope = ids;
   const { groups, guesses } = suggestionDraft;
   const pool = vault.places.filter(place => !place.category && (!ids || ids.has(place.id)));
   const suggested = planCount(suggestionDraft) + guessCount(suggestionDraft);
   const editHint = 'Kategorinin adını değiştirmek için üzerine yaz.';
   $('suggestions-caption').textContent = ai ? `${aiReport(ai)} ${editHint}` : suggested ?
     `${ids ? 'Son eklenen' : 'Kategorisiz'} ${amount(pool.length)} yerden ${amount(suggested)} yer için öneri var. ${editHint}` :
-    'Şu an önerebileceğim bir kategori yok.';
+    'Şu an önerilecek bir kategori yok.';
   $('suggestions-title').textContent = ai ? 'Yapay zekanın önerileri' : 'Kategorilere ayır';
   $('suggestions-ai-back').hidden = !ai;
+  $('suggestions-ai-back-label').textContent = 'Yapay zekanın cevabı';
   $('unsure-title-text').textContent = ai ? 'Kategorisi değişecekler' : 'Emin olmadıklarım';
   $('unsure-hint').textContent = ai ? 'Bu yerlerin zaten bir kategorisi var. Yapay zekanın önerisini doğru bulduklarını işaretle.' :
-    'Google türü olmayan yerleri adlarından ya da liste adlarından tahmin ettim. Doğru bulduğun kategorileri işaretle.';
+    'Google türü olmayan yerlerin kategorisi adlarından ya da liste adlarından tahmin edildi. Doğru bulduğun kategorileri işaretle.';
   // Places the rules have nothing for can go to an AI assistant from here.
   const proposed = new Set([...groups, ...guesses].flatMap(group => group.places.map(place => place.id)));
   const left = ai ? 0 : aiCandidates(vault, 'uncategorized').filter(place => !proposed.has(place.id)).length;
@@ -2119,7 +2185,7 @@ function suggestionRow(group, guess, editable, moving = false) {
     name.dataset.nameFor = group.key;
     heading.append(name);
   }
-  if (group.isNew) heading.append(node('span', 'new-label', 'yeni'));
+  if (group.isNew) heading.append(node('span', 'new-label', 'Yeni'));
   heading.append(node('span', 'muted suggestion-count', `${amount(group.places.length)} yer`));
   const sample = group.places.slice(0, 3).map(place => moving ? `${place.name} (şu an ${place.category})` : place.name).join(', ');
   const more = group.places.length - 3;
@@ -2189,8 +2255,8 @@ function updateSuggestionTotal(event) {
   // Leaving the rest out finishes the preview: what is ticked is applied, the others stop being proposed.
   // An AI answer leaves unticked places as they are; only the rules' own proposals can be turned down for good.
   $('suggestions-skip').hidden = !unchosen.size || Boolean(suggestionDraft.from);
-  $('suggestions-skip').textContent = assignments.size ? `Ayır, kalan ${amount(unchosen.size)} yeri kategorisiz bırak` :
-    `${amount(unchosen.size)} yeri kategorisiz bırak`;
+  $('suggestions-skip').textContent = assignments.size ? `Ayır, kalan ${amount(unchosen.size)} yeri bir daha önerme` :
+    `${amount(unchosen.size)} yeri bir daha önerme`;
   $('suggestions-skip').disabled = state.writing;
 }
 
@@ -2226,7 +2292,7 @@ function saveSuggestions(skipRest = false) {
     const categories = new Set([...applied.values()].map(fold)).size;
     const opened = created.length ? ` ${amount(created.length)} yeni kategori açıldı.` : '';
     const sorted = applied.size ? `${amount(applied.size)} yer ${amount(categories)} kategoriye ayrıldı.${opened}` : '';
-    const left = skipped.size ? `${amount(skipped.size)} yer kategorisiz bırakıldı; bunlar için öneri göstermeyeceğim.` : '';
+    const left = skipped.size ? `${amount(skipped.size)} yer kategorisiz bırakıldı; bunlar bir daha önerilmeyecek.` : '';
     notice([sorted, left].filter(Boolean).join(' '), [], false, { categorized: { applied, created, skipped, demo } });
   });
 }
@@ -2273,6 +2339,7 @@ function openAi(keepScope = false) {
   $(`ai-scope-${aiState.scope}`).checked = true;
   $('ai-error').hidden = true;
   renderAiParts();
+  describeAiAnswer();
   $('ai-dialog').showModal();
   $('ai-title').focus();
 }
@@ -2319,6 +2386,18 @@ async function copyAiPrompt(index) {
     'Kopyalanamadı. Aşağıdaki metni seçip kendin kopyala.';
 }
 
+// Says, as the answer is pasted, how many places it covers, so the next step is clear before the button is pressed.
+function describeAiAnswer() {
+  const text = $('ai-answer').value;
+  const hint = $('ai-answer-hint');
+  $('ai-error').hidden = true;
+  const count = text.trim() ? readAiAnswer(text, visibleVault()).answers.size : 0;
+  hint.textContent = !text.trim() ? 'Birden çok bölüm varsa cevapları alt alta yapıştırabilirsin.' :
+    count ? `${amount(count)} yerin kategorisi okundu. Önizlemede kontrol edip uygula.` :
+    'Henüz “kod | kategori” satırı bulunamadı. Cevabın tamamını yapıştır.';
+  hint.classList.toggle('is-ready', Boolean(count));
+}
+
 function readAi() {
   const vault = visibleVault();
   const text = $('ai-answer').value;
@@ -2329,7 +2408,7 @@ function readAi() {
       read.answers.size ? `Cevaptaki ${amount(plan.same)} yer zaten bu kategorilerde; değişecek bir şey yok.` :
       read.unknown ? 'Cevaptaki kodlar bu arşivdeki yerlerle eşleşmedi. İstemi bu arşivden kopyaladığından emin ol.' :
       read.unsure ? 'Yapay zeka bu yerlerin hiçbirinden emin olmadığını söyledi.' :
-      'Cevapta “kod | kategori” satırı bulamadım. Yapay zekanın cevabının tamamını yapıştır.';
+      'Cevapta “kod | kategori” satırı bulunamadı. Yapay zekanın cevabının tamamını yapıştır.';
     $('ai-error').hidden = false;
     $('ai-answer').focus();
     return;
@@ -2477,19 +2556,182 @@ async function markCategorySeen() {
   }
 }
 
-function showCategory(mode) {
+// A field for a category name with the archive's categories listed under it. Typing narrows the list; when the name
+// is new, the first row creates it. Arrow keys move through the rows, Enter picks one and Escape closes the list.
+// `clear` adds a row that leaves the places without a category.
+const combos = new Map();
+
+function comboOptions(input) {
+  const { clear } = combos.get(input.id);
+  const vault = visibleVault();
+  const typed = input.value.trim();
+  const counts = namedCounts(vault.places.map(place => place.category));
+  const names = [...vault.categories].sort(collator.compare).filter(name => !typed || fold(name).includes(fold(typed)));
+  const options = names.map(name => ({ kind: 'existing', name, count: counts.get(fold(name))?.count || 0 }));
+  if (typed && !vault.categories.some(name => sameLabel(name, typed))) options.unshift({ kind: 'new', name: typed });
+  if (clear) options.push({ kind: 'clear', name: '' });
+  return options;
+}
+
+function drawCombo(input, active = 0) {
+  const combo = combos.get(input.id);
+  const { list } = combo;
+  combo.options = comboOptions(input);
+  combo.active = Math.max(0, Math.min(active, combo.options.length - 1));
+  list.replaceChildren(...combo.options.map((option, index) => {
+    const row = node('li', `combo-option${option.kind === 'existing' ? '' : ` combo-${option.kind}`}`);
+    row.id = `${list.id}-${index}`;
+    row.setAttribute('role', 'option');
+    row.setAttribute('aria-selected', String(index === combo.active));
+    row.dataset.index = String(index);
+    if (option.kind === 'new') row.append(icon('plus'), `“${option.name}” kategorisini oluştur`);
+    else if (option.kind === 'clear') row.append(icon('close'), 'Kategorisiz bırak');
+    else row.append(categoryMark(option.name), node('span', 'multi-name', option.name), node('span', 'combo-count', `${amount(option.count)} yer`));
+    return row;
+  }));
+  if (!combo.options.length) list.append(node('li', 'combo-empty', 'Henüz kategori yok. Bir ad yazarak oluştur.'));
+  list.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+  if (combo.options.length) input.setAttribute('aria-activedescendant', `${list.id}-${combo.active}`);
+  else input.removeAttribute('aria-activedescendant');
+}
+
+function closeCombo(input) {
+  combos.get(input.id).list.hidden = true;
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+}
+
+function pickCombo(input, index) {
+  const combo = combos.get(input.id);
+  input.value = combo.options[index].name;
+  combo.cleared = combo.options[index].kind === 'clear';
+  closeCombo(input);
+  // Others listening to the field learn about the pick, but the list stays closed.
+  combo.picking = true;
+  input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  combo.picking = false;
+}
+
+function setupCombo(input, list, { clear = false } = {}) {
+  const combo = { list, clear, options: [], active: 0, picking: false, cleared: false };
+  combos.set(input.id, combo);
+  // The category dialog's field is a list only while it picks a category for places.
+  const listed = () => input.getAttribute('role') === 'combobox';
+  input.addEventListener('focus', () => { if (listed()) drawCombo(input); });
+  input.addEventListener('click', () => { if (listed() && list.hidden) drawCombo(input); });
+  input.addEventListener('input', () => {
+    if (combo.picking) return;
+    combo.cleared = false;
+    if (listed()) drawCombo(input);
+  });
+  input.addEventListener('blur', () => { if (listed()) closeCombo(input); });
+  input.addEventListener('keydown', event => {
+    if (!listed()) return;
+    const open = !list.hidden;
+    const count = combo.options.length;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      drawCombo(input, open && count ? (combo.active + step + count) % count : 0);
+    } else if (event.key === 'Enter' && open && count) {
+      event.preventDefault();
+      pickCombo(input, combo.active);
+    } else if (event.key === 'Escape' && open) {
+      // Escape closes the list first; a second Escape closes the dialog.
+      event.preventDefault();
+      event.stopPropagation();
+      closeCombo(input);
+    }
+  });
+  // The list keeps the field focused, so a click picks a row without closing the list first.
+  list.addEventListener('mousedown', event => event.preventDefault());
+  list.addEventListener('click', event => {
+    const row = event.target.closest('[data-index]');
+    if (row) pickCombo(input, Number(row.dataset.index));
+  });
+}
+
+// The icon choices: Otomatik shows what the archive would pick for the name typed so far.
+function iconChoice(value, label = value) {
+  const option = node('label', 'emoji-option');
+  const input = node('input');
+  input.type = 'radio';
+  input.name = 'category-icon';
+  input.value = value;
+  input.setAttribute('aria-label', label);
+  option.append(input, node('span', '', value));
+  return option;
+}
+
+function drawCategoryIcons(chosen) {
+  const auto = iconChoice('', 'Otomatik');
+  auto.classList.add('emoji-auto');
+  auto.title = 'Simgeyi kategori adından seç';
+  auto.querySelector('span').id = 'category-auto-icon';
+  // An icon set elsewhere, outside the usual choices, stays selectable.
+  const custom = chosen && !categoryIconChoices.includes(chosen) ? [iconChoice(chosen)] : [];
+  $('category-emojis').replaceChildren(auto, ...custom, ...categoryIconChoices.map(value => iconChoice(value)));
+  for (const input of $('category-emojis').querySelectorAll('input')) input.checked = input.value === chosen;
+}
+
+const chosenCategoryIcon = () => $('category-emojis').querySelector('input:checked')?.value || '';
+
+// Keeps the dialog in step with the name typed: the icon choice appears for a new category, and the button says
+// what pressing it will do.
+function updateCategoryForm() {
+  const mode = state.categoryMode;
+  const name = $('category-name').value.trim();
+  const existing = visibleVault().categories.find(category => sameLabel(category, name));
+  const picking = mode === 'bulk' || mode === 'row';
+  $('category-emoji-field').hidden = picking && (!name || Boolean(existing));
+  $('category-auto-icon').replaceChildren(name ? categoryMark(name) : emojiMark('📍'), ' Otomatik');
+  $('category-error').hidden = true;
+  if (!picking) return;
+  // An empty field asks for a choice; removing the category takes picking Kategorisiz bırak.
+  const cleared = combos.get('category-name').cleared;
+  $('category-save').textContent = !name ? (cleared ? 'Kategoriyi kaldır' : 'Kategori ata') : existing ? 'Kategori ata' : 'Oluştur ve ata';
+  $('category-save').disabled = !name && !cleared;
+}
+
+function showCategory(mode, id = '') {
   const form = $('category-form');
-  const label = formValue(form, 'category');
+  const label = $('category-name');
+  const place = mode === 'row' ? visibleVault().places.find(item => item.id === id) : null;
+  if (mode === 'row' && !place) return;
   state.categoryMode = mode;
-  $('category-title').textContent = mode === 'edit' ? 'Kategoriyi düzenle' : mode === 'bulk' ? `${amount(state.selected.size)} yere kategori ata` : 'Kategori ekle';
-  label.value = mode === 'edit' ? state.view.name : '';
+  // The window keeps what it was opened for, so a change of page behind it cannot redirect the save.
+  state.categoryTarget = mode === 'edit' ? state.view.name : id;
+  const picking = mode === 'bulk' || mode === 'row';
+  $('category-title').textContent = mode === 'edit' ? 'Kategoriyi düzenle' : mode === 'bulk' ? `${amount(state.selected.size)} yere kategori ata` :
+    mode === 'row' ? place.name : 'Kategori ekle';
+  label.value = mode === 'edit' ? state.categoryTarget : place?.category || '';
   label.defaultValue = label.value;
-  label.required = mode !== 'bulk';
-  if (mode === 'bulk') label.setAttribute('list', 'category-options');
-  else label.removeAttribute('list');
-  $('bulk-hint').hidden = mode !== 'bulk';
+  label.required = !picking;
+  label.placeholder = picking ? 'Ara veya yeni bir ad yaz' : 'Örneğin Kahvaltı yerleri';
+  $('category-name-label').textContent = picking ? 'Kategori' : 'Kategori adı';
+  // Only choosing a category for places needs the list; naming a new one is a plain field.
+  if (picking) {
+    label.setAttribute('role', 'combobox');
+    label.setAttribute('aria-controls', 'category-list');
+    label.setAttribute('aria-autocomplete', 'list');
+    label.setAttribute('aria-expanded', 'false');
+  } else {
+    for (const attribute of ['role', 'aria-controls', 'aria-autocomplete', 'aria-expanded', 'aria-activedescendant']) label.removeAttribute(attribute);
+    $('category-list').hidden = true;
+  }
+  form.querySelector('.combo-chevron').hidden = !picking;
+  $('bulk-hint').hidden = !picking;
   $('delete-category').hidden = mode !== 'edit';
   $('category-error').hidden = true;
+  $('category-save').textContent = mode === 'add' ? 'Kategori ekle' : 'Kaydet';
+  state.categoryIconInitial = mode === 'edit' ? visibleVault().categoryIcons?.[fold(state.categoryTarget)] || '' : '';
+  combos.get('category-name').cleared = false;
+  $('category-save').disabled = false;
+  $('bulk-hint').textContent = mode === 'bulk' ? 'Seçtiğin kategori bu yerlerin şu anki kategorisinin yerine geçer.' :
+    'Seçtiğin kategori bu yerin şu anki kategorisinin yerine geçer.';
+  drawCategoryIcons(state.categoryIconInitial);
+  updateCategoryForm();
   $('category-dialog').showModal();
   label.focus();
 }
@@ -2498,31 +2740,43 @@ function saveCategory(event) {
   event.preventDefault();
   const label = formValue(event.currentTarget, 'category').value.trim();
   const mode = state.categoryMode;
-  const old = state.view.name;
-  const selected = new Set(state.selected);
+  const old = state.categoryTarget;
+  const targets = mode === 'row' ? new Set([state.categoryTarget]) : new Set(state.selected);
+  const chosenIcon = categoryIconValue(chosenCategoryIcon());
   void submitChange('category', vault => {
     const existing = vault.categories.find(name => sameLabel(name, label));
-    if (!label && mode !== 'bulk') throw new Error('Bir kategori adı yaz.');
-    if (mode === 'bulk') {
+    if (!label && !['bulk', 'row'].includes(mode)) throw new Error('Bir kategori adı yaz.');
+    const icons = { ...vault.categoryIcons };
+    if (mode === 'bulk' || mode === 'row') {
       const category = existing || label;
+      if (category && !existing && chosenIcon) icons[fold(category)] = chosenIcon;
       return {
-        places: vault.places.map(place => selected.has(place.id) ? setManualCategory(place, category) : place),
+        places: vault.places.map(place => targets.has(place.id) ? setManualCategory(place, category) : place),
         categories: uniqueLabels([...vault.categories, category]),
+        categoryIcons: icons,
       };
     }
     if (existing && !(mode === 'edit' && sameLabel(old, existing))) throw new Error('Bu kategori zaten var.');
     if (mode === 'edit') {
       if (!vault.categories.some(name => sameLabel(name, old))) throw new Error('Bu kategori başka bir sekmede değiştirildi.');
+      // The icon goes with the name, or changes to the one picked.
+      delete icons[fold(old)];
+      if (chosenIcon) icons[fold(label)] = chosenIcon;
       return {
         places: vault.places.map(place => sameLabel(place.category, old) ? { ...place, category: label } : place),
         categories: vault.categories.map(name => sameLabel(name, old) ? label : name),
+        categoryIcons: icons,
       };
     }
-    return { ...vault, categories: [...vault.categories, label] };
+    if (chosenIcon) icons[fold(label)] = chosenIcon;
+    return { ...vault, categories: [...vault.categories, label], categoryIcons: icons };
   }, () => {
-    state.selected.clear();
-    if (mode === 'bulk') notice(label ? 'Seçili yerlerin kategorisi güncellendi.' : 'Seçili yerlerin kategorisi kaldırıldı.');
+    if (mode === 'bulk') {
+      state.selected.clear();
+      notice(label ? `Seçili yerler ${label} kategorisine eklendi.` : 'Seçili yerlerin kategorisi kaldırıldı.');
+    } else if (mode === 'row') notice(label ? `Yer ${label} kategorisine eklendi.` : 'Yerin kategorisi kaldırıldı.');
     else {
+      state.selected.clear();
       state.view = { type: 'category', name: label };
       resetFilters();
       notice(mode === 'edit' ? 'Kategori güncellendi.' : 'Kategori eklendi.');
@@ -2531,7 +2785,7 @@ function saveCategory(event) {
 }
 
 async function deleteCategory() {
-  const label = state.view.name;
+  const label = state.categoryTarget;
   if (!await ask('Kategori silinsin mi?', `${label} kategorisi silinir. Bu kategorideki yerler arşivinde kalır.`, 'Kategoriyi sil')) return;
   void submitChange('category', vault => ({
     places: vault.places.map(place => sameLabel(place.category, label) ? setManualCategory(place, '') : place),
@@ -2564,6 +2818,19 @@ function ask(title, message, accept) {
 }
 
 // Closes at once when nothing would be lost, so callers can carry on in the same step.
+// A dialog opened from another one shows the way back to it above its title.
+function offerReturn(dialog, label, reopen) {
+  dialogReturns.set(dialog.id, reopen);
+  const button = dialog.querySelector('[data-action="dialog-return"]');
+  button.querySelector('.dialog-return-label').textContent = label;
+  button.hidden = false;
+}
+
+function showAiReturn(label) {
+  $('suggestions-ai-back-label').textContent = label;
+  $('suggestions-ai-back').hidden = false;
+}
+
 function closeDialog(dialog, then = () => {}) {
   if (state.writing) return;
   if (dialog.id === 'import-dialog' && state.importBusy) {
@@ -2576,7 +2843,8 @@ function closeDialog(dialog, then = () => {}) {
     placeChanged = !sameValue(placeFormFields($('place-form'), initial), initial);
   }
   const category = formValue($('category-form'), 'category');
-  const categoryChanged = dialog.id === 'category-dialog' && category.value.trim() !== category.defaultValue;
+  const categoryChanged = dialog.id === 'category-dialog' &&
+    (category.value.trim() !== category.defaultValue || chosenCategoryIcon() !== state.categoryIconInitial);
   const finish = () => {
     dialog.close();
     then();
@@ -2621,7 +2889,13 @@ function handleClick(event) {
     case 'pick-takeout': $('takeout-input').click(); break;
     case 'cancel-import': cancelImport(); break;
     case 'apply-takeout': void applyTakeout(); break;
-    case 'help': case 'takeout-help': showGuide(); break;
+    case 'help': showGuide(location.protocol === 'chrome-extension:' ? 'maps' : 'takeout'); break;
+    case 'takeout-help': showGuide('takeout'); break;
+    case 'dialog-return': {
+      const dialog = button.closest('dialog');
+      closeDialog(dialog, dialogReturns.get(dialog.id));
+      break;
+    }
     case 'close': closeDialog(button.closest('dialog')); break;
     case 'confirm-accept':
       confirmation.accepted = true;
@@ -2658,6 +2932,7 @@ function handleClick(event) {
       if (state.importBusy || state.writing) break;
       $('import-dialog').close();
       editPlace();
+      offerReturn($('place-dialog'), 'Yer ekle', openImport);
       break;
     }
     case 'delete-place': void removePlaces(new Set([state.editing.id]), true); break;
@@ -2670,14 +2945,21 @@ function handleClick(event) {
     case 'find-duplicates': openDuplicates(); break;
     case 'merge-duplicates': saveDuplicates(); break;
     case 'add-category': showCategory('add'); break;
-    case 'suggest-categories':
-      if ($('ai-dialog').open) $('ai-dialog').close();
+    case 'suggest-categories': {
+      const fromAi = $('ai-dialog').open;
+      if (fromAi) $('ai-dialog').close();
       openSuggestions();
+      if (fromAi) showAiReturn('Yapay zekayla ayır');
       break;
-    case 'ai-categorize':
-      if ($('suggestions-dialog').open) $('suggestions-dialog').close();
+    }
+    case 'ai-categorize': {
+      const fromSuggestions = $('suggestions-dialog').open;
+      const scope = suggestionScope;
+      if (fromSuggestions) $('suggestions-dialog').close();
       openAi();
+      if (fromSuggestions) offerReturn($('ai-dialog'), 'Kategorilere ayır', () => openSuggestions(scope));
       break;
+    }
     case 'copy-ai-prompt': void copyAiPrompt(Number(button.dataset.part)); break;
     case 'read-ai-answer': readAi(); break;
     case 'back-to-ai': closeDialog(button.closest('dialog'), () => openAi(true)); break;
@@ -2689,6 +2971,7 @@ function handleClick(event) {
     case 'edit-category': showCategory('edit'); break;
     case 'delete-category': void deleteCategory(); break;
     case 'bulk-category': showCategory('bulk'); break;
+    case 'row-category': showCategory('row', button.dataset.id); break;
     case 'unselect': state.selected.clear(); renderSelection(); break;
     case 'toggle-lists': {
       listsCollapsed = !listsCollapsed;
@@ -2706,8 +2989,9 @@ function handleClick(event) {
       multiChanged(filter);
       break;
     }
-    case 'toggle-filters': button.setAttribute('aria-expanded', button.getAttribute('aria-expanded') === 'false' ? 'true' : 'false'); break;
+    case 'toggle-filters': setFiltersOpen(!filtersOpen); break;
     case 'clear': resetFilters(); renderResults(); $('search').focus(); break;
+    case 'clear-filters': clearFilterValues(); render(); $('filter-toggle').focus(); break;
     case 'prev': changePage(-1); break;
     case 'next': changePage(1); break;
     case 'back-to-health': closeDialog(button.closest('dialog'), openHealth); break;
@@ -2747,6 +3031,10 @@ function attachEvents() {
     if (ownsHash()) return;
     applyRoute();
     render();
+    // Back and Forward leave the page the open window belongs to, so they close it as its × would:
+    // unsaved changes are asked about first, and a question already on screen stays to be answered.
+    const open = document.querySelector('dialog[open]');
+    if (open && !$('confirm-dialog').open) closeDialog(open);
   });
   $('history-dialog').addEventListener('close', () => {
     if (location.hash === historyHash) {
@@ -2760,6 +3048,10 @@ function attachEvents() {
   $('place-form').addEventListener('input', event => { event.target.removeAttribute('aria-invalid'); });
   formValue($('place-form'), 'rating').addEventListener('paste', pasteRatingLine);
   $('category-form').addEventListener('submit', saveCategory);
+  $('category-name').addEventListener('input', updateCategoryForm);
+  setupCombo($('category-name'), $('category-list'), { clear: true });
+  setupCombo($('place-category'), $('place-category-list'));
+  $('ai-answer').addEventListener('input', describeAiAnswer);
   $('suggestions-dialog').addEventListener('close', () => { suggestionDraft = null; });
   $('duplicates-dialog').addEventListener('close', () => { duplicateDraft = null; });
   $('duplicates-list').addEventListener('change', () => {
@@ -2812,6 +3104,9 @@ function attachEvents() {
     dialog.addEventListener('close', () => {
       const back = dialog.querySelector('.dialog-back');
       if (back) back.hidden = true;
+      const ret = dialog.querySelector('[data-action="dialog-return"]');
+      if (ret) ret.hidden = true;
+      dialogReturns.delete(dialog.id);
     });
     dialog.addEventListener('cancel', event => {
       event.preventDefault();
@@ -2870,7 +3165,6 @@ function attachEvents() {
     aiState.scope = target.value;
     renderAiParts();
   });
-  $('ai-answer').addEventListener('input', () => { $('ai-error').hidden = true; });
   $('columns-options').addEventListener('change', ({ target }) => {
     setColumns(placeColumns.map(({ key }) => key).filter(key => key === target.value ? !target.checked : hiddenColumns.has(key)));
     $('columns-options').querySelector(`input[value="${target.value}"]`).focus();
@@ -2931,6 +3225,7 @@ async function start() {
   storage = await openVault();
   state.vault = storage.vault;
   try { listsCollapsed = localStorage.getItem(listsCollapsedKey) === '1'; } catch { /* Folding then starts open. */ }
+  try { setFiltersOpen(localStorage.getItem(filtersOpenKey) === '1', false); } catch { /* The filter panel then starts closed. */ }
   try {
     const saved = JSON.parse(localStorage.getItem(hiddenColumnsKey) || '[]');
     hiddenColumns = new Set(placeColumns.map(({ key }) => key).filter(key => Array.isArray(saved) && saved.includes(key)));
@@ -2946,6 +3241,7 @@ async function start() {
     $('welcome-copy').textContent = 'Google Haritalar’da Kaydedilenler’den bir liste aç. PlacesVault simgesine tıkla ve Listeyi aktar’ı seç.';
     $('open-maps').hidden = false;
     $('import-from-maps').hidden = false;
+    $('maps-guide').hidden = false;
     $('welcome-picker').classList.replace('primary', 'secondary');
   }
   try { changes = new BroadcastChannel(vaultChanges); } catch { /* Some local-file contexts isolate browser messaging. */ }

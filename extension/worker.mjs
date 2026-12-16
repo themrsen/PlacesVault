@@ -62,8 +62,13 @@ const pageErrors = {
 
 void chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
 
+// A finished result stays in the popup for half an hour, then the popup starts fresh for the next list.
+const receiptLifetime = 30 * 60 * 1000;
+const settledPhases = new Set(['done', 'partial', 'cancelled', 'error']);
+
 function publish(job, updates) {
   job.status = { ...job.status, ...updates };
+  if (settledPhases.has(job.status.phase)) job.status.settledAt ??= Date.now();
   const snapshot = job.status;
   lastStatusWrite = lastStatusWrite.catch(() => {}).then(() => chrome.storage.session.set({ [captureKey]: snapshot }));
   return lastStatusWrite;
@@ -126,7 +131,18 @@ async function getStatus() {
   if (saved?.phase === 'running') {
     return { status: { phase: 'error', message: 'Aktarma kesildi. Listeyi açık tutup tekrar dene.' } };
   }
+  if (settledPhases.has(saved?.phase) && Date.now() - saved.settledAt > receiptLifetime) {
+    await chrome.storage.session.remove(captureKey);
+    return { status: undefined };
+  }
   return { status: saved?.canResume ? { ...saved, canResume: false } : saved };
+}
+
+// The popup's close button puts a finished result away, so the next list starts from a clean popup.
+async function clearStatus() {
+  if (running?.status.phase === 'running') throw new Error('Aktarma sürerken sonuç kapatılamaz.');
+  await chrome.storage.session.remove(captureKey);
+  return { ok: true };
 }
 
 function normalizeCapture(result) {
@@ -217,7 +233,7 @@ async function saveCapture(job, result) {
   if (!result.listId && receipt.detailsRead) notes.push('Bu listenin konumları yerler tek tek açılarak okundu. Yıldızlı yerleri Google Takeout’taki Maps (your places) dosyasıyla tek seferde alabilirsin.');
   if (receipt.unseen) notes.push('Bu okumada görünmeyen eski kayıtları Aktarma geçmişi’nden inceleyebilirsin.');
   if (receipt.forgotten) notes.push('Daha önce sildiğin yerler eklenmedi. İstersen Aktarma geçmişi’nden geri getirebilirsin.');
-  if (receipt.suggested) notes.push('Yerlerim’de Kategorilere ayır düğmesiyle önerilen kategorileri önizleyip uygulayabilirsin.');
+  if (receipt.suggested) notes.push('Arşivde Kategorilere ayır düğmesiyle önerilen kategorileri önizleyip uygulayabilirsin.');
   if (cleanupFailed) notes.push('Aktarma sonucu kaydedildi. Eski taslak kapatılamadı.');
   await publish(job, {
     ...receipt, name: result.name, expected, canResume: Boolean(job.checkpoint), message: notes.join(' '),
@@ -377,6 +393,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     case 'cancel-capture': operation = cancelCapture(); break;
     case 'finish-capture': operation = finishCapture(); break;
     case 'capture-status': operation = getStatus(); break;
+    case 'clear-status': operation = clearStatus(); break;
     case 'open-archive': operation = openArchive(); break;
     case 'open-history': operation = openArchive(true); break;
   }

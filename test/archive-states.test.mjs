@@ -83,20 +83,20 @@ test('list, facet, metric and nearby views treat missing values as absent and re
   listView();
   await app.storage.update(vault => ({ places: vault.places.map(place => ({ ...place, lists: place.lists.filter(list => list !== 'Weekend') })) }));
   await flush();
-  assert.equal($('view-title').textContent, 'Yerlerim');
+  assert.equal($('view-title').textContent, 'Tüm yerler');
 
   document.querySelector(`[data-action="edit-place"][data-id="${alpha.id}"]`).click();
   action('place-nearby');
   assert.deepEqual(names(app), ['Beta']);
   assert.match(app.visibleRows()[0].textContent, /2,2 km/);
   action('home');
-  input('nearby-radius', '20');
-  assert.equal($('view-title').textContent, 'Yerlerim');
+  $('nearby-radius').querySelector('input[value="20"]').click();
+  assert.equal($('view-title').textContent, 'Tüm yerler');
   document.querySelector(`[data-action="edit-place"][data-id="${alpha.id}"]`).click();
   action('place-nearby');
   await app.storage.update(vault => ({ places: vault.places.map(place => place.id === alpha.id ? { ...place, latitude: null, longitude: null } : place) }));
   await flush();
-  assert.equal($('view-title').textContent, 'Yerlerim');
+  assert.equal($('view-title').textContent, 'Tüm yerler');
 });
 
 test('import history shows rejected and open-ended reads, follows the address bar and keeps focus across refreshes', async t => {
@@ -116,7 +116,7 @@ test('import history shows rejected and open-ended reads, follows the address ba
   await until(() => $('history-dialog').open, 'The history link did not open the dialog');
   const [rejected, openEnded] = [...$('history-list').querySelectorAll('.history-item')].map(item => item.textContent);
   assert.match(rejected, /Bu denemede yer kaydedilmedi/);
-  assert.doesNotMatch(rejected, /Yerlerim’de zaten vardı/);
+  assert.doesNotMatch(rejected, /Arşivde zaten vardı/);
   assert.match(openEnded, /Toplam bilinmiyor/);
   assert.match(openEnded, /temel alanları doluydu/);
   const summary = $('history-list').querySelectorAll('summary')[1];

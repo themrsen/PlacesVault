@@ -1,47 +1,83 @@
+/* The popup uses the archive's tokens, spacing and button styles, so both feel like one product. */
 :root { color-scheme: light; font-family: var(--font); color: var(--ink); background: var(--canvas); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { width: 336px; min-height: 225px; padding: 18px; margin: 0; font-size: 13px; }
-.brand { display: flex; align-items: center; gap: 9px; margin-bottom: 16px; }
+body { width: 340px; min-height: 220px; padding: var(--space-4); margin: 0; font-size: var(--text-md); line-height: 1.45; }
+main { display: grid; gap: var(--space-3); }
+.brand { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
 .brand img { border-radius: var(--radius); }
 h1, h2, p { margin: 0; }
-h1 { font-size: 20px; letter-spacing: -.6px; }
+h1 { font-size: var(--heading-sm); letter-spacing: var(--tracking-tight); }
 h1 span { color: var(--accent); }
-h2 { font-size: 17px; letter-spacing: -.3px; }
-p { line-height: 1.45; color: var(--muted); }
-#guide { margin: 6px 0 15px; }
-.actions { display: flex; flex-wrap: wrap; gap: 7px; }
-.actions :is(button, a) { flex: 1 1 auto; display: grid; place-items: center; min-height: var(--control); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; background: var(--surface); color: var(--brand-text); font: inherit; font-weight: var(--weight-semibold); text-decoration: none; cursor: pointer; }
-.actions :is(button, a):hover:not(:disabled) { background: var(--tint); }
+h2 { font-size: var(--text-lg); letter-spacing: -.01em; }
+p { color: var(--muted); }
+.intro { display: grid; gap: var(--space-2); }
+
+/* Three steps, the current one in the brand colour and the finished ones ticked. */
+.steps { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { display: flex; align-items: center; gap: var(--space-2); min-height: 30px; padding: 4px 8px; border-radius: var(--radius); color: var(--muted); counter-increment: step; }
+.steps strong { color: inherit; font-weight: var(--weight-semibold); }
+.step-mark { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border: 1.5px solid var(--line-strong); border-radius: 50%; color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-bold); }
+.step-mark::before { content: counter(step); }
+.steps li[data-state="current"] { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.steps li[data-state="current"] .step-mark { border-color: var(--brand); background: var(--brand); color: var(--surface); }
+.steps li[data-state="done"] .step-mark { border-color: var(--tint-strong); background: var(--tint-strong); color: var(--brand); }
+.steps li[data-state="done"] .step-mark::before { content: "✓"; }
+#guide:empty { display: none; }
+#guide.is-error { padding: 8px 10px; border-radius: var(--radius); background: var(--warning-bg); color: var(--warning-text); }
+
+/* Buttons: the same sizes, weights and colours as the archive's .button. */
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.actions :is(button, a), .stop-choices button:not(.history-link) {
+  flex: 1 1 auto; display: grid; place-items: center; min-height: var(--control); border: 1px solid var(--line-strong); border-radius: var(--radius);
+  padding: 8px 12px; background: var(--surface); color: var(--brand-text); font: inherit; font-size: var(--text-base); font-weight: var(--weight-semibold);
+  text-decoration: none; cursor: pointer; box-shadow: var(--shadow);
+  transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-fast) var(--ease-out); }
+:is(.actions :is(button, a), .stop-choices button:not(.history-link)):hover:not(:disabled) { background: var(--subtle); border-color: var(--line-control); }
+:is(.actions :is(button, a), .stop-choices button):active:not(:disabled) { transform: translateY(1px); }
 .actions .primary { order: -1; border-color: var(--brand); background: var(--brand); color: var(--surface); }
-.actions .primary:hover:not(:disabled) { background: var(--brand-hover); }
+.actions .primary:hover:not(:disabled) { background: var(--brand-hover); border-color: var(--brand-hover); }
 button:disabled { opacity: .48; cursor: default; }
-.actions :is(button, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.status { display: grid; gap: 3px; margin-bottom: 12px; padding: 9px 10px; background: var(--tint); border: 1px solid var(--success-line); border-radius: var(--radius); overflow-wrap: anywhere; }
-.status[data-phase="running"] { background: var(--info-bg); border-color: var(--info-line); }
-.status[data-phase="partial"], .status[data-phase="error"], .status[data-attention="true"] { background: var(--warning-bg); border-color: var(--warning-line); color: var(--warning-text); }
-.status p { font-size: 12px; }
+:is(button, a, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.actions .danger, .stop-choices button.danger { color: var(--danger); }
+:is(.actions .danger, .stop-choices button.danger):hover:not(:disabled) { background: var(--danger-bg); border-color: var(--danger-line); }
+
+/* The status card: title and state on one line, the numbers, then what to do next. */
+.status { display: grid; gap: var(--space-1); padding: var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow-wrap: anywhere; box-shadow: var(--shadow); animation: card-in var(--duration-slow) var(--ease-out); }
+.status-head { display: flex; align-items: center; gap: var(--space-2); min-height: 24px; }
+.status-head strong { flex: 1 1 auto; min-width: 0; font-size: var(--text-base); }
+.status-badge { flex: none; padding: 2px 8px; border-radius: var(--radius-full); background: var(--tint); color: var(--brand-text); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+.clear-status { display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin: -4px -6px -4px 0; padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted); cursor: pointer; }
+.clear-status:hover { background: var(--subtle); color: var(--ink); }
+.clear-status svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+.status[data-phase="running"] { border-color: var(--info-line); }
+.status[data-phase="running"] .status-badge { background: var(--info-tint); color: var(--info-text); }
+.status[data-phase="partial"], .status[data-phase="error"], .status[data-attention="true"] { background: var(--warning-bg); border-color: var(--warning-line); }
+:is(.status[data-phase="partial"], .status[data-phase="error"], .status[data-attention="true"]) .status-badge { background: var(--attention-bg); color: var(--warning-text); }
+.status p { font-size: var(--text-sm); }
 .status p:empty { display: none; }
-.status-summary { display: grid; gap: 5px; margin: 4px 0; font-size: 12px; line-height: 1.4; }
-.status-summary div { display: flex; justify-content: space-between; gap: 9px; }
+.status-summary { display: grid; gap: var(--space-1); margin: var(--space-1) 0; font-size: var(--text-sm); line-height: 1.4; }
+.status-summary div { display: flex; justify-content: space-between; gap: var(--space-2); }
 .status-summary dt { color: var(--ink-soft); }
 .status-summary dd { margin: 0; font-weight: var(--weight-semibold); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.status-coverage { border-top: 1px solid var(--success-line); margin-top: 4px; padding-top: 6px; }
-.status-coverage summary { cursor: pointer; font-size: 12px; font-weight: var(--weight-semibold); }
+.status-coverage { border-top: 1px solid var(--line-soft); margin-top: var(--space-1); padding-top: var(--space-2); }
+.status-coverage summary { cursor: pointer; font-size: var(--text-sm); font-weight: var(--weight-semibold); list-style: none; color: var(--brand-text); }
+.status-coverage summary::-webkit-details-marker { display: none; }
+.status-coverage summary::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 8px 2px 1px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform var(--duration) var(--ease-out); }
+.status-coverage[open] summary::before { transform: rotate(45deg); }
 .status-coverage .status-summary:empty { display: none; }
-progress { width: 100%; height: 7px; margin: 5px 0 2px; accent-color: var(--accent); }
-.history-link { margin-top: 9px; min-height: 28px; padding: 3px 1px; border: 0; background: transparent; color: var(--brand-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.history-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.popup-links { display: flex; justify-content: space-between; gap: 8px; }
-#discard { color: var(--danger); }
-.discard-confirm { display: grid; gap: 8px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--warning-line); border-radius: var(--radius); background: var(--warning-bg); }
-.discard-confirm p { color: var(--warning-text); font-size: 12px; }
-.actions .danger { color: var(--danger); }
-.stop-choices { display: grid; gap: 7px; margin-top: 2px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.stop-choices p { color: var(--ink); font-weight: var(--weight-semibold); }
-.stop-choices button:not(.history-link) { min-height: var(--control); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; background: var(--surface); color: var(--brand-text); font: inherit; font-weight: var(--weight-semibold); cursor: pointer; }
-.stop-choices button:not(.history-link):hover:not(:disabled) { background: var(--tint); }
-.stop-choices button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.stop-choices button.danger { color: var(--danger); }
-.stop-choices .history-link { margin-top: 0; justify-self: center; }
 .status[data-phase="partial"] .status-coverage, .status[data-phase="error"] .status-coverage, .status[data-attention="true"] .status-coverage { border-top-color: var(--warning-line); }
+progress { width: 100%; height: 6px; margin: var(--space-1) 0 0; accent-color: var(--accent); }
+.status .status-hint { color: var(--muted); font-size: var(--text-xs); }
+
+.history-link { min-height: 28px; padding: 2px 0; border: 0; background: transparent; color: var(--brand-text); font: inherit; font-size: var(--text-md); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.popup-links { display: flex; justify-content: space-between; gap: var(--space-2); }
+#discard { color: var(--danger); }
+.discard-confirm { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--warning-line); border-radius: var(--radius-lg); background: var(--warning-bg); }
+.discard-confirm p { color: var(--warning-text); font-size: var(--text-sm); }
+.stop-choices { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); animation: card-in var(--duration) var(--ease-out); }
+.stop-choices p { color: var(--ink); font-weight: var(--weight-semibold); }
+.stop-choices .history-link { justify-self: center; }
+
+@keyframes card-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

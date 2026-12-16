@@ -148,7 +148,8 @@ export async function readFiles(files, { takeout: takeoutMode = false, signal, o
     if (total + expanded > expandedLimit) throw new Error(batchLimit);
     total += expanded;
   };
-  const append = ({ places, categories, skipped, filtered = 0, takeout, reviews, importHistory }) => {
+  const append = ({ places, categories, skipped, filtered = 0, takeout, reviews, importHistory, categoryIcons }) => {
+    if (categoryIcons) results.categoryIcons = { ...results.categoryIcons, ...categoryIcons };
     let target = results.places;
     if (takeout) {
       results.takeout ??= { places: [], reviews: [] };

@@ -31,7 +31,7 @@ async function popup(t, { url = 'https://www.google.com/maps/', status, unavaila
   await import(`../extension/popup.mjs?test=${instance += 1}`);
   const $ = id => window.document.getElementById(id);
   await until(() => (unavailable || status) ? $('status').dataset.phase === (unavailable ? 'error' : status.phase) :
-    /Başlamak için Haritalar’ı aç|Listeyi aktar’a tıkla/.test($('guide').textContent), 'Popup did not initialize');
+    Boolean(window.document.body.dataset.context), 'Popup did not initialize');
   return {
     $, requests, update: newValue => onChanged({ [captureKey]: { newValue } }),
     unrelated: () => onChanged({ unrelated: { newValue: 'ignore' } }),
@@ -44,6 +44,9 @@ test('popup state table controls status text, progress, and action availability'
   const ui = await popup(t);
   const { $, update } = ui;
   assert.equal($('capture').hidden, false);
+  // On Maps the first step is done and the steps point at opening a list and starting.
+  assert.deepEqual(['step-open', 'step-list', 'step-capture'].map(id => $(id).dataset.state), ['done', 'current', 'current']);
+  assert.equal($('steps').hidden, false);
   const cases = [
     [{ phase: 'running', expected: 9 }, /0 \/ 9 yer okundu\. Sekmeyi açık tut/, true, false],
     [{ phase: 'running', waiting: true }, /kalan yerleri yüklüyor/, true, false],
@@ -58,11 +61,14 @@ test('popup state table controls status text, progress, and action availability'
     [{ phase: 'running', found: 4, pausing: true }, /Taslak bu cihaza/, false, true],
     [{ phase: 'running', found: 4, finishing: true }, /arşive kaydediliyor/, false, true],
   ];
-  assert.equal($('guide').hidden, false);
+  assert.equal($('guide').hidden, true, 'With nothing to report, the steps say it all');
   assert.equal($('capture').className, 'primary');
   for (const [status, message, finishDisabled, stopDisabled] of cases) {
     update(status);
     assert.equal($('guide').hidden, true);
+    assert.equal($('steps').hidden, true);
+    assert.equal($('clear-status').hidden, true, 'A running capture cannot be put away');
+    assert.equal($('status-hint').hidden, Boolean(status.finishing || status.pausing));
     assert.deepEqual([$('stop').hidden, $('stop').disabled, $('stop-choices').hidden], [false, stopDisabled, true],
       'A running capture offers one stop button and keeps its choices closed');
     assert.deepEqual([$('archive').hidden, $('history').hidden], [true, true], 'Navigation waits until the capture ends');
@@ -74,8 +80,10 @@ test('popup state table controls status text, progress, and action availability'
   update({ phase: 'paused', canResume: true, found: 2, expected: 4 });
   assert.equal($('resume').hidden, false);
   assert.match($('status-detail').textContent, /2 \/ 4 yer okundu/);
+  assert.equal($('clear-status').hidden, true, 'A draft that can continue is not put away from the card');
   update({ phase: 'paused', canResume: true, found: 0, name: 'An earlier list', message: 'A saved draft' });
   assert.equal($('status-title').textContent, 'An earlier list');
+  assert.deepEqual([$('status-badge').hidden, $('status-badge').textContent], [false, 'Duraklatıldı']);
   assert.match($('status-detail').textContent, /A saved draft/);
   ui.unrelated();
   assert.equal($('status').dataset.phase, 'paused');
@@ -102,6 +110,8 @@ test('popup state table controls status text, progress, and action availability'
   assert.equal($('status').dataset.attention, 'false');
   update({ phase: 'done', found: 1, coverage: { total: 1, incomplete: 0, missing: {} } });
   assert.equal($('guide').hidden, true, 'The capture guide repeats under a finished receipt');
+  assert.equal($('clear-status').hidden, false, 'A finished receipt can be put away');
+  assert.equal($('status-badge').hidden, true, 'Without a list name the title already says how it went');
   assert.equal($('archive').className, 'primary');
   assert.equal($('capture').className, 'secondary');
   assert.equal($('capture').textContent, 'Başka liste aktar');
@@ -111,12 +121,20 @@ test('popup state table controls status text, progress, and action availability'
   assert.doesNotMatch($('status-summary').textContent, /eklenen/);
   update({ phase: 'cancelled' });
   assert.equal($('status-title').textContent, 'Aktarma durduruldu');
-  assert.equal($('guide').hidden, false);
   assert.equal($('capture').textContent, 'Listeyi aktar');
+  update({ phase: 'cancelled', name: 'Weekend' });
+  assert.deepEqual([$('status-title').textContent, $('status-badge').textContent], ['Weekend', 'Durduruldu']);
+  update({ phase: 'running', name: 'Weekend', finishing: true });
+  assert.equal($('status-badge').textContent, 'Kaydediliyor');
+  update({ phase: 'running', name: 'Weekend', pausing: true });
+  assert.equal($('status-badge').textContent, 'Duraklatılıyor');
+  update({ phase: 'running', name: 'Weekend' });
+  assert.equal($('status-badge').textContent, 'Aktarılıyor');
   update({ phase: 'error', message: 'Test failure' });
   assert.equal($('status-detail').textContent, 'Test failure');
   update(undefined);
   assert.equal($('status').hidden, true);
+  assert.equal($('steps').hidden, false, 'Without a result the steps come back');
 });
 
 test('popup forwards each authorized action, recovers from failures, and closes on archive navigation', async t => {
@@ -125,6 +143,7 @@ test('popup forwards each authorized action, recovers from failures, and closes 
   ui.setResponse({ ok: false, message: 'Open a list' });
   $('capture').click();
   await until(() => $('guide').textContent === 'Open a list', 'Popup did not surface the capture error');
+  assert.equal($('guide').classList.contains('is-error'), true);
   ui.setResponse(undefined);
   $('capture').click();
   await until(() => /İşlem tamamlanamadı/.test($('guide').textContent), 'The popup did not show an empty-response error');
@@ -146,6 +165,11 @@ test('popup forwards each authorized action, recovers from failures, and closes 
     await until(() => !$('archive').disabled && !$('resume').disabled, 'Popup remained busy');
   }
   assert.equal(ui.closed, 2);
+  update({ phase: 'done', found: 2 });
+  $('clear-status').click();
+  assert.deepEqual(requests.at(-1), { type: 'clear-status', tabId: 5 });
+  await until(() => $('status').hidden, 'The receipt stayed after it was put away');
+  assert.equal($('capture').ownerDocument.activeElement, $('capture'), 'Focus moves to the next step after the receipt closes');
   update({ phase: 'paused', canResume: true });
   const before = requests.length;
   $('discard').click();
@@ -163,9 +187,15 @@ test('popup forwards each authorized action, recovers from failures, and closes 
 
 test('popup handles startup failure and provides a Maps shortcut on non-Maps tabs', async t => {
   await t.test('not on Google Maps', async t => {
-    const { $ } = await popup(t, { url: 'https://example.test/' });
+    const { $, update } = await popup(t, { url: 'https://example.test/' });
     assert.equal($('capture').disabled, true);
     assert.equal($('open-maps').hidden, false);
+    assert.deepEqual(['step-open', 'step-list', 'step-capture'].map(id => $(id).dataset.state), ['current', undefined, undefined]);
+    assert.equal($('open-maps').className, 'primary');
+    update({ phase: 'done', found: 1 });
+    assert.deepEqual([$('archive').className, $('open-maps').className], ['primary', 'secondary'], 'Only one button is filled');
+    update({ phase: 'paused', canResume: true });
+    assert.equal($('guide').textContent, 'Devam etmek için Haritalar’da aynı listeyi aç.');
   });
   await t.test('tab query failed', async t => {
     const { $ } = await popup(t, { unavailable: true });

@@ -21,8 +21,10 @@ Güncellemeden önce **İndir → JSON yedeği** ile arşivini kaydet. ZIP ile k
 ## Google Haritalar’dan doğrudan aktar
 
 1. Google Haritalar’da kendi hesabınla **Kaydedilenler** bölümünden bir listeyi aç. Bir paylaşım bağlantısıyla açılan listeyi de kullanabilirsin.
-2. Chrome’un eklentiler menüsünden **PlacesVault**’u aç ve **Listeyi aktar**’a tıkla. Aktarma sırasında Haritalar sekmesini açık tut.
+2. Chrome’un eklentiler menüsünden **PlacesVault**’u aç ve **Listeyi aktar**’a tıkla. Aktarma sırasında Haritalar sekmesini açık tut; eklenti penceresini kapatabilirsin, aktarma sürer.
 3. **Yerlerimi gör** ile kişisel arşivini aç. Başka bir listeyi eklemek için Haritalar’da o listeyi aç ve aynı işlemi tekrarla.
+
+Eklenti penceresi, sonuç yokken bu üç adımı gösterir ve Haritalar’da olup olmadığına göre sıradakini öne çıkarır. Aktarma bitince adımların yerine sonuç kartı gelir: liste adı, durum etiketi (Tamamlandı, Kısmi, Duraklatıldı…) ve sayılar. Kartı köşesindeki **×** ile kapatabilirsin; kapatmazsan yarım saat sonra kendiliğinden kaybolur ve pencere bir sonraki liste için temiz açılır. Devam ettirilebilecek bir taslak, sen devam edene ya da silene kadar kalır.
 
 Liste boşsa aktarma 0 yer olarak kaydedilir. Bu listeden daha önce aktarılan kayıtlar **Aktarma geçmişi**’nde bu okumada görülmeyen kayıtlar olarak listelenir.
 
@@ -30,11 +32,11 @@ PlacesVault listenin sonuna inip Haritalar’ın kartları yüklemesini bekler. 
 
 Google türü, okunabildiğinde ayrıntı panelinde görünen metindir. Yalnızca liste etiketi okunabildiğinde o metin kullanılır. **Kaynak bilgileri** alanı etiketin nereden okunduğunu gösterir. Önceki sürümlerde kaydedilen etiketleri güncellemek için aynı listeyi yeniden aktar.
 
-Ayrıntı kontrolü, özellikle büyük listelerde birkaç dakika sürebilir. **Okunanları kaydet** ile o ana kadar okunabilen yerleri kaydedebilir veya **İptal et** ile aktarmayı bırakabilirsin. Doğrudan bağlantı eksik kaldığında **Takeout ile tamamla** aynı yeri bulmaya yardımcı olur.
+Ayrıntı kontrolü, özellikle büyük listelerde birkaç dakika sürebilir. **Durdur**’a basınca üç seçenek çıkar: **Okunanları kaydet** o ana kadar okunabilen yerleri kaydeder, **Duraklat, sonra devam et** taslağı saklar, **Kaydetmeden çık** aktarmayı bırakır. **Vazgeç, devam etsin** ile aktarmaya dönersin. Doğrudan bağlantı eksik kaldığında **Yer ekle → Takeout ile eksikleri tamamla** aynı yeri bulmaya yardımcı olur.
 
-Özet, listeden okunan, yeni eklenen ve Yerlerim’de zaten bulunan yerleri ayrı gösterir. Okunan yer sayısı Haritalar’ın gösterdiği toplamı aşarsa o denemedeki yerler kaydedilmez. Aynı liste tam olarak okunduğunda **Aktarma geçmişi**, önceki denemelerden kalan ve bu okumada görülmeyen kayıtları incelemene izin verir.
+Özet, listeden okunan, arşive yeni eklenen ve arşivde zaten bulunan yerleri ayrı gösterir. Okunan yer sayısı Haritalar’ın gösterdiği toplamı aşarsa o denemedeki yerler kaydedilmez. Aynı liste tam olarak okunduğunda **Aktarma geçmişi**, önceki denemelerden kalan ve bu okumada görülmeyen kayıtları incelemene izin verir.
 
-Haritalar listenin kimliğini gösteriyorsa **Duraklat** ile okunanları yerel aktarma taslağına kaydet. Aynı listeyi aç, eklentiye tıkla ve **Aktarmaya devam et**’i seç. Açık sekmede son konum doğrulanabildiğinde oradan sürdürülür. Sekme yeniden açıldığında veya liste değiştiğinde liste baştan doğrulanır. Bekleyen taslağı kaldırmak için **Taslağı sil**’i kullan.
+Haritalar listenin kimliğini gösteriyorsa **Durdur → Duraklat, sonra devam et** ile okunanları yerel aktarma taslağına kaydet. Aynı listeyi aç, eklentiye tıkla ve **Aktarmaya devam et**’i seç. Açık sekmede son konum doğrulanabildiğinde oradan sürdürülür. Sekme yeniden açıldığında veya liste değiştiğinde liste baştan doğrulanır. Bekleyen taslağı kaldırmak için **Taslağı sil**’i kullan.
 
 ## Dosyadan ekle
 
@@ -48,7 +50,7 @@ Dosya okuma sırasında hangi dosyanın işlendiği gösterilir. **Okumayı ipta
 
 ### Takeout ile arşivi tamamla
 
-**Yer ekle → Takeout ile tamamla** adımında ZIP’i seç. Normal dosya seçicisinden veya sürükleyerek eklenen Google Takeout arşivi de aynı önizlemeyi açar. PlacesVault yeni yer sayısını, kaç mevcut kaydın bağlantı, koordinat ya da adres alacağını ve kaç yerin kontrol beklediğini gösterir.
+Google Takeout ZIP’ini **Yer ekle → Dosya seç** ile ya da sürükleyerek eklediğinde bu önizleme kendiliğinden açılır. ZIP’i açıp içindeki CSV ve JSON dosyalarını tek tek eklemek istersen **Yer ekle → Takeout ile eksikleri tamamla**’yı kullan; düz bir CSV de böylece içe aktarılmak yerine arşivdeki yerlerle eşleştirilir. PlacesVault yeni yer sayısını, kaç mevcut kaydın bağlantı, koordinat ya da adres alacağını ve kaç yerin kontrol beklediğini gösterir.
 
 Bir yer önce Google konum bağlantısındaki kimliğiyle, bu yoksa aynı listedeki benzersiz adıyla eşleştirilir. Belirsiz yerlerde mevcut kaydı seçebilir, ayrı kaydı açıkça ekleyebilir veya kararı sonraya bırakabilirsin. **Arşivi tamamla** düğmesi onayladığın eşleşmeleri ve yeni yerleri kaydeder. Kişisel notlar, kategoriler ve mevcut Google puanları korunur.
 
@@ -68,7 +70,7 @@ Arşiv hazırlanırken terminal kapanırsa aynı komutun sonuna terminalde göst
 
 ## Aktarma geçmişini gör
 
-Arşivde **Geçmiş** düğmesini veya eklentide **Aktarma geçmişi** bağlantısını aç. Kaydedilen her aktarmada kaynak, tarih, okunan ve arşive yeni eklenen kayıt sayıları görünür. Google Haritalar liste toplamını gösterdiğinde eksik sayı da görünür. Karşılaştırma, yapıldıysa aynı Google listesi ve değişmeyen liste toplamı için önceki denemeyi kullanır. Okunan yerler, arşive yeni eklenen yerler ve eşleşme bekleyenler ayrı sayılır.
+Arşivin kenar çubuğunun altındaki **Aktarma geçmişi**’ni veya eklentideki **Aktarma geçmişi** bağlantısını aç. Kaydedilen her aktarmada kaynağın simgesi, tarih, durum etiketi ve sayılar görünür. Sayılar küçük etiketler hâlinde yan yana durur: okunan, arşive yeni eklenen (yeşil) ve eksik kalan (turuncu). Google Haritalar liste toplamını gösterdiğinde eksik sayı da görünür. Karşılaştırma, yapıldıysa aynı Google listesi ve değişmeyen liste toplamı için önceki denemeyi kullanır. Okunan yerler, arşive yeni eklenen yerler ve eşleşme bekleyenler ayrı sayılır.
 
 Her sonucu açarak eşleşen kayıtları, tekrar satırlarını veya dosyadan okunan kaynak listeleri görebilirsin. 0.10.0 ile başlayan **Eksik alanlar** özeti, aktarma sonunda arşivde kaydedilen veya eşleşen yerleri sayar. Harita bağlantısı, koordinat, Google puanı, yorum sayısı ve kategori için boş kalan alanları gösterir. Haritada işaretlenen noktaların koordinat bağlantısı tam bağlantı sayılır. Geçmiş 0.6.0 ile kaydedilen işlemlerden başlar ve JSON yedeğine dahil edilir.
 
@@ -76,36 +78,71 @@ Her sonucu açarak eşleşen kayıtları, tekrar satırlarını veya dosyadan ok
 
 Arşiv yalnız bu tarayıcıda saklanır. Sol alttaki yedek durumu son yedeğin ne zaman alındığını gösterir. Bir haftadan uzun süre yedek alınmadıysa turuncuya döner. Tıklayınca **Yedekleme** penceresi açılır:
 
-- **Yedek indir** yerleri, kategorileri, notları ve aktarma geçmişini tek bir JSON dosyasına indirir. **İndir → JSON yedeği** de yedek sayılır.
+- **Yedek indir** yerleri, kategorileri ve simgelerini, notları ve aktarma geçmişini tek bir JSON dosyasına indirir. **İndir → JSON yedeği** de yedek sayılır.
 - Chrome eklentisinde **Haftada bir otomatik yedekle** seçeneğini açabilirsin. Chrome indirme izni ister. Arşivi açtığında son yedek bir haftadan eskiyse yenisi İndirilenler klasöründeki `PlacesVault` klasörüne kaydedilir. Seçeneği kapatınca izin de geri verilir.
-- **Yedekten geri yükle → Yedek dosyası seç** önce dosyayı okur ve yedekte kaç yer olduğunu söyler. Sonra iki seçenekten birini seçersin: **Eksik yerleri ekle** yedekte olup arşivde olmayan yerleri ekler, şu anki yerlerin kalır; **Yedekteki haline döndür** arşivi yedekteki haline getirir ve yedekten sonra eklenen kaç yerin silineceğini önceden yazar. Değiştirmeden önce mevcut arşivin yedeği ayrıca indirilir.
+- **Yedekten geri yükle → Yedek dosyası seç** önce dosyayı okur ve yedekte kaç yer olduğunu söyler. Sonra iki seçenekten birini seçersin: **Eksik yerleri ekle** yedekte olup arşivde olmayan yerleri ekler, şu anki yerlerin ve seçtiğin kategori simgeleri kalır; **Yedekteki haline döndür** arşivi yedekteki haline getirir ve yedekten sonra eklenen kaç yerin silineceğini önceden yazar. Değiştirmeden önce mevcut arşivin yedeği ayrıca indirilir.
 
 ## Arşivini düzenle
 
+### Ekranın düzeni
+
+- Kenar çubuğunda görünümler (**Tüm yerler**, **Kategorisiz**, **Otomatik atananlar**), kişisel kategorilerin ve kaynak listelerin var. Altında arşivin bakımı için **Arşiv sağlığı**, **Aktarma geçmişi** ve **Nasıl çalışır?** ile yedek durumu durur.
+- Sayfa başlığında yalnız **İndir** ve **Yer ekle** var. Altındaki tek satırda arama, **Liste / Harita**, sıralama ve **Filtreler** bulunur. Kategori sayfalarında **Sütunlar** da bu satıra gelir.
+- Yer seçince pencerenin altında bir çubuk belirir: **Kategori ata**, **Sil** ve **Seçimi kaldır**. Kategori sayfasında **Kategoriden çıkar** da çıkar.
+- Görünüm, arama, filtreler, sıralama, harita ve sayfa adres çubuğunda tutulur. Sayfayı yenilediğinde veya yer imi olarak kaydettiğin adresi açtığında aynı görünüm gelir. Tarayıcının geri ve ileri tuşları görünümler arasında gezinir. Başka bir pencereden açılan pencerelerde başlığın üstündeki **←** bağlantısı geldiğin pencereye döner.
+
+### Ara, filtrele, sırala
+
+- Yerleri ad, adres, liste veya notla ara. Arama kutusuna geçmek için klavyede **/** tuşuna bas.
+- **Filtreler** düğmesi filtre panelini açar. Düğmede kaç filtrenin açık olduğu yazar. Panelin açık ya da kapalı kalması hatırlanır; filtreli bir adresle gelince panel açık gelir. **Filtreleri temizle** aramaya dokunmadan bütün filtreleri kaldırır.
+- Ülkeye, şehre, en düşük puana, en az yorum sayısına, kişisel etikete ve ziyaret durumuna göre filtrele. Ülke ve şehirde birden çok seçim yapılabilir; şehir listesi seçili ülkelere göre daralır. Şehri ya da ülkesi kayıtlı olmayan yerlerde ikisi adresten okunur; adreste ülke yoksa ülke koordinatlardan bulunur.
+- **Tüm kayıtlar** menüsündeki **Eksik alanlar** filtreleri bağlantı, koordinat, Google puanı, yorum sayısı veya Google kategorisi eksik yerleri bulur. **Değerlendirdiklerim** Takeout’tan kişisel puanı gelen yerleri gösterir.
+- Yerleri ada, eklenme sırasına, kategoriye, puana veya yorum sayısına göre sırala. **En eski kaydedilenler**, Google’a en uzun zaman önce kaydettiğin yerleri başa getirir; ziyaret durumu filtresiyle birlikte unutulmuş kayıtları bulmaya yarar. Kaydetme tarihi Haritalar’dan aktarırken gelir; Takeout ve dosyadan gelen yerlerde bu tarih yok, onlar sona dizilir.
+- Kategori sayfalarında tablo **Puan**, **Yorum**, **Ziyaret**, **Kişisel etiketler** ve **Google kategorisi** sütunlarını gösterir. **Sütunlar** menüsünden istemediğini gizle; gizlenen sütun sen yeniden gösterene kadar gizli kalır.
+
+### Kategoriler
+
+- Bir yerin kategorisini değiştirmek için tablodaki kategorisine ya da “Kategorisiz” yazısına tıkla. Birden çok yer için onları seç ve alttaki çubukta **Kategori ata**’ya bas. İkisi de aynı seçiciyi açar: kategoriler simgeleri ve yer sayılarıyla listelenir, yazdıkça liste daralır. Listede olmayan bir ad yazınca ilk satır **“…” kategorisini oluştur** olur. Yön tuşları ve Enter ile de seçebilirsin. Kategoriyi kaldırmak için **Kategorisiz bırak**’ı seç.
+- Kenar çubuğundaki **+** yeni bir kategori ekler. Kategori sayfasındaki kalem simgesi kategoriyi yeniden adlandırır ya da siler. Bu pencerelerde ve yeni bir kategori oluştururken kategorinin **Simge**’sini seçebilirsin. **Otomatik**, simgeyi kategorinin adından bulur. Seçtiğin simge kenar çubuğunda, satırlarda, haritada ve önizlemelerde kullanılır, kategoriyle birlikte yeniden adlandırılır ve JSON yedeğine girer.
 - Yer eklemek kategori yazmaz; PlacesVault önerir, sen karar verirsin. Aktarma sonucundaki **Önizle** ya da kenar çubuğundaki **Kategorilere ayır** önizlemeyi açar. Önce Google Haritalar’daki yer türüne bakılır; “Arkeoloji müzesi” gibi uzun türler asıl kelimelerinden tanınır. Bu öneriler işaretli gelir. Tür eksik veya genelse yer adı ve Google liste adın kullanılır; örneğin “Madrid - Pizza” listesindeki yerler **Restoranlar** için tahmin edilir. Tahminler **Emin olmadıklarım** bölümünde işaretsiz bekler. Ad ile liste farklı türleri gösteriyorsa öneri yapılmaz. Kategori adını önizlemede değiştirebilir, istemediğin yeri çıkarabilirsin. Bildirimdeki **Geri al** hepsini geri alır. Kişisel kategorin varsa değiştirilmez; kategorisini kaldırdığın bir yere yeniden öneri yapılmaz. Öneriler tarayıcında hesaplanır.
-- Önizlemenin altındaki **Ayır, kalan N yeri kategorisiz bırak** seçtiklerini uygular, kalanları kategorisiz bırakır ve onlar için yeniden öneri göstermez. Onay kutuları kategori satırında hepsini, yer satırında tek yeri seçer; satırdaki kutu yerlerin bir kısmı seçiliyse yarım görünür.
-- Kurallarla kategorisi bulunamayan yerleri kendi yapay zekana sordurabilirsin. Kenar çubuğundaki **Yapay zekayla ayır**'a bas, **Kategorisiz yerler** ya da **Tüm yerler**'i seç ve **İstemi kopyala**. İstemi kullandığın yapay zeka sohbetine (ChatGPT, Claude, Gemini…) yapıştır, gelen cevabı pencereye yapıştırıp **Cevabı oku**'ya bas. Cevap **Kategorilere ayır** önizlemesinde açılır; şu anki kategorisini değiştirecek öneriler ayrı ve işaretsiz gelir. İstemde yalnız yerin adı, Google türü, şehri ve ülkesi (tüm yerlerde şu anki kategorisi de) var; notlar, adresler, koordinatlar ve listeler istemde yok. PlacesVault hiçbir yapay zekaya kendisi bağlanmaz. Kurallarla önerilebilecek yerler varsa önce **Kategorilere ayır**'ı kullan, yapay zekaya yalnız kalanları sor.
+- Önizlemenin altındaki **Ayır, kalan N yeri bir daha önerme** seçtiklerini uygular; işaretlemediklerin kategorisiz kalır ve onlar bir daha önerilmez. Onay kutuları kategori satırında hepsini, yer satırında tek yeri seçer; satırdaki kutu yerlerin bir kısmı seçiliyse yarım görünür.
+- Kurallarla kategorisi bulunamayan yerleri kendi yapay zekana sordurabilirsin. Kurallarla önerilecek yer kalmadıysa kenar çubuğunda **Yapay zekayla ayır** görünür; kaldıysa **Kategorilere ayır** önizlemesi kalanlar için **Yapay zekaya sor**’u kendisi önerir. **Kategorisiz yerler** ya da **Tüm yerler**’i seç, **İstemi kopyala** ve istemi kullandığın yapay zeka sohbetine (ChatGPT, Claude, Gemini…) yapıştır. Gelen cevabı pencereye yapıştırınca kaç yerin okunduğu hemen yazar; **Önerileri önizle** cevabı **Kategorilere ayır** önizlemesinde açar. Şu anki kategorisini değiştirecek öneriler ayrı ve işaretsiz gelir. İstemde yalnız yerin adı, Google türü, şehri ve ülkesi (tüm yerlerde şu anki kategorisi de) var; notlar, adresler, koordinatlar ve listeler istemde yok. PlacesVault hiçbir yapay zekaya kendisi bağlanmaz.
 - PlacesVault senin alışkanlıklarından öğrenir. Restoranları kendi **Yeme içme** kategorine koyuyorsan, sonraki restoranlar da oraya önerilir; ayrıca **Restoranlar** kategorisi açılmaz. Bir Google listesindeki yerlerin çoğunu kategorilediysen ve neredeyse hepsi aynı kategorideyse, o listeye gelen ve adından türü anlaşılmayan yeni yerler için de o kategori önerilir. Bilinmeyen bir Google türünden en az 8 yer varsa o tür adıyla yeni bir kategori önerilir.
 - Eski sürümlerin içe aktarırken atadığı kategoriler satırlarda **Otomatik** etiketiyle görünür. Sol menüdeki **Otomatik atananlar** görünümünde hepsini birlikte kontrol et. Yanlış olanları seçip **Kategori ata** ile değiştir, kalanlar için **Kategorileri onayla**’ya tıkla.
-- Bir yeri silmek için satırın sağındaki çöp kutusunu ya da birkaç yer seçip **Sil**'i kullan. Silinen yerler hatırlanır: listeyi yeniden aktarınca eklenmezler; aktarma sonucu kaç yerin dışarıda kaldığını söyler ve **Geri getir** ile geri alınabilir. Bir yeri yalnız kategoriden çıkarmak için kategori sayfasında seçip **Kategoriden çıkar**'ı kullan.
-- **Yer ekle → Elle ekle** ile bir yer adı ve istersen Google Haritalar bağlantısı ekle. Mevcut kayıtlarda **Yeri düzenle → Harita bağlantısı** alanından yerin paylaşım bağlantısını ekleyebilirsin.
-- Harita düğmesi kayıtlı Google bağlantısını veya konum kimliğini açar. Elindeki bilgi koordinatsa haritada bir işaret gösterir. Arama gerektiğinde yer adını, mevcut adresi veya yer türünü kullanır.
+
+### Yerleri düzenle
+
+- Bir yerin adına tıklayınca yer penceresi açılır. En üstte **Google Haritalar’da aç** ve koordinatı olan yerlerde **Yakındaki kayıtlar** bağlantıları var. Altında kişisel kategori, ziyaret durumu (**Planlandı**, **Ziyaret edildi**), kişisel etiketler ve not durur. Bu bilgiler aramada, filtrelerde ve dışa aktarılan dosyalarda kullanılır.
+- **Yer ekle → Elle ekle** ile bir yer adı ve istersen Google Haritalar bağlantısı ekle; **← Yer ekle** ile önceki pencereye dönebilirsin. Mevcut kayıtlarda **Yeri düzenle → Harita bağlantısı** alanından yerin paylaşım bağlantısını ekleyebilirsin.
 - Chrome’da bir yer adını seçip sağ tıkla ve **Seçili metinden yer ekle**’yi seç. Bir Google Haritalar bağlantısına sağ tıkladığında **Haritalar bağlantısından yer ekle** seçeneği de görünür. Açılan formu kontrol edip kaydet.
-- Arşivde bir yeri açıp **Puanı ve yorum sayısını güncelle**’yi seç. Haritalar’daki yeri aç, gördüğün değerleri gir veya puan satırını puan alanına yapıştır. Değerleri kontrol edip **Kaydet**’e tıkla.
-- Arama kutusunun yanındaki **Harita** düğmesi görünümdeki konumu olan bütün yerleri haritada gösterir. Yakın yerler sayılı gruplarda toplanır; bir iğneye tıklayınca yerin kartı açılır, aynı noktadaki yerler tek kartta listelenir. Arama ve filtreler haritayı da daraltır. Harita ilk kez açılırken onay ister: harita görüntüleri [OpenFreeMap](https://openfreemap.org/)'ten indirilir ve OpenFreeMap IP adresini ve baktığın bölgeyi görebilir; yerlerin, notların ve listelerin gönderilmez. Tek dosyalık `PlacesVault.html` haritayı çizen MapLibre'yi de ilk açılışta jsDelivr'den indirir ve değişmediğini doğrulamadan çalıştırmaz. Onayı haritanın altındaki **Harita onayını geri al** ile kaldırabilirsin.
-- Kategori sayfalarında tablo **Puan**, **Yorum**, **Ziyaret**, **Kişisel etiketler** ve **Google kategorisi** sütunlarını gösterir. **Sütunlar** menüsünden istemediğini gizle; gizlenen sütun sen yeniden gösterene kadar gizli kalır.
-- Görünüm, arama, filtreler, sıralama, harita ve sayfa adres çubuğunda tutulur. Sayfayı yenilediğinde veya yer imi olarak kaydettiğin adresi açtığında aynı görünüm gelir. Tarayıcının geri ve ileri tuşları görünümler arasında gezinir.
-- Yerleri ad, adres, liste veya notla ara. Arama kutusuna geçmek için klavyede **/** tuşuna bas. Ülkeye, şehre, en düşük puana ve en az yorum sayısına göre filtrele. Ülke ve şehirde birden çok seçim yapılabilir; şehir listesi seçili ülkelere göre daralır. Şehri ya da ülkesi kayıtlı olmayan yerlerde ikisi adresten okunur; adreste ülke yoksa ülke koordinatlardan bulunur. Yerleri puana veya yorum sayısına göre sırala. **En eski kaydedilenler**, Google'a en uzun zaman önce kaydettiğin yerleri başa getirir; ziyaret durumu filtresiyle birlikte unutulmuş kayıtları bulmaya yarar. Kaydetme tarihi Haritalar'dan aktarırken gelir; Takeout ve dosyadan gelen yerlerde bu tarih yok, onlar sona dizilir.
-- Bir yere kişisel etiketler ekleyebilir ve ziyaret durumunu **Planlandı** veya **Ziyaret edildi** olarak işaretleyebilirsin. Bu bilgiler aramada, filtrelerde ve dışa aktarılan dosyalarda kullanılır.
-- **Tüm kayıtlar** menüsündeki **Eksik alanlar** filtreleri bağlantı, koordinat, Google puanı, yorum sayısı veya Google kategorisi eksik yerleri bulur. Dar ekranlarda bu seçenekler **Filtreler** düğmesinin altında görünür.
-- Bir yerin adına tıklayıp kişisel not ve kategori ekle. Onay kutularıyla birden fazla yere kategori ata.
-- Üstteki **Arşiv sağlığı** düğmesi yedek durumunu, kopya kayıtları, onay bekleyen eski otomatik kategorileri, kategorisiz yerleri ve Haritalar’da kapanan yerleri tek pencerede, düz cümlelerle gösterir (“7 yer kalıcı olarak kapanmış”). Düğmedeki sayı bakman gereken konuları sayar. Her satırdaki düğme ilgili düzeltmeyi veya filtreyi açar. Eksik Google bilgileri kapalı bir grupta durur; grup kaç yerde bilgi eksik olduğunu sayar, içinde her bilgi için bir filtre ve tek bir tamamlama yolu (**Haritalar’dan tamamla** ya da **Takeout ile tamamla**) var.
-- Aynı Google yerini gösteren birden fazla kayıt olduğunda **Arşiv sağlığı** penceresinde **Kopya kayıtlar** satırı görünür; **Birleştir** önizlemeyi açar. Önizlemede her grubun kalacak kaydını ve birleşecek kayıtları görürsün. **Seçilenleri birleştir** listeleri, notları, etiketleri, kişisel kategoriyi ve ziyaret durumunu tek kayıtta toplar. En dolu Google ayrıntılarına sahip kayıt kalır. Kişisel kategorileri farklı olan veya Google kimlikleri uyuşmayan kayıtlar birleştirilmez; bunları elle düzenleyebilirsin. Bildirimdeki **Geri al** birleştirmeyi geri alır.
-- Yer silme onay sormaz; bildirimdeki **Geri al** ile o kaydı geri getirebilirsin. Kategori silerken ve düzenleme ekranını kaydetmeden kapatırken PlacesVault kendi onay penceresiyle sorar.
+- Yer penceresinde **Puanı ve yorum sayısını güncelle**’yi seç. Haritalar’daki yeri aç, gördüğün değerleri gir veya puan satırını puan alanına yapıştır. Değerleri kontrol edip **Kaydet**’e tıkla.
+- **Yakındaki kayıtlar** diğer kayıtlarını kuş uçuşu mesafeye göre sıralar. Yarıçapı başlığın altındaki **1 / 5 / 20 / 50 km** düğmeleriyle değiştir; **← Tüm yerler** ile arşive dön.
 - Eşleşen kayıtların kaynak listeleri ve notları birleştirilir. Aynı listeyi tekrar aktardığında görünen Google puanı, yorum sayısı ve kategori mevcut kayda eklenir veya güncellenir.
-- Koordinatı olan bir yeri açıp **Yakındaki kayıtlar**’a tıkla. 1, 5, 20 veya 50 km yarıçap seçip diğer kayıtlarını kuş uçuşu mesafeye göre sırala.
-- **İndir** menüsünde CSV, KML, GeoJSON, GPX veya yazdırma için seçili yerleri, mevcut görünümü ya da tüm arşivi kullanabilirsin. KML, GeoJSON ve GPX, seçilen kapsamın koordinatlı yerlerini içerir. **KML** dosyasında kategoriler klasör olur (Google My Maps her klasörü bir katman yapar ve en çok 10 katman alır; bu yüzden 10'dan fazla kategori varsa küçük olanlar "Diğer kategoriler" klasöründe toplanır); her yerin açıklamasında adres, kişisel notun, Google notların ve hem Google hem Apple Haritalar bağlantısı bulunur. Dosyanın adı kapsamı izler: bir kategori görünümünden aktarırsan liste o kategorinin adını taşır. KML'i Google My Maps, Google Earth veya Organic Maps'e, GPX'i Organic Maps gibi uyumlu bir uygulamaya aktarabilirsin. Organic Maps her dosyayı tek bir liste yapar; kategorileri ayrı listeler olarak istiyorsan her kategoriyi kendi görünümünden ayrı aktar. **Yazdır veya PDF kaydet** birden fazla kategori varsa listeyi kategorilere göre gruplar ve her yerin altına Google ve Apple Haritalar bağlantısı koyar; PDF'i telefona atıp gezide kullanabilir, yerleri buradan Apple Haritalar'daki bir Rehber'e ekleyebilirsin. **JSON yedeği** tüm arşivi, kategorileri ve aktarma geçmişini saklar. [Organic Maps içe aktarma kılavuzu](https://organicmaps.app/faq/bookmarks/how-to-import/)
-- **Yazdır veya PDF kaydet** ile seçtiğin yerlerin adlarını, adreslerini ve Haritalar bağlantılarını tarayıcıda hazırla. Kişisel notlarını eklemeyi ayrıca seçebilirsin. Yazdırma penceresinde **PDF olarak kaydet** seçeneğini kullan.
+
+### Sil ve geri al
+
+- Bir yeri silmek için satırın sağındaki kırmızı çöp kutusunu ya da birkaç yer seçip **Sil**’i kullan. Yer silme onay sormaz; bildirimdeki **Geri al** ile o kaydı geri getirebilirsin.
+- Silinen yerler hatırlanır: listeyi yeniden aktarınca eklenmezler; aktarma sonucu kaç yerin dışarıda kaldığını söyler ve **Geri getir** ile geri alınabilir. Bir yeri yalnız kategoriden çıkarmak için kategori sayfasında seçip **Kategoriden çıkar**’ı kullan.
+- Kategori silerken ve bir pencereyi kaydetmeden kapatırken PlacesVault kendi onay penceresiyle sorar.
+
+### Harita
+
+- **Liste / Harita** düğmesi görünümdeki konumu olan bütün yerleri haritada gösterir. Yakın yerler sayılı gruplarda toplanır; bir iğneye tıklayınca yerin kartı açılır, aynı noktadaki yerler tek kartta listelenir. Arama ve filtreler haritayı da daraltır. En uzak görünümde tek bir dünya pencereyi doldurur.
+- Harita ilk kez açılırken onay ister: harita görüntüleri [OpenFreeMap](https://openfreemap.org/)’ten indirilir ve OpenFreeMap IP adresini ve baktığın bölgeyi görebilir; yerlerin, notların ve listelerin gönderilmez. Tek dosyalık `PlacesVault.html` haritayı çizen MapLibre’yi de ilk açılışta jsDelivr’den indirir ve değişmediğini doğrulamadan çalıştırmaz. Onayı haritanın altındaki **Harita onayını geri al** ile kaldırabilirsin.
+- Satırlardaki harita düğmesi kayıtlı Google bağlantısını veya konum kimliğini açar. Elindeki bilgi koordinatsa haritada bir işaret gösterir. Arama gerektiğinde yer adını, mevcut adresi veya yer türünü kullanır.
+
+### Arşiv sağlığı
+
+- Kenar çubuğundaki **Arşiv sağlığı** yedek durumunu, kopya kayıtları, onay bekleyen eski otomatik kategorileri, kategorisiz yerleri ve Haritalar’da kapanan yerleri tek pencerede, düz cümlelerle gösterir (“7 yer kalıcı olarak kapanmış”). Yanındaki sayı bakman gereken konuları sayar. Her satırdaki düğme ilgili düzeltmeyi veya filtreyi açar; açılan pencereden **← Arşiv sağlığı** ile dönersin. Eksik Google bilgileri kapalı bir grupta durur; grup kaç yerde bilgi eksik olduğunu sayar, içinde her bilgi için bir filtre ve tek bir tamamlama yolu (**Haritalar’dan tamamla** ya da **Takeout ile tamamla**) var.
+- Aynı Google yerini gösteren birden fazla kayıt olduğunda **Kopya kayıtlar** satırı görünür; **Birleştir** önizlemeyi açar. Önizlemede her grubun kalacak kaydını ve birleşecek kayıtları görürsün. **Seçilenleri birleştir** listeleri, notları, etiketleri, kişisel kategoriyi ve ziyaret durumunu tek kayıtta toplar. En dolu Google ayrıntılarına sahip kayıt kalır. Kişisel kategorileri farklı olan veya Google kimlikleri uyuşmayan kayıtlar birleştirilmez; bunları elle düzenleyebilirsin. Bildirimdeki **Geri al** birleştirmeyi geri alır.
+
+### Dışa aktar ve yazdır
+
+- **İndir** menüsünde CSV, KML, GeoJSON, GPX veya yazdırma için seçili yerleri, mevcut görünümü ya da tüm arşivi kullanabilirsin. KML, GeoJSON ve GPX, seçilen kapsamın koordinatlı yerlerini içerir.
+- **KML** dosyasında kategoriler klasör olur. Google My Maps her klasörü bir katman yapar ve en çok 10 katman alır; bu yüzden 10’dan fazla kategori varsa küçük olanlar “Diğer kategoriler” klasöründe toplanır. Her yerin açıklamasında adres, kişisel notun, Google notların ve hem Google hem Apple Haritalar bağlantısı bulunur. Dosyanın adı kapsamı izler: bir kategori görünümünden aktarırsan liste o kategorinin adını taşır.
+- KML’i Google My Maps, Google Earth veya Organic Maps’e, GPX’i Organic Maps gibi uyumlu bir uygulamaya aktarabilirsin. Organic Maps her dosyayı tek bir liste yapar; kategorileri ayrı listeler olarak istiyorsan her kategoriyi kendi görünümünden ayrı aktar. [Organic Maps içe aktarma kılavuzu](https://organicmaps.app/faq/bookmarks/how-to-import/)
+- **Yazdır veya PDF kaydet** seçtiğin yerlerin adlarını, adreslerini ve Haritalar bağlantılarını hazırlar. Birden fazla kategori varsa listeyi kategorilere göre gruplar ve her yerin altına Google ve Apple Haritalar bağlantısı koyar. Kişisel notlarını eklemeyi ayrıca seçebilirsin. Yazdırma penceresinde **PDF olarak kaydet** seçeneğini kullan; PDF’i telefona atıp gezide kullanabilirsin.
+- **JSON yedeği** tüm arşivi, kategorileri, kategori simgelerini ve aktarma geçmişini saklar.
 
 ## Kaynak kod
 

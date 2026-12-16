@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { setGlobals } from './helpers/environment.mjs';
 import { fakeMapLibrary, fakeMapNetwork, useMapRuntime } from './helpers/fake-map.mjs';
-import { loadMapLibrary, mapBounds, mapLibraryCdn, mapLibraryFiles, mapLibraryVersion, mapPoints, mapRuntime, mapStyleUrl, openPlaceMap } from '../src/map-view.mjs';
+import { loadMapLibrary, mapBounds, mapLibraryCdn, mapLibraryFiles, mapLibraryVersion, mapPoints, mapRuntime, mapStyleUrl, openPlaceMap, worldZoom } from '../src/map-view.mjs';
 
 const vendor = new URL('../vendor/maplibre-gl/', import.meta.url);
 const quiet = { credentials: 'omit', referrerPolicy: 'no-referrer' };
@@ -107,6 +107,11 @@ test('the map draws the places, opens their cards and follows the list', async t
   assert.deepEqual(map.rotation, ['touch', 'keyboard']);
   assert.ok(map.controls[0].control instanceof library.NavigationControl);
   assert.deepEqual([map.controls[0].control.options, map.controls[0].position], [{ showCompass: false }, 'top-right']);
+  // A box that is not laid out yet allows the whole world; a wide one never shows the world twice side by side.
+  assert.equal(map.options.minZoom, 0);
+  Object.defineProperty(container, 'clientWidth', { configurable: true, value: 2048 });
+  await map.fire('resize');
+  assert.equal(map.minZoom, 2);
 
   const places = [{ id: 'a', latitude: 40, longitude: -3 }, { id: 'b', latitude: 41, longitude: -4 }];
   // Points that arrive before the map has loaded wait for it.
@@ -183,4 +188,12 @@ test('a map that cannot start says why, and cluster numbers fall back to a commo
     await map.fire('load');
     assert.deepEqual(map.layers[1].layout['text-font'], ['Noto Sans Regular']);
   }
+});
+
+test('the lowest zoom fits one world into the map’s width', () => {
+  assert.equal(worldZoom(0), 0);
+  assert.equal(worldZoom(256), 0);
+  assert.equal(worldZoom(512), 0);
+  assert.equal(worldZoom(1024), 1);
+  assert.ok(Math.abs(worldZoom(1272) - Math.log2(1272 / 512)) < 1e-9);
 });
