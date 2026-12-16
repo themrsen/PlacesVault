@@ -9,14 +9,14 @@
   <script type="module" src="popup.mjs"></script>
 </head>
 <body>
-  <header class="brand"><img src="icons/icon48.png" alt="" width="32" height="32"><h1>Places<span>Vault</span></h1></header>
+  <header class="brand"><img src="icons/icon48.png" alt="" width="32" height="32"><h1>Places<span>Vault</span></h1><select id="language" aria-label="Dil"><option value="tr" lang="tr">Türkçe</option><option value="en-US" lang="en-US">English (US)</option></select></header>
   <main>
     <div class="intro">
       <h2 id="popup-title">Google Haritalar’dan aktar</h2>
       <ol class="steps" id="steps" aria-label="Nasıl aktarılır">
         <li id="step-open"><span class="step-mark" aria-hidden="true"></span><span>Google Haritalar’ı aç</span></li>
-        <li id="step-list"><span class="step-mark" aria-hidden="true"></span><span><strong>Kaydedilenler</strong>’den bir liste aç</span></li>
-        <li id="step-capture"><span class="step-mark" aria-hidden="true"></span><span><strong>Listeyi aktar</strong>’a tıkla</span></li>
+        <li id="step-list"><span class="step-mark" aria-hidden="true"></span><span>Kaydedilenler’den bir liste aç</span></li>
+        <li id="step-capture"><span class="step-mark" aria-hidden="true"></span><span>Listeyi aktar’a tıkla</span></li>
       </ol>
       <p id="guide" role="status"></p>
     </div>

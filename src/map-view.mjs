@@ -1,3 +1,4 @@
+import { msg } from './i18n.mjs';
 import { hasCoordinates } from './places.mjs';
 
 // The map view draws the places of the current view on an OpenStreetMap map. MapLibre GL draws it and OpenFreeMap
@@ -118,8 +119,8 @@ export async function loadMapLibrary(base) {
 
 // MapLibre's own buttons and labels, in Turkish.
 const mapLocale = {
-  'AttributionControl.ToggleAttribution': 'Harita kaynaklarını göster', 'AttributionControl.MapFeedback': 'Harita hakkında geri bildirim',
-  'Map.Title': 'Harita', 'NavigationControl.ZoomIn': 'Yakınlaştır', 'NavigationControl.ZoomOut': 'Uzaklaştır', 'Popup.Close': 'Kartı kapat',
+  'AttributionControl.ToggleAttribution': msg('Harita kaynaklarını göster'), 'AttributionControl.MapFeedback': msg('Harita hakkında geri bildirim'),
+  'Map.Title': msg('Harita'), 'NavigationControl.ZoomIn': msg('Yakınlaştır'), 'NavigationControl.ZoomOut': msg('Uzaklaştır'), 'Popup.Close': msg('Kartı kapat'),
 };
 
 // The cluster numbers use a font the map style already lists, because the map can only draw fonts its server has.

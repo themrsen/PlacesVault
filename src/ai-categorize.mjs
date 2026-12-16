@@ -1,3 +1,4 @@
+import { msg, uiLocale } from './i18n.mjs';
 // Categorizing with the person's own AI assistant, by copy and paste. The archive writes a prompt with only each
 // place's name, Google type, city and country, the person pastes it into the assistant they use, and pastes the
 // answer back. Nothing is sent from here: the archive only reads the answer, and the preview decides what is applied.
@@ -70,7 +71,7 @@ export function aiCategoryNames(vault) {
   const stems = new Set(vault.categories.map(stem));
   const builtIn = builtInCategories.filter(({ name, legacyName }) => !own.has(fold(name)) && !own.has(fold(legacyName)) &&
     !stems.has(stem(name.split(' ')[0])));
-  return uniqueLabels([...vault.categories, ...builtIn.map(({ name }) => name)]);
+  return uniqueLabels([...vault.categories, ...builtIn.map(({ name, legacyName }) => uiLocale === 'tr' ? name : legacyName)]);
 }
 
 const cell = value => String(value || '').replace(/[|\r\n\t]+/g, ' / ').replace(/\s+/g, ' ').trim() || '-';
@@ -87,20 +88,20 @@ export function aiPromptParts(vault, scope) {
     const lines = slice.map(place => [byId.get(place.id), place.name, place.sourceCategory,
       [placeCity(place), placeCountry(place)].filter(Boolean).join(', '), ...(all ? [place.category] : [])].map(cell).join(' | '));
     return [
-      'Aşağıdaki yerleri kategorilere ayırmama yardım et.',
-      ...(count > 1 ? [`Bu, ${count} bölümün ${index + 1}. bölümü; yalnız bu bölümdeki yerleri cevapla.`] : []),
+      msg('Aşağıdaki yerleri kategorilere ayırmama yardım et.'),
+      ...(count > 1 ? [msg`Bu, ${count} bölümün ${index + 1}. bölümü; yalnız bu bölümdeki yerleri cevapla.`] : []),
       '',
-      'Kurallar:',
-      `1. Her yere tek bir kategori ver. Önce şu kategorileri kullan: ${categories}.`,
-      '2. Hiçbiri uymuyorsa birkaç yeri birlikte toplayan kısa, genel bir Türkçe kategori adı yaz (örneğin "Müzeler", "Plajlar"). Tek bir yer için yeni kategori açma.',
-      ...(all ? ['3. Şu anki kategori doğruysa aynısını yaz, yanlışsa doğrusunu yaz.'] : []),
-      `${all ? 4 : 3}. Yeri tanımıyor ya da emin değilsen kategori yerine ? yaz.`,
-      `${all ? 5 : 4}. Kodları olduğu gibi kullan. Açıklama, başlık ya da tablo ekleme.`,
+      msg('Kurallar:'),
+      msg`1. Her yere tek bir kategori ver. Önce şu kategorileri kullan: ${categories}.`,
+      msg('2. Hiçbiri uymuyorsa birkaç yeri birlikte toplayan kısa, genel bir Türkçe kategori adı yaz (örneğin "Müzeler", "Plajlar"). Tek bir yer için yeni kategori açma.'),
+      ...(all ? [msg('3. Şu anki kategori doğruysa aynısını yaz, yanlışsa doğrusunu yaz.')] : []),
+      msg`${all ? 4 : 3}. Yeri tanımıyor ya da emin değilsen kategori yerine ? yaz.`,
+      msg`${all ? 5 : 4}. Kodları olduğu gibi kullan. Açıklama, başlık ya da tablo ekleme.`,
       '',
-      'Cevabı yalnızca şu biçimde ver, her satıra bir yer:',
-      'kod | kategori',
+      msg('Cevabı yalnızca şu biçimde ver, her satıra bir yer:'),
+      msg('kod | kategori'),
       '',
-      `Yerler (kod | ad | Google türü | şehir, ülke${all ? ' | şu anki kategori' : ''}):`,
+      msg`Yerler (kod | ad | Google türü | şehir, ülke${all ? msg(' | şu anki kategori') : ''}):`,
       ...lines,
     ].join('\n');
   });
@@ -116,9 +117,9 @@ function categoryName(answer, vault) {
   const own = new Map(vault.categories.map(name => [fold(name), name]));
   const stems = new Map(vault.categories.map(name => [stem(name), name]));
   const rule = builtInCategories.find(({ name, legacyName }) => [name, legacyName].some(label => fold(label) === fold(answer)));
-  const ruleName = rule && (own.get(fold(rule.name)) || own.get(fold(rule.legacyName)) || rule.name);
+  const ruleName = rule && (own.get(fold(rule.name)) || own.get(fold(rule.legacyName)) || (uiLocale === 'tr' ? rule.name : rule.legacyName));
   const name = own.get(fold(answer)) || ruleName || stems.get(stem(answer)) || answer;
-  return name.charAt(0).toLocaleUpperCase('tr') + name.slice(1);
+  return name.charAt(0).toLocaleUpperCase(uiLocale) + name.slice(1);
 }
 
 const cleanName = value => value.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')

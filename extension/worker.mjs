@@ -20,10 +20,10 @@ const linkMenu = 'placesvault-add-link';
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     if (chrome.runtime.lastError) return;
-    chrome.contextMenus.create({ id: selectionMenu, title: 'Seçili metinden yer ekle', contexts: ['selection'] },
+    chrome.contextMenus.create({ id: selectionMenu, title: '__MSG_fromSelection__', contexts: ['selection'] },
       () => { void chrome.runtime.lastError; });
     chrome.contextMenus.create({
-      id: linkMenu, title: 'Haritalar bağlantısından yer ekle', contexts: ['link'],
+      id: linkMenu, title: '__MSG_fromLink__', contexts: ['link'],
       targetUrlPatterns: ['https://*.google.com/maps*', 'https://*.google.es/maps*', 'https://*.google.com.tr/maps*',
         'https://*.google.co.uk/maps*', 'https://maps.google.com/*', 'https://maps.app.goo.gl/*', 'https://goo.gl/maps/*'],
     }, () => { void chrome.runtime.lastError; });
@@ -243,7 +243,7 @@ async function saveCapture(job, result) {
   if (receipt.suggested) notes.push('Arşivin Kategorisiz sayfasındaki Kategorilere ayır düğmesiyle önerileri önizleyip uygulayabilirsin.');
   if (cleanupFailed) notes.push('Aktarma sonucu kaydedildi. Eski taslak kapatılamadı.');
   await publish(job, {
-    ...receipt, name: result.name, expected, canResume: Boolean(job.checkpoint), message: notes.join(' '),
+    ...receipt, name: result.name, expected, canResume: Boolean(job.checkpoint), notes, message: notes.join(' '),
     attention: !receipt.rejected && ['failed', 'list-closed'].includes(result.detailStop),
   });
 }

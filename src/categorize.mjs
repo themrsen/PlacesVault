@@ -4,10 +4,10 @@ const categoryKey = value => fold(value).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 // Keep the labels observed in Maps separate from the user's archive categories.
 const categoryRules = [
-  ['cafes', 'Kafeler', 'Cafés', '☕', 'cafe|coffee shop|cafeteria|cat cafe|tea house|kafe|kafeler|kahve dükkanı|kahve mağazası|kahveci|çay evi|çay bahçesi|cafetería|salón de té|espresso bar|tea room|kahve kavurma yeri|coffee roasters|coffee|kahve|kahveciler|coffee shops|juice bar|juice shop|meyve suyu dükkanı|kafeterya|cafeteria restaurant|meyve/sebze suları|kahve kavurma şirketi'],
-  ['restaurants', 'Restoranlar', 'Restaurants', '🍽️', 'restaurant|restoran|restoranlar|lokanta|restaurante|yemek salonu|fast food|fast food restoranı|pizza|pizzeria|pizzacı|kebapçı|kebab shop|dönerci|brunch|bistro|bar and grill|steak house|suşi|sushi|sandviç|sandviç dükkanı|sandwich shop|bocatería|tavern|taverna|meyhane|tapas bar|kahvaltı|kahvaltıcı|breakfast|breakfast restaurant|brunch restaurant|hafif yemek büfesi|büfe|snack bar|bar ve ızgara lokantası|biftek restoranı|steakhouse|hamburger restoranı|hamburger restaurant|hamburgerci|burger joint|hamburguesería|tapas restoranı|tapas restaurant|mantıcı|çorbacı|yeme içme bölümü|food court'],
+  ['cafes', 'Kafeler', 'Cafés', '☕', 'cafe|coffee shop|cafeteria|cat cafe|tea house|kafe|kafeler|kahve dükkanı|kahve mağazası|kahveci|çay evi|çay bahçesi|cafetería|salón de té|espresso bar|tea room|kahve kavurma yeri|bubble tea store|boba tea shop|coffee roasters|coffee|kahve|kahveciler|coffee shops|juice bar|juice shop|meyve suyu dükkanı|kafeterya|cafeteria restaurant|meyve/sebze suları|kahve kavurma şirketi'],
+  ['restaurants', 'Restoranlar', 'Restaurants', '🍽️', 'restaurant|restoran|restoranlar|lokanta|restaurante|yemek salonu|fast food|fast food restoranı|pizza|pizzeria|pizzacı|kebapçı|kebab shop|dönerci|brunch|bistro|bar and grill|steak house|suşi|sushi|sandviç|sandviç dükkanı|sandwich shop|bocatería|tavern|taverna|meyhane|tapas bar|kahvaltı|kahvaltıcı|breakfast|breakfast restaurant|brunch restaurant|hafif yemek büfesi|büfe|snack bar|bar ve ızgara lokantası|biftek restoranı|steakhouse|hamburger restoranı|hamburger restaurant|hamburgerci|diners|diner|food truck|barbecue restaurant|burger joint|hamburguesería|tapas restoranı|tapas restaurant|mantıcı|çorbacı|yeme içme bölümü|meal takeaway|takeout restaurant|food court'],
   ['bakeries', 'Fırınlar ve Tatlıcılar', 'Bakeries & Desserts', '🥐', 'bakery|bakeries|pastane|pastaneler|fırın|fırıncı|panadería|pastelería|pâtisserie|cake shop|tatlıcı|dessert shop|ice cream shop|dondurma dükkanı|dondurmacı|heladería|donut shop|cookie shop|chocolate shop|dondurma|gelateria|hamur işi|hamur işi dükkanı|hamur işleri|börekçi|churros shop|tatlı dükkanı|kek dükkanı|kurabiye|kurabiye dükkanı|cookie store|şekerleme dükkanı|şekerlemeci|şekerci|candy store|confectionery|simitçi|bagel shop|donmuş yoğurt|frozen yogurt shop|çikolata dükkanı|çörek|çörekçi'],
-  ['bars', 'Barlar ve Gece Hayatı', 'Bars & Nightlife', '🍸', 'bar|bars|barlar|pubs|pub|cocktail bar|kokteyl bar|wine bar|şarap barı|cervecería|bira bahçesi|beer garden|night club|nightclub|gece kulübü|discoteca|yemekli birahane|gastropub|birahane|meyhane|şarap evi'],
+  ['bars', 'Barlar ve Gece Hayatı', 'Bars & Nightlife', '🍸', 'bar|bars|barlar|pubs|pub|cocktail bar|kokteyl bar|wine bar|şarap barı|cervecería|bira bahçesi|brewpub|brewery|taproom|beer garden|night club|nightclub|gece kulübü|discoteca|yemekli birahane|gastropub|birahane|meyhane|şarap evi'],
   ['hiking', 'Yürüyüş', 'Hiking', '🥾', 'hiking area|hiking trail|trailhead|yürüyüş alanı|yürüyüş parkuru|doğa yürüyüşü|yürüyüş|senderismo|zona de senderismo|ruta de senderismo|circuit de randonnée|wandergebiet'],
   ['nature', 'Parklar ve Doğa', 'Parks & Nature', '🌿', 'park|parks|parklar|şehir parkı|city park|parque|parque urbano|garden|bahçe|jardín|botanical garden|botanik bahçesi|national park|milli park|parque nacional|state park|nature preserve|nature reserve|doğa koruma alanı|doğal park|reserva natural|dog park|köpek parkı|picnic ground|piknik alanı|waterfall|şelale|cascada|mountain peak|dağ zirvesi|lake|göl|lago|national forest|ulusal orman|orman|kanyon|canyon|dağ|mountain|vadi|valle|oyun alanı|playground'],
   ['beaches', 'Plajlar', 'Beaches', '🏖️', 'beach|plaj|plajlar|halk plajı|kumsal|playa|plage|strand'],
@@ -16,25 +16,25 @@ const categoryRules = [
   ['history', 'Tarihî Yerler', 'History & Landmarks', '🏰', 'castle|kale|şato|castillo|château|fortress|hisar|fortaleza|historical landmark|historic landmark|tarihi kalıntı|tarihi eser|historical place|historic site|tarihi yer|tarihî yer|tarihi mekan|tarihi yapı|lugar histórico|monument|anıt|monumento|archaeological site|arkeolojik alan|yacimiento arqueológico|cultural landmark|önemli kültürel nokta'],
   ['worship', 'İbadethaneler', 'Places of Worship', '🛕', 'place of worship|ibadethane|mosque|cami|mezquita|church|kilise|iglesia|cathedral|katedral|catedral|synagogue|sinagog|sinagoga|temple|tapınak|templo|monastery|manastır|monasterio|bazilika|basilica|basílica|abadía|abbey|abadia'],
   ['stays', 'Oteller ve Konaklama', 'Hotels & Stays', '🛏️', 'hotel|oteller|otel|hostel|hostal|motel|resort hotel|tatil köyü|guest house|pansiyon|bed and breakfast|lodging|konaklama|alojamiento|resort|cottage|campground|kamp alanı|camping'],
-  ['shopping', 'Alışveriş', 'Shopping', '🛍️', 'shopping mall|alışveriş merkezi|centro comercial|market|supermarket|süpermarket|mercado|department store|alışveriş|book store|bookshop|kitapçı|librería|clothing store|giyim mağazası|mağaza|tienda|gift shop|hediyelik eşya mağazası|peynirci|cheese shop|aktar|herbalist|kuruyemişçi|nut store|bakkal|grocery store|çiçekçi|florist|parfümeri|perfume store|şarküteri|delicatessen'],
-  ['wellness', 'Spor ve Sağlık', 'Sports & Wellness', '🏋️', 'gym|fitness center|spor salonu|gimnasio|sports complex|spor kompleksi|spa|hamam|hammam|massage spa|masaj salonu|sauna|thermal baths|kaplıca|balneario|jimnastik merkezi|gymnastics center|basketbol sahası|basketball court|stadyum|stadium|estadio|futbol sahası|soccer field|spor kulübü|sports club|golf kulübü|golf club|golf course|at binme hizmeti|horseback riding service'],
-  ['health', 'Sağlık Hizmetleri', null, '🏥', 'hospital|hospitals|hastane|hastaneler|devlet hastanesi|özel hastane|tam teşekküllü hastane|' +
+  ['shopping', 'Alışveriş', 'Shopping', '🛍️', 'shopping mall|alışveriş merkezi|centro comercial|market|supermarket|süpermarket|mercado|department store|alışveriş|bookstore|farmers market|book store|bookshop|kitapçı|librería|clothing store|giyim mağazası|mağaza|tienda|gift shop|hediyelik eşya mağazası|peynirci|cheese shop|aktar|herbalist|kuruyemişçi|nut store|bakkal|grocery store|çiçekçi|florist|parfümeri|perfume store|şarküteri|delicatessen'],
+  ['wellness', 'Spor ve Sağlık', 'Sports & Wellness', '🏋️', 'yoga studio|pilates studio|swimming pool|yüzme havuzu|gym|fitness center|spor salonu|gimnasio|sports complex|spor kompleksi|spa|hamam|hammam|massage spa|masaj salonu|sauna|thermal baths|kaplıca|balneario|jimnastik merkezi|gymnastics center|basketbol sahası|basketball court|stadyum|stadium|estadio|futbol sahası|soccer field|spor kulübü|sports club|golf kulübü|golf club|golf course|at binme hizmeti|horseback riding service'],
+  ['health', 'Sağlık Hizmetleri', 'Health Care', '🏥', 'hospital|hospitals|hastane|hastaneler|devlet hastanesi|özel hastane|tam teşekküllü hastane|' +
     'üniversite hastanesi|eğitim ve araştırma hastanesi|general hospital|university hospital|private hospital|children\'s hospital|' +
     'hospital universitario|hospital general|hospital privado|clinic|klinik|kliniği|medical clinic|medical center|tıp merkezi|sağlık merkezi|' +
     'health center|health centre|centro de salud|centro médico|clínica|emergency room|acil servis|urgencias|pharmacy|eczane|farmacia|' +
     'dentist|diş hekimi|dişçi|dental clinic|diş kliniği|clínica dental|doctor|doktor|médico|veterinarian|veteriner|veterinario|' +
     'physiotherapist|fizyoterapist|fisioterapeuta'],
-  ['transport', 'Ulaşım', 'Transport', '🚉', 'train station|tren istasyonu|estación de tren|subway station|metro istasyonu|estación de metro|bus station|otobüs terminali|estación de autobuses|airport|havalimanı|havaalanı|aeropuerto|ferry terminal|feribot terminali|marina|yat limanı'],
-  ['attractions', 'Gezilecek Yerler', null, '📷', 'tourist attraction|turistik yer|turistik cazibe merkezi|atracción turística|animal park|zoo|hayvanat bahçesi|aquarium|akvaryum|theme park|amusement park|eğlence parkı|tema parkı|lunapark|water park|su parkı|aquapark|parque de atracciones|parque temático|parque acuático|meydan|town square|plaza|lighthouse|deniz feneri|oyun/eğlence merkezi|amusement center|boğa güreşi arenası|bullring|plaza de toros|vahşi yaşam ve safari parkı|wildlife and safari park|safari park'],
-  ['settlements', 'Şehirler ve Bölgeler', null, '🏘️', 'city|town|village|locality|municipality|neighborhood|neighbourhood|region|island|şehir|kasaba|köy|mahalle|ilçe|bölge|ada|ciudad|pueblo|municipio|isla'],
-  ['culture', 'Kültür ve Eğlence', null, '🎭', 'library|kütüphane|biblioteca|cinema|movie theater|sinema|theater|theatre|tiyatro|teatro|opera house|opera binası|concert hall|konser salonu|cultural center|kültür merkezi|etkinlik mekânı|event venue'],
+  ['transport', 'Ulaşım', 'Transport', '🚉', 'transit station|light rail station|bus stop|otobüs durağı|otopark|parking lot|parking garage|train station|tren istasyonu|estación de tren|subway station|metro istasyonu|estación de metro|bus station|otobüs terminali|estación de autobuses|airport|havalimanı|havaalanı|aeropuerto|ferry terminal|feribot terminali|marina|yat limanı'],
+  ['attractions', 'Gezilecek Yerler', 'Attractions', '📷', 'tourist attraction|turistik yer|turistik cazibe merkezi|atracción turística|animal park|zoo|hayvanat bahçesi|aquarium|akvaryum|theme park|amusement park|eğlence parkı|tema parkı|lunapark|water park|su parkı|aquapark|parque de atracciones|parque temático|parque acuático|meydan|town square|plaza|lighthouse|deniz feneri|oyun/eğlence merkezi|amusement center|boğa güreşi arenası|bullring|plaza de toros|vahşi yaşam ve safari parkı|wildlife and safari park|safari park'],
+  ['settlements', 'Şehirler ve Bölgeler', 'Cities & Regions', '🏘️', 'city|town|village|locality|municipality|neighborhood|neighbourhood|region|island|şehir|kasaba|köy|mahalle|ilçe|bölge|ada|ciudad|pueblo|municipio|isla'],
+  ['culture', 'Kültür ve Eğlence', 'Arts & Entertainment', '🎭', 'performing arts theater|music venue|live music venue|library|kütüphane|biblioteca|cinema|movie theater|sinema|theater|theatre|tiyatro|teatro|opera house|opera binası|concert hall|konser salonu|cultural center|kültür merkezi|etkinlik mekânı|event venue'],
 ];
 
 const categoryByLabel = new Map(categoryRules.flatMap(([key, name, legacyName, emoji, aliases]) => {
   const rule = { key, name, emoji };
   return [name, legacyName, ...aliases.split('|')].filter(Boolean).map(label => [categoryKey(label), rule]);
 }));
-const legacyNames = new Map(categoryRules.flatMap(([, name, legacyName]) => legacyName ? [[fold(legacyName), name]] : []));
+const legacyNames = new Map(categoryRules.map(([, name, english]) => [fold(english), name]));
 const localizedCategory = name => legacyNames.get(fold(name)) || name;
 
 // Saved-list cards in Maps shorten a restaurant's type to its cuisine ("Türk" for "Türk restoranı",
@@ -98,12 +98,14 @@ export function fullTypeLabel(label, language = 'tr') {
 // A card's price range ("€20–40", "L 20–40") was once read as the place's Google type.
 export const priceLabel = /^\s*(?:\p{Sc}+|(?:\p{Sc}+|\p{L}{1,3}\.?)?\s*\d[\d.,\s]*(?:[–—-]\s*\d[\d.,\s]*)?\+?\s*(?:\p{Sc}+|\p{L}{1,3}\.?)?)\s*$/u;
 
-export function normalizeVaultLabels(vault) {
-  const names = vault.categories.map(localizedCategory);
+export function normalizeVaultLabels(vault, preserveNames = false) {
+  // New archives support both languages. Only an explicit legacy conversion may merge personal names.
+  const normalizeName = preserveNames ? name => name : localizedCategory;
+  const names = vault.categories.map(normalizeName);
   const namesChanged = names.some((name, index) => name !== vault.categories[index]);
   let language;
   const places = vault.places.map(place => {
-    const category = localizedCategory(place.category);
+    const category = normalizeName(place.category);
     if (priceLabel.test(place.sourceCategory)) return { ...place, category, sourceCategory: '', categoryLabelSource: '' };
     const short = cuisineLanguages.has(categoryKey(place.sourceCategory));
     if (short) language ??= mapsLanguage(vault.places);
@@ -324,6 +326,46 @@ function listCategory(place, learned) {
   return { name: found[0].name, types: new Set(found.flatMap(item => [...item.types])) };
 }
 
+// Train only on confirmed, distinct place names. An unknown Maps type is a stronger feature
+// than a name token. Never infer from a name when Maps supplies a specific, unfamiliar type.
+const commonWords = new Set('central center centre merkez hotel house place downtown north south east west plaza'.split(' '));
+function featuresFor(place) {
+  const type = categoryKey(place.sourceCategory);
+  if (type) return foodAndDrink.has(type) ? [] : ['type:' + type];
+  const excluded = new Set(categoryKey([place.city, place.country, place.region].join(' ')).split(' '));
+  return [...new Set(categoryKey(place.name).split(' '))]
+    .filter(word => /^\p{L}{5,}$/u.test(word) && !commonWords.has(word) && !excluded.has(word));
+}
+
+function trainCategories(known) {
+  const votes = new Map();
+  const examples = new Map();
+  for (const place of known.filter(settled)) {
+    const name = categoryKey(place.name);
+    if (!name) continue;
+    for (const feature of featuresFor(place)) {
+      if (!examples.has(feature)) examples.set(feature, new Set());
+      const seen = examples.get(feature);
+      // Repeated imports cannot manufacture evidence. Conflicting labels still count.
+      const sample = JSON.stringify([name, fold(place.category)]);
+      if (seen.has(sample)) continue;
+      seen.add(sample);
+      addVote(votes, feature, place.category);
+    }
+  }
+  const learned = new Map();
+  for (const [feature, counts] of votes) {
+    const { name, count, total } = leader(counts);
+    // Beta(1,1) smoothing of the leading category vs. all other categories.
+    // Three unanimous examples qualify. One disagreement needs seven matches.
+    if ((count + 1) / (total + 2) >= 0.8) learned.set(feature, name);
+  }
+  return place => {
+    const matches = featuresFor(place).map(key => learned.get(key)).filter(Boolean);
+    return new Set(matches.map(fold)).size === 1 ? matches[0] : null;
+  };
+}
+
 const typeGroupMinimum = 8;
 // The archive's own spelling of each category; the first one wins when two differ only in case.
 const spellings = names => names.reduce((map, name) => map.has(fold(name)) ? map : map.set(fold(name), name), new Map());
@@ -333,7 +375,7 @@ const capitalize = label => label.charAt(0).toLocaleUpperCase('tr') + label.slic
 // Answers read from the Google type, or from a list the person has categorized consistently, form `groups`.
 // Guesses from a place's name or list names form `guesses`, grouped the same way, for the person to check.
 // When `ids` is given, only those places are proposed for, and they do not count as known places.
-export function categoryPlan(vault, ids) {
+export function categoryPlan(vault, ids, locale = 'tr') {
   const known = ids ? vault.places.filter(place => settled(place) || !ids.has(place.id)) : vault.places;
   const names = new Map([...existingCategoryNames(vault.categories), ...learnedRuleNames(known)]);
   const lists = learnedListCategories(known);
@@ -353,6 +395,8 @@ export function categoryPlan(vault, ids) {
     if (!into.has(key)) into.set(key, { ...target, key, places: [] });
     into.get(key).places.push(place);
   };
+  let predict;
+  const learnedIds = new Set();
   let considered = 0;
   for (const place of vault.places) {
     if (place.category || place.categorySuggestionDismissed || (ids && !ids.has(place.id))) continue;
@@ -360,7 +404,7 @@ export function categoryPlan(vault, ids) {
     const direct = googleTypeRule(place.sourceCategory);
     const rule = suggestedRule(place);
     if (rule) {
-      const target = entry(rule.key, names.get(rule.key) || rule.name, rule.emoji);
+      const target = entry(rule.key, names.get(rule.key) || (locale === 'en-US' ? englishCategories.get(rule.name) : rule.name), rule.emoji);
       join(rule === direct ? groups : guesses, target, place);
       continue;
     }
@@ -374,6 +418,14 @@ export function categoryPlan(vault, ids) {
       join(vague ? guesses : groups, entry(`list:${fold(learned.name)}`, learned.name, categoryEmoji(learned.name)), place);
       continue;
     }
+    // With no decision from the rules or lists, offer personal predictions for review only.
+    predict ??= trainCategories(known);
+    const prediction = predict(place);
+    if (prediction) {
+      learnedIds.add(place.id);
+      join(guesses, entry('learned:' + fold(prediction), prediction, categoryEmoji(prediction)), place);
+      continue;
+    }
     if (!type || foodAndDrink.has(type)) continue;
     if (!byType.has(type)) byType.set(type, []);
     byType.get(type).push(place);
@@ -385,8 +437,8 @@ export function categoryPlan(vault, ids) {
     for (const place of places) join(groups, target, place);
   }
   const ordered = map => [...map.values()].sort((left, right) => right.places.length - left.places.length ||
-    left.name.localeCompare(right.name, 'tr'));
-  return { groups: ordered(groups), guesses: ordered(guesses), considered };
+    left.name.localeCompare(right.name, locale));
+  return { groups: ordered(groups), guesses: ordered(guesses), considered, ...(learnedIds.size ? { learnedIds } : {}) };
 }
 
 const placeCount = groups => groups.reduce((total, group) => total + group.places.length, 0);
@@ -452,6 +504,8 @@ const nameEmojis = [
 
 // The built-in categories by their Turkish name and the English one earlier versions used.
 export const builtInCategories = categoryRules.map(([, name, legacyName]) => ({ name, legacyName }));
+
+const englishCategories = new Map(builtInCategories.map(({ name, legacyName }) => [name, legacyName]));
 
 const builtInEmojis = new Map(categoryRules.flatMap(([, name, legacyName, emoji]) =>
   [name, legacyName].filter(Boolean).map(label => [fold(label), emoji])));

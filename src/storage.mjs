@@ -1,3 +1,4 @@
+import { msg } from './i18n.mjs';
 import { categoryIconsValue, emptyVault } from './places.mjs';
 import { normalizeVaultLabels } from './categorize.mjs';
 import { mergeImportHistory } from './history.mjs';
@@ -9,7 +10,7 @@ export const vaultChanges = 'placesvault-vault-changed';
 // History entries are re-read so stored values written by older versions cannot break the history view.
 // Category icons follow the categories: a renamed or deleted category takes its icon with it.
 function normalizeVault(vault) {
-  const normalized = normalizeVaultLabels(vault);
+  const normalized = normalizeVaultLabels(vault, true);
   return {
     ...normalized,
     ...(Array.isArray(normalized.importHistory) ? { importHistory: mergeImportHistory(normalized.importHistory) } : {}),
@@ -31,7 +32,7 @@ function openDatabase() {
     request.onerror = () => reject(request.error);
     request.onblocked = () => {
       blocked = true;
-      reject(new Error('Tarayıcıdaki arşiv başka bir sekmede açık.'));
+      reject(new Error(msg('Tarayıcıdaki arşiv başka bir sekmede açık.')));
     };
   });
 }
@@ -55,7 +56,7 @@ function transact(database, change) {
       }
     };
     transaction.oncomplete = () => resolve(value);
-    transaction.onabort = () => reject(error || transaction.error || new Error('Kayıt tamamlanamadı.'));
+    transaction.onabort = () => reject(error || transaction.error || new Error(msg('Kayıt tamamlanamadı.')));
   });
 }
 

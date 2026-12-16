@@ -54,9 +54,15 @@ const countryNames = [
 ];
 const countryByName = new Map();
 const countryByCode = new Map();
+const englishCountries = new Map();
+const displayNames = new Intl.DisplayNames('en-US', { type: 'region' });
+export function countryLabel(name, locale) {
+  return locale === 'en-US' ? englishCountries.get(name) || name : name;
+}
 for (const entry of countryNames) {
   const [name, code, ...others] = entry.split('|');
   countryByCode.set(code, name);
+  englishCountries.set(name, displayNames.of(code));
   for (const alias of [name, ...others]) countryByName.set(fold(alias), name);
 }
 

@@ -1,3 +1,4 @@
+import { msg, uiLocale, mountLanguage } from './i18n.mjs';
 import { appleMapsLink, categoryIconValue, compatiblePlaceKeys, deletedPlaces, directMapLink, distanceInKilometers, emptyVault, exportCsv, exportGeoJson, exportGpx, exportKml, fold, googlePlaceKeys, hasCoordinates, makePlace, mapsLink, mapTarget, matchesSearch, mergeImport, parseCsv, parseJson, parseRatingLine, personalTagsValue, placeGapFields, ratingValue, reviewCountValue, safeLink, sourceStatusLabels, uniqueLabels, visitStatusLabels, visitStatusValue } from './places.mjs';
 import { applyCategoryPlan, categoryEmoji, categoryPlan, clearCategory, guessCount, planCount, setManualCategory, undoCategoryPlan } from './categorize.mjs';
 import { backupAge, backupContent, backupFileName, backupFolder, backupState, recordBackup, replaceWithBackup, setAutoBackup } from './backup.mjs';
@@ -8,7 +9,7 @@ import { readFiles } from './files.mjs';
 import { fileImportInfo, historyHash, importStatus, recordImport } from './history.mjs';
 import { openVault, vaultChanges } from './storage.mjs';
 import { planTakeout } from './takeout.mjs';
-import { placeCity, placeCountry } from './location.mjs';
+import { placeCity, placeCountry, countryLabel } from './location.mjs';
 import { aiCandidates, aiPlan, aiPromptParts, applyAiAnswers, readAiAnswer, undoAiAnswers } from './ai-categorize.mjs';
 import { areaText, areaValue, inMapArea, loadMapLibrary, mapPoints, openPlaceMap } from './map-view.mjs';
 
@@ -19,9 +20,9 @@ const node = (tag, className = '', value = '') => {
   if (value) element.textContent = value;
   return element;
 };
-const numberFormat = new Intl.NumberFormat('tr');
-const historyDateFormat = new Intl.DateTimeFormat('tr', { dateStyle: 'medium', timeStyle: 'short' });
-const collator = new Intl.Collator('tr', { numeric: true, sensitivity: 'base' });
+const numberFormat = new Intl.NumberFormat(uiLocale);
+const historyDateFormat = new Intl.DateTimeFormat(uiLocale, { dateStyle: 'medium', timeStyle: 'short' });
+const collator = new Intl.Collator(uiLocale, { numeric: true, sensitivity: 'base' });
 const pageSize = 24;
 const svgNamespace = 'http://www.w3.org/2000/svg';
 
@@ -77,11 +78,11 @@ const categoryIconChoices = ['🍽️', '☕', '🥐', '🍰', '🍷', '🍸', '
 // Category pages show a place's details in columns of these widths. A column the person hides stays hidden on later
 // visits until they show it again.
 const placeColumns = [
-  { key: 'rating', label: 'Puan', width: 64 },
-  { key: 'reviews', label: 'Yorum sayısı', width: 80 },
-  { key: 'visit', label: 'Ziyaret durumu', width: 112 },
-  { key: 'tags', label: 'Kişisel etiketler', width: 140 },
-  { key: 'type', label: 'Google kategorisi', width: 160 },
+  { key: 'rating', label: msg('Puan'), width: 64 },
+  { key: 'reviews', label: msg('Yorum sayısı'), width: 80 },
+  { key: 'visit', label: msg('Ziyaret durumu'), width: 112 },
+  { key: 'tags', label: msg('Kişisel etiketler'), width: 140 },
+  { key: 'type', label: msg('Google kategorisi'), width: 160 },
 ];
 // The select box, the map links and enough room for a place's name.
 const tableBaseWidth = 300;
@@ -100,7 +101,7 @@ const visibleVault = () => state.demo || state.vault;
 function archivePlan() {
   const vault = visibleVault();
   if (planCache.places !== vault.places || planCache.categories !== vault.categories) {
-    Object.assign(planCache, { places: vault.places, categories: vault.categories, plan: categoryPlan(vault) });
+    Object.assign(planCache, { places: vault.places, categories: vault.categories, plan: categoryPlan(vault, undefined, uiLocale) });
   }
   return planCache.plan;
 }
@@ -136,7 +137,7 @@ const amount = number => numberFormat.format(number);
 const sameLabel = (left, right) => fold(left) === fold(right);
 const metricSorts = { rating: place => ratingValue(place.rating), reviews: place => reviewCountValue(place.reviewCount) };
 const mapActionLabels = {
-  place: 'Google Haritalar’da aç', point: 'Google Haritalar’da konumu göster', search: 'Google Haritalar’da ara',
+  place: msg('Google Haritalar’da aç'), point: msg('Google Haritalar’da konumu göster'), search: msg('Google Haritalar’da ara'),
 };
 const filterInputs = {
   minimumRating: 'minimum-rating', minimumReviews: 'minimum-reviews', completeness: 'completeness',
@@ -146,10 +147,10 @@ const filterInputs = {
 // Filters that take several values at once: a button opens a searchable list of checkboxes with counts.
 // The city list only offers cities in the countries chosen.
 const multiFilters = {
-  countries: { id: 'country', route: 'ulke', value: placeCountry, all: 'Tüm ülkeler', several: count => `${amount(count)} ülke` },
+  countries: { id: 'country', route: 'ulke', value: placeCountry, all: msg('Tüm ülkeler'), several: count => msg`${amount(count)} ülke` },
   cities: {
     id: 'city', route: 'sehir', value: placeCity, within: 'countries',
-    all: 'Tüm şehirler', several: count => `${amount(count)} şehir`,
+    all: msg('Tüm şehirler'), several: count => msg`${amount(count)} şehir`,
   },
 };
 const multiOptions = new Map();
@@ -203,7 +204,7 @@ function categoryIcon(name) {
 function categoryMark(name) {
   const emoji = categoryIcon(name);
   if (emoji) return emojiMark(emoji);
-  const marker = node('span', 'monogram', [...name.trim()][0].toLocaleUpperCase('tr'));
+  const marker = node('span', 'monogram', [...name.trim()][0].toLocaleUpperCase(uiLocale));
   marker.setAttribute('aria-hidden', 'true');
   return marker;
 }
@@ -214,13 +215,13 @@ function navItem(type, name, label, count, glyph, newCount = 0) {
   button.dataset.action = 'view';
   button.dataset.view = type;
   button.dataset.name = name;
-  button.title = newCount ? `${label} · ${amount(newCount)} otomatik kategori` : label;
+  button.title = newCount ? msg`${label} · ${amount(newCount)} otomatik kategori` : label;
   if (state.view.type === type && sameLabel(state.view.name, name)) button.setAttribute('aria-current', 'page');
   button.append(type === 'category' ? categoryMark(name) : icon(glyph), node('span', 'nav-text', label));
   if (newCount) {
     const dot = node('span', 'new-dot');
     dot.setAttribute('aria-hidden', 'true');
-    button.setAttribute('aria-description', `${amount(newCount)} otomatik kategori`);
+    button.setAttribute('aria-description', msg`${amount(newCount)} otomatik kategori`);
     button.append(dot);
   }
   button.append(node('span', 'nav-count', amount(count)));
@@ -230,9 +231,9 @@ function navItem(type, name, label, count, glyph, newCount = 0) {
 function renderNavigation(vault) {
   const automatic = vault.places.filter(place => place.categoryNew).length;
   $('primary-nav').replaceChildren(
-    navItem('all', '', 'Tüm yerler', vault.places.length, 'library'),
-    navItem('uncategorized', '', 'Kategorisiz', vault.places.filter(place => !place.category).length, 'tag'),
-    ...(automatic ? [navItem('auto', '', 'Otomatik atananlar', automatic, 'check')] : []),
+    navItem('all', '', msg('Tüm yerler'), vault.places.length, 'library'),
+    navItem('uncategorized', '', msg('Kategorisiz'), vault.places.filter(place => !place.category).length, 'tag'),
+    ...(automatic ? [navItem('auto', '', msg('Otomatik atananlar'), automatic, 'check')] : []),
   );
   const categories = [...vault.categories].sort(collator.compare);
   const counts = namedCounts(vault.places.map(place => place.category));
@@ -241,7 +242,7 @@ function renderNavigation(vault) {
     const key = fold(name);
     return navItem('category', name, name, counts.get(key)?.count || 0, 'tag', newCounts.get(key)?.count || 0);
   }));
-  if (!categories.length) $('category-nav').append(node('p', 'nav-placeholder', 'Henüz kategori yok'));
+  if (!categories.length) $('category-nav').append(node('p', 'nav-placeholder', msg('Henüz kategori yok')));
   const lists = Array.from(namedCounts(vault.places.flatMap(place => place.lists)).values());
   lists.sort((left, right) => collator.compare(left.name, right.name));
   $('list-section').hidden = !lists.length;
@@ -300,10 +301,13 @@ function renderMultiFilter(field, current) {
   drawMultiOptions(field);
 }
 
+const filterLabel = (field, name) => field === 'countries' ? countryLabel(name, uiLocale) : name;
+
 function drawMultiOptions(field) {
   const { id } = multiFilters[field];
   const query = fold($(`${id}-search`).value.trim());
-  const shown = multiOptions.get(field).filter(([, { name }]) => fold(name).includes(query));
+  const shown = multiOptions.get(field).filter(([, { name }]) =>
+    fold(name).includes(query) || fold(filterLabel(field, name)).includes(query));
   $(`${id}-options`).replaceChildren(...shown.map(([key, { name, count }]) => {
     const option = node('label', 'multi-option');
     const box = node('input');
@@ -311,7 +315,7 @@ function drawMultiOptions(field) {
     box.value = key;
     box.dataset.multiFilter = field;
     box.checked = state[field].includes(key);
-    option.append(box, node('span', 'multi-name', name), node('span', 'multi-count', amount(count)));
+    option.append(box, node('span', 'multi-name', filterLabel(field, name)), node('span', 'multi-count', amount(count)));
     return option;
   }));
   $(`${id}-empty`).hidden = Boolean(shown.length);
@@ -322,7 +326,7 @@ function drawMultiSummary(field) {
   const { id, all, several } = multiFilters[field];
   const chosen = state[field];
   const names = new Map(multiOptions.get(field));
-  $(`${id}-summary`).textContent = !chosen.length ? all : chosen.length === 1 ? names.get(chosen[0]).name : several(chosen.length);
+  $(`${id}-summary`).textContent = !chosen.length ? all : chosen.length === 1 ? filterLabel(field, names.get(chosen[0]).name) : several(chosen.length);
 }
 
 // A changed choice starts the results over and narrows the lists that depend on it.
@@ -379,14 +383,14 @@ function render() {
   $('edit-category').hidden = state.view.type !== 'category';
   $('remove-list').hidden = state.view.type !== 'list';
   $('demo-banner').hidden = !state.demo;
-  $('view-title').textContent = onHome ? 'Tüm yerler' : { uncategorized: 'Kategorisiz', auto: 'Otomatik atananlar' }[state.view.type] || state.view.name;
+  $('view-title').textContent = onHome ? msg('Tüm yerler') : { uncategorized: msg('Kategorisiz'), auto: msg('Otomatik atananlar') }[state.view.type] || state.view.name;
   const inCategory = state.view.type === 'category';
   $('view-mark').replaceChildren(...(inCategory ? [categoryMark(state.view.name)] : []));
   $('view-mark').hidden = !inCategory;
   $('category-column').hidden = inCategory || state.view.type === 'uncategorized';
   renderColumns();
-  $('view-caption').textContent = empty ? 'Google Haritalar’da kaydettiğin yerlerin kişisel arşivi.' :
-    nearby ? `${amount(current.length)} yer · kuş uçuşu en çok ${amount(state.view.radius)} km` : `${amount(current.length)} yer`;
+  $('view-caption').textContent = empty ? msg('Google Haritalar’da kaydettiğin yerlerin kişisel arşivi.') :
+    nearby ? msg`${amount(current.length)} yer · kuş uçuşu en çok ${amount(state.view.radius)} km` : msg`${amount(current.length)} yer`;
   $('nearby-controls').hidden = !nearby;
   $('sort-distance').hidden = !nearby;
   $('sort-distance').disabled = !nearby;
@@ -395,7 +399,7 @@ function render() {
   $('sort').value = state.sort;
   const categoryNewCount = ['category', 'auto'].includes(state.view.type) ? current.filter(place => place.categoryNew).length : 0;
   $('category-activity').hidden = !categoryNewCount;
-  $('category-new-count').textContent = `${amount(categoryNewCount)} yer otomatik kategorilendi`;
+  $('category-new-count').textContent = msg`${amount(categoryNewCount)} yer otomatik kategorilendi`;
   $('show-new-only-field').hidden = state.view.type === 'auto';
   if (!categoryNewCount) state.newOnly = false;
   $('show-new-only').checked = state.newOnly;
@@ -403,14 +407,14 @@ function render() {
   const sorting = state.view.type === 'uncategorized' && current.length > 0;
   const suggested = sorting ? suggestedCount() : 0;
   $('categorize-bar').hidden = !sorting;
-  $('categorize-bar-text').textContent = suggested ? `${amount(suggested)} yer için kategori önerisi hazır.` :
-    'Şu an kurallarla önerilecek kategori yok.';
+  $('categorize-bar-text').textContent = suggested ? msg`${amount(suggested)} yer için kategori önerisi hazır.` :
+    msg('Şu an kurallarla önerilecek kategori yok.');
   $('categorize-page').disabled = !suggested;
   $('categorize-ai').hidden = !aiCounts().uncategorized;
   renderBackupStatus();
   renderNavigation(vault);
   for (const field of Object.keys(multiFilters)) renderMultiFilter(field, current);
-  renderFacet('personalTag', current.flatMap(place => place.personalTags || []), 'Tüm kişisel etiketler');
+  renderFacet('personalTag', current.flatMap(place => place.personalTags || []), msg('Tüm kişisel etiketler'));
   $('minimum-rating-field').hidden = !current.some(place => ratingValue(place.rating) !== null);
   $('minimum-reviews-field').hidden = !current.some(place => reviewCountValue(place.reviewCount) !== null);
   $('reviewed-field').hidden = !current.some(place => place.myReview);
@@ -433,18 +437,18 @@ function render() {
 const healthStatuses = ['closed_permanently', 'removed', 'closed_temporarily'];
 
 const statusSentences = {
-  closed_permanently: count => `${amount(count)} yer kalıcı olarak kapanmış`,
-  removed: count => `${amount(count)} yer artık Haritalar’da yok`,
-  closed_temporarily: count => `${amount(count)} yer geçici olarak kapalı`,
+  closed_permanently: count => msg`${amount(count)} yer kalıcı olarak kapanmış`,
+  removed: count => msg`${amount(count)} yer artık Haritalar’da yok`,
+  closed_temporarily: count => msg`${amount(count)} yer geçici olarak kapalı`,
 };
-const gapNames = { link: 'harita bağlantısı', coordinates: 'konumu', rating: 'puanı', reviews: 'yorum sayısı', category: 'Google türü' };
+const gapNames = { link: msg('harita bağlantısı'), coordinates: msg('konumu'), rating: msg('puanı'), reviews: msg('yorum sayısı'), category: msg('Google türü') };
 
 function filterButton(filter, label, className) {
-  const button = node('button', className, 'Göster');
+  const button = node('button', className, msg('Göster'));
   button.type = 'button';
   button.dataset.action = 'health-filter';
   button.dataset.filter = filter;
-  button.setAttribute('aria-label', `${label}: göster`);
+  button.setAttribute('aria-label', msg`${label}: göster`);
   return button;
 }
 
@@ -455,14 +459,14 @@ function statusRow(status, count) {
   mark.append(icon('pin'));
   const text = node('span', 'health-text');
   const title = statusSentences[status](count);
-  text.append(node('strong', '', title), node('small', '', 'Google Haritalar’daki son duruma göre'));
+  text.append(node('strong', '', title), node('small', '', msg('Google Haritalar’daki son duruma göre')));
   row.append(mark, text, filterButton(status, title, 'button small secondary'));
   return row;
 }
 
 function gapRow(key, count) {
   const row = node('li');
-  const title = `${amount(count)} yerin ${gapNames[key]} yok`;
+  const title = msg`${amount(count)} yerin ${gapNames[key]} yok`;
   row.append(node('span', '', title), filterButton(key, title, 'button small quiet'));
   return row;
 }
@@ -480,26 +484,26 @@ function renderHealth(vault) {
   $('health-backup').hidden = !backup;
   $('health-backup').classList.toggle('attention', Boolean(backup?.stale));
   // Like the other rows, the title says what was found and the line under it why it matters.
-  $('health-backup-title').textContent = !backup?.lastAt ? 'Henüz yedek yok' : backup.stale ? 'Yedek bir haftadan eski' : 'Yedek güncel';
+  $('health-backup-title').textContent = !backup?.lastAt ? msg('Henüz yedek yok') : backup.stale ? msg('Yedek bir haftadan eski') : msg('Yedek güncel');
   // Where weekly backups are possible, the line also says whether they are on, since that is the fix for a stale one.
-  const weekly = !canAutoBackup() ? '' : backup?.auto ? ' · Her hafta otomatik' : ' · Otomatik yedek kapalı';
-  $('health-backup-detail').textContent = backup?.lastAt ? `Son yedek ${backupAge(backup.lastAt)}${weekly}` :
-    `Tarayıcı verisi silinirse yerlerin de gider.${weekly ? ' Her hafta otomatik yedeklemeyi açabilirsin.' : ''}`;
+  const weekly = !canAutoBackup() ? '' : backup?.auto ? msg(' · Her hafta otomatik') : msg(' · Otomatik yedek kapalı');
+  $('health-backup-detail').textContent = backup?.lastAt ? msg`Son yedek ${backupAge(backup.lastAt)}${weekly}` :
+    msg`Tarayıcı verisi silinirse yerlerin de gider.${weekly ? msg(' Her hafta otomatik yedeklemeyi açabilirsin.') : ''}`;
   $('health-duplicates').hidden = !duplicates;
   $('health-duplicates').classList.toggle('attention', Boolean(duplicates));
   $('find-duplicates').hidden = !duplicates;
-  $('duplicates-title').textContent = `${amount(duplicates)} yer birden fazla kez kayıtlı`;
-  $('find-duplicates').setAttribute('aria-label', `Kopyaları birleştir, ${amount(duplicates)} yer`);
+  $('duplicates-title').textContent = msg`${amount(duplicates)} yer birden fazla kez kayıtlı`;
+  $('find-duplicates').setAttribute('aria-label', msg`Kopyaları birleştir, ${amount(duplicates)} yer`);
   $('health-auto').hidden = !automatic;
   $('health-auto').classList.toggle('attention', Boolean(automatic));
-  $('health-auto-title').textContent = `${amount(automatic)} otomatik kategori onay bekliyor`;
+  $('health-auto-title').textContent = msg`${amount(automatic)} otomatik kategori onay bekliyor`;
   $('health-uncategorized').hidden = !uncategorized;
   $('health-uncategorized').classList.toggle('attention', Boolean(suggested));
-  $('health-uncategorized-title').textContent = `${amount(uncategorized)} yer kategorisiz`;
+  $('health-uncategorized-title').textContent = msg`${amount(uncategorized)} yer kategorisiz`;
   // The preview opens only when it has something to show; otherwise an AI assistant can be asked.
   const askable = aiCounts().uncategorized;
-  $('health-uncategorized-detail').textContent = suggested ? `${amount(suggested)} yer için öneri var` : askable ?
-    'Şu an öneri yok; yapay zekaya sorabilir ya da kategoriyi elle seçebilirsin.' : 'Şu an öneri yok; kategoriyi elle seçebilirsin.';
+  $('health-uncategorized-detail').textContent = suggested ? msg`${amount(suggested)} yer için öneri var` : askable ?
+    msg('Şu an öneri yok; yapay zekaya sorabilir ya da kategoriyi elle seçebilirsin.') : msg('Şu an öneri yok; kategoriyi elle seçebilirsin.');
   $('suggest-categories').hidden = !suggested;
   $('health-ai').hidden = Boolean(suggested) || !askable;
   const statuses = [];
@@ -514,17 +518,17 @@ function renderHealth(vault) {
   const { gaps, incomplete } = placeGaps(places);
   $('health-details').replaceChildren(...gaps.map(([key, count]) => gapRow(key, count)));
   $('health-gaps').hidden = !incomplete;
-  $('health-gaps-title').textContent = `${amount(incomplete)} yerde eksik bilgi var`;
+  $('health-gaps-title').textContent = msg`${amount(incomplete)} yerde eksik bilgi var`;
   const extension = location.protocol === 'chrome-extension:';
-  $('health-gaps-hint').textContent = extension ? 'Listeyi Haritalar’dan yeniden aktarınca bu bilgiler dolar.' :
-    'Google Takeout ZIP’ini eklemek bu bilgileri tamamlar.';
-  $('complete-details').textContent = extension ? 'Haritalar’dan tamamla' : 'Takeout ile tamamla';
+  $('health-gaps-hint').textContent = extension ? msg('Listeyi Haritalar’dan yeniden aktarınca bu bilgiler dolar.') :
+    msg('Google Takeout ZIP’ini eklemek bu bilgileri tamamlar.');
+  $('complete-details').textContent = extension ? msg('Haritalar’dan tamamla') : msg('Takeout ile tamamla');
   const attention = [backup?.stale, duplicates, automatic, suggested, closed].filter(Boolean).length;
   $('health-count').hidden = !attention;
   $('health-ok').hidden = Boolean(attention);
   $('health-count').textContent = amount(attention);
-  $('health-button').setAttribute('aria-label', attention ? `Arşiv sağlığı, ${amount(attention)} konu` : 'Arşiv sağlığı');
-  $('health-caption').textContent = attention ? `Bakman gereken ${amount(attention)} şey var.` : 'Arşivinde dikkat gerektiren bir şey yok.';
+  $('health-button').setAttribute('aria-label', attention ? msg`Arşiv sağlığı, ${amount(attention)} konu` : msg('Arşiv sağlığı'));
+  $('health-caption').textContent = attention ? msg`Bakman gereken ${amount(attention)} şey var.` : msg('Arşivinde dikkat gerektiren bir şey yok.');
 }
 
 function openHealth() {
@@ -570,7 +574,7 @@ function renderColumns() {
     option.append(box, node('span', 'multi-name', label));
     return option;
   }));
-  $('columns-summary').textContent = hiddenColumns.size ? `Sütunlar · ${amount(hiddenColumns.size)} gizli` : 'Sütunlar';
+  $('columns-summary').textContent = hiddenColumns.size ? msg`Sütunlar · ${amount(hiddenColumns.size)} gizli` : msg('Sütunlar');
 }
 
 function toggleColumns(open = $('columns-panel').hidden) {
@@ -605,7 +609,7 @@ function columnCell(place, key) {
   }[key];
   if (!value) {
     const empty = node('span', 'column-empty', '—');
-    empty.setAttribute('aria-label', 'Yok');
+    empty.setAttribute('aria-label', msg('Yok'));
     cell.append(empty);
     return cell;
   }
@@ -628,7 +632,7 @@ function rowFor(place) {
   const checkbox = node('input');
   checkbox.type = 'checkbox';
   checkbox.dataset.selectPlace = place.id;
-  checkbox.setAttribute('aria-label', `${place.name} için seçim`);
+  checkbox.setAttribute('aria-label', msg`${place.name} için seçim`);
   selectCell.append(checkbox);
 
   const nameCell = node('td');
@@ -642,8 +646,8 @@ function rowFor(place) {
   const heading = node('span', 'place-heading');
   heading.append(node('strong', '', place.name));
   if (place.categoryNew) {
-    const label = node('span', 'row-new-label', 'Otomatik');
-    label.title = 'Kategori yer eklenirken otomatik atandı. Doğruysa onayla, değilse değiştir.';
+    const label = node('span', 'row-new-label', msg('Otomatik'));
+    label.title = msg('Kategori yer eklenirken otomatik atandı. Doğruysa onayla, değilse değiştir.');
     heading.append(label);
   }
   if (sourceStatusLabels[place.sourceStatus] && place.sourceStatus !== 'operational') {
@@ -669,15 +673,15 @@ function rowFor(place) {
   if (rating !== null && shows('rating')) {
     const star = node('span', 'rating-star', '★');
     star.setAttribute('aria-hidden', 'true');
-    add(node('span', 'sr-only', 'Google puanı '), star, ` ${amount(rating)}`);
+    add(node('span', 'sr-only', msg('Google puanı ')), star, ` ${amount(rating)}`);
   }
-  if (reviews !== null && shows('reviews')) add(`${amount(reviews)} yorum`);
+  if (reviews !== null && shows('reviews')) add(msg`${amount(reviews)} yorum`);
   if (place.sourceCategory && shows('type')) add(place.sourceCategory);
   const personal = [shows('visit') && visitStatusLabels[visitStatusValue(place.visitStatus)],
     ...(shows('tags') ? place.personalTags || [] : [])].filter(Boolean);
   if (personal.length) add(node('span', 'place-personal', personal.join(' · ')));
   if (metadata.childNodes.length) {
-    metadata.title = metadata.textContent.replace('Google puanı ★', '★');
+    metadata.title = metadata.textContent.replace(msg('Google puanı ★'), '★');
     title.append(metadata);
   }
   name.append(title);
@@ -692,15 +696,15 @@ function rowFor(place) {
   pick.type = 'button';
   pick.dataset.action = 'row-category';
   pick.dataset.id = place.id;
-  pick.title = place.category ? `${place.category} · Kategoriyi değiştir` : 'Kategori seç';
-  pick.setAttribute('aria-label', place.category ? `${place.name} · Kategori: ${place.category}. Değiştir` : `${place.name} için kategori seç`);
+  pick.title = place.category ? msg`${place.category} · Kategoriyi değiştir` : msg('Kategori seç');
+  pick.setAttribute('aria-label', place.category ? msg`${place.name} · Kategori: ${place.category}. Değiştir` : msg`${place.name} için kategori seç`);
   if (place.category) {
     const label = node('span', 'category-label');
     label.append(categoryMark(place.category), node('span', 'category-text', place.category));
     pick.append(label);
   } else {
     const empty = node('span', 'category-empty');
-    empty.append('Kategorisiz', icon('plus'));
+    empty.append(msg('Kategorisiz'), icon('plus'));
     pick.append(empty);
   }
   category.append(pick);
@@ -718,8 +722,8 @@ function rowFor(place) {
   remove.type = 'button';
   remove.dataset.action = 'delete-row';
   remove.dataset.id = place.id;
-  remove.title = 'Sil';
-  remove.setAttribute('aria-label', `${place.name} · Sil`);
+  remove.title = msg('Sil');
+  remove.setAttribute('aria-label', msg`${place.name} · Sil`);
   remove.append(icon('trash'));
   mapCell.append(remove, link);
   row.append(selectCell, nameCell, ...(inCategory ? columns.map(({ key }) => columnCell(place, key)) : [lists]),
@@ -740,7 +744,7 @@ function renderResults(current = viewPlaces(visibleVault().places)) {
     (!reviewedOnly || place.myReview) &&
     (!state.newOnly || place.categoryNew) &&
     (!state.area || inMapArea(place, state.area)) &&
-    (!query || matchesSearch(place, query, [placeCountry(place)])));
+    (!query || matchesSearch(place, query, [placeCountry(place), countryLabel(placeCountry(place), uiLocale)])));
   if (state.sort === 'recent') {
     const position = new Map(matches.map((place, index) => [place.id, index]));
     matches.sort((left, right) => (right.addedAt ?? 0) - (left.addedAt ?? 0) || position.get(right.id) - position.get(left.id));
@@ -775,19 +779,19 @@ function renderResults(current = viewPlaces(visibleVault().places)) {
   const activeFilters = activeFilterCount();
   $('filter-count').hidden = !activeFilters;
   $('filter-count').textContent = amount(activeFilters);
-  $('filter-toggle').setAttribute('aria-label', activeFilters ? `Filtreler, ${amount(activeFilters)} etkin` : 'Filtreler');
+  $('filter-toggle').setAttribute('aria-label', activeFilters ? msg`Filtreler, ${amount(activeFilters)} etkin` : msg('Filtreler'));
   $('filter-clear').hidden = !activeFilters;
   const narrowed = Boolean(query || activeFilters || state.newOnly);
-  $('no-results-title').textContent = narrowed ? 'Eşleşen yer yok' : 'Bu görünümde yer yok';
-  $('no-results-copy').textContent = narrowed ? 'Aramayı değiştir veya filtreleri temizle.' :
-    state.view.type === 'nearby' ? 'Bu yarıçap içinde koordinatlı kayıt bulunamadı. Daha geniş bir yarıçap seçebilirsin.' :
-      state.view.type === 'category' ? 'Tüm yerler’den istediğin yerleri seçip bu kategoriye ekleyebilirsin. Bir satırdaki kategoriye tıklaman da yeter.' : 'Eklediğin yerler burada görünür.';
+  $('no-results-title').textContent = narrowed ? msg('Eşleşen yer yok') : msg('Bu görünümde yer yok');
+  $('no-results-copy').textContent = state.area && !narrowed ? msg('Bu harita alanında yer yok. Alanı kaldır veya haritada başka bir bölge seç.') : narrowed ? msg('Aramayı değiştir veya filtreleri temizle.') :
+    state.view.type === 'nearby' ? msg('Bu yarıçap içinde koordinatlı kayıt bulunamadı. Daha geniş bir yarıçap seçebilirsin.') :
+      state.view.type === 'category' ? msg('Tüm yerler’den istediğin yerleri seçip bu kategoriye ekleyebilirsin. Bir satırdaki kategoriye tıklaman da yeter.') : msg('Eklediğin yerler burada görünür.');
   $('clear-filters').hidden = !narrowed;
   $('pager').hidden = pages <= 1;
   $('page-count').textContent = `${amount(state.page + 1)} / ${amount(pages)}`;
   document.querySelector('[data-action="prev"]').disabled = state.page === 0;
   document.querySelector('[data-action="next"]').disabled = state.page + 1 >= pages;
-  $('result-count').textContent = pages > 1 ? `${amount(start + 1)} - ${amount(Math.min(start + pageSize, matches.length))} / ${amount(matches.length)} yer` : `${amount(matches.length)} yer`;
+  $('result-count').textContent = pages > 1 ? msg`${amount(start + 1)} - ${amount(Math.min(start + pageSize, matches.length))} / ${amount(matches.length)} yer` : msg`${amount(matches.length)} yer`;
   renderSelection();
   renderMap();
   syncLocation();
@@ -805,8 +809,8 @@ function renderMap() {
   }
   const points = mapPoints(state.results);
   const located = points.features.length;
-  const status = !mapState.consent ? '' : mapState.failed ? 'Harita yüklenemedi. İnternet bağlantını kontrol edip yeniden dene.' :
-    !mapState.view ? 'Harita yükleniyor…' : located || state.area ? '' : 'Bu görünümdeki yerlerin konumu kayıtlı değil, bu yüzden haritada gösterilemiyor.';
+  const status = !mapState.consent ? '' : mapState.failed ? msg('Harita yüklenemedi. İnternet bağlantını kontrol edip yeniden dene.') :
+    !mapState.view ? msg('Harita yükleniyor…') : located || state.area ? '' : msg('Bu görünümdeki yerlerin konumu kayıtlı değil, bu yüzden haritada gösterilemiyor.');
   $('map-consent').hidden = mapState.consent;
   $('map-status').hidden = !status;
   $('map-status-text').textContent = status;
@@ -814,8 +818,8 @@ function renderMap() {
   // The empty map box stays in place while the map loads, so the page does not jump when it appears.
   $('map-canvas').hidden = !mapState.consent || mapState.failed;
   $('map-footer').hidden = !mapState.view;
-  $('map-count').textContent = state.area ? (located ? `Bu alanda ${amount(located)} yer` : 'Bu alanda kayıtlı yer yok') :
-    `Haritada ${amount(located)} yer${points.missing ? ` · ${amount(points.missing)} yerin konumu yok` : ''}`;
+  $('map-count').textContent = state.area ? (located ? msg`Bu alanda ${amount(located)} yer` : msg('Bu alanda kayıtlı yer yok')) :
+    msg`Haritada ${amount(located)} yer${points.missing ? msg` · ${amount(points.missing)} yerin konumu yok` : ''}`;
   $('search-area').hidden = !mapState.moved;
   if (mapState.view) {
     mapState.view.show(points, Boolean(state.area));
@@ -850,7 +854,7 @@ function mapCard(ids) {
   const places = ids.flatMap(id => byId.get(id) || []);
   const card = node('div', 'map-card');
   if (places.length !== 1) {
-    card.append(node('strong', 'map-card-title', places.length ? `Burada ${amount(places.length)} yer var` : 'Bu yer artık bu görünümde yok'));
+    card.append(node('strong', 'map-card-title', places.length ? msg`Burada ${amount(places.length)} yer var` : msg('Bu yer artık bu görünümde yok')));
     const list = node('ul', 'map-card-list');
     for (const place of places) {
       const open = node('button', 'map-card-place', place.name);
@@ -867,15 +871,15 @@ function mapCard(ids) {
   const [place] = places;
   const category = node('span', 'map-card-line');
   if (place.category) category.append(categoryMark(place.category), node('span', '', place.category));
-  else category.append(node('span', 'category-empty', 'Kategorisiz'));
+  else category.append(node('span', 'category-empty', msg('Kategorisiz')));
   card.append(node('strong', 'map-card-title', place.name), category);
   const rating = ratingValue(place.rating);
   const reviews = reviewCountValue(place.reviewCount);
-  const score = [rating !== null && `★ ${amount(rating)}`, reviews !== null && `${amount(reviews)} yorum`].filter(Boolean);
+  const score = [rating !== null && `★ ${amount(rating)}`, reviews !== null && msg`${amount(reviews)} yorum`].filter(Boolean);
   if (score.length) card.append(node('span', 'map-card-line', score.join(' · ')));
   if (place.address) card.append(node('span', 'map-card-line map-card-address', place.address));
   const actions = node('div', 'map-card-actions');
-  const details = node('button', 'button small secondary', 'Ayrıntılar');
+  const details = node('button', 'button small secondary', msg('Ayrıntılar'));
   details.type = 'button';
   details.dataset.action = 'edit-place';
   details.dataset.id = place.id;
@@ -939,7 +943,7 @@ function applyRoute() {
   if (type) state.view = { type, name: '' };
   else if (['kategori', 'liste'].includes(section) && name) state.view = { type: section === 'kategori' ? 'category' : 'list', name };
   else if (hasCoordinates(origin)) {
-    state.view = { type: 'nearby', originId: origin.id, name: `${origin.name} çevresi`, radius: [1, 5, 20, 50].includes(Number(params.get('yaricap'))) ? Number(params.get('yaricap')) : 5 };
+    state.view = { type: 'nearby', originId: origin.id, name: msg`${origin.name} çevresi`, radius: [1, 5, 20, 50].includes(Number(params.get('yaricap'))) ? Number(params.get('yaricap')) : 5 };
   } else state.view = { type: 'all', name: '' };
   const query = params.get('q') || '';
   $('search').value = query;
@@ -963,7 +967,7 @@ function renderSelection() {
   const selected = state.selected.size;
   $('bulk-bar').hidden = !selected;
   $('bulk-uncategorize').hidden = state.view.type !== 'category';
-  $('bulk-count').textContent = `${amount(selected)} yer seçildi`;
+  $('bulk-count').textContent = msg`${amount(selected)} yer seçildi`;
   $('select-all').checked = Boolean(selected && selected === state.results.length);
   $('select-all').indeterminate = Boolean(selected && selected < state.results.length);
   for (const checkbox of $('places-body').querySelectorAll('[data-select-place]')) {
@@ -1016,7 +1020,7 @@ function changeView(type, name) {
 function issuesList(issues) {
   const list = node('ul', 'issue-list');
   for (const issue of issues.slice(0, 12)) list.append(node('li', '', `${issue.name}: ${issue.message}`));
-  if (issues.length > 12) list.append(node('li', '', `${amount(issues.length - 12)} dosya daha atlandı.`));
+  if (issues.length > 12) list.append(node('li', '', msg`${amount(issues.length - 12)} dosya daha atlandı.`));
   return list;
 }
 
@@ -1033,43 +1037,43 @@ function notice(message, issues = [], warning = false,
   const close = node('button', 'icon-button');
   close.type = 'button';
   close.dataset.action = 'dismiss';
-  close.setAttribute('aria-label', 'Bildirimi kapat');
+  close.setAttribute('aria-label', msg('Bildirimi kapat'));
   close.append(icon('close'));
   container.replaceChildren(icon(warning ? 'info' : 'check'), node('p', '', message), close);
   if (undoDeletion || undoMerge || undoCategorize || undoList) {
-    const undo = node('button', 'button small secondary', 'Geri al');
+    const undo = node('button', 'button small secondary', msg('Geri al'));
     undo.type = 'button';
     undo.dataset.action = undoDeletion ? 'undo-delete' : undoMerge ? 'undo-merge' : undoCategorize ? 'undo-categorize' : 'undo-list';
     container.insertBefore(undo, close);
   }
   if (restore) {
-    const bring = node('button', 'button small secondary', 'Geri getir');
+    const bring = node('button', 'button small secondary', msg('Geri getir'));
     bring.type = 'button';
     bring.dataset.action = 'restore-forgotten';
     bring.dataset.id = restore;
     container.insertBefore(bring, close);
   }
   if (canOpenHistory) {
-    const history = node('button', 'button small secondary', 'Geçmişi aç');
+    const history = node('button', 'button small secondary', msg('Geçmişi aç'));
     history.type = 'button';
     history.dataset.action = 'open-history';
     container.insertBefore(history, close);
   }
   if (categorize) {
-    const preview = node('button', 'button small primary', 'Önizle');
+    const preview = node('button', 'button small primary', msg('Önizle'));
     preview.type = 'button';
     preview.dataset.action = 'preview-categories';
     container.insertBefore(preview, close);
   }
   if (canBackup) {
-    const backup = node('button', 'button small secondary', 'Şimdi yedekle');
+    const backup = node('button', 'button small secondary', msg('Şimdi yedekle'));
     backup.type = 'button';
     backup.dataset.action = 'backup-now';
     container.insertBefore(backup, close);
   }
   if (issues.length) {
     const details = node('details');
-    details.append(node('summary', '', `Dosya ayrıntıları (${amount(issues.length)})`), issuesList(issues));
+    details.append(node('summary', '', msg`Dosya ayrıntıları (${amount(issues.length)})`), issuesList(issues));
     container.append(details);
   }
 }
@@ -1085,19 +1089,19 @@ async function updateVault(change, real = false) {
 
 // After an import, one sentence says how the places just added could be sorted; the preview decides the rest.
 function categoryProposal(ids) {
-  const plan = categoryPlan(visibleVault(), ids);
+  const plan = categoryPlan(visibleVault(), ids, uiLocale);
   const sorted = planCount(plan);
-  if (sorted) return { scope: ids, message: ` Bunlardan ${amount(sorted)} yer ${amount(plan.groups.length)} kategoriye ayrılabilir.` };
-  if (plan.guesses.length) return { scope: ids, message: ` ${amount(guessCount(plan))} yer için kategori tahmini var.` };
+  if (sorted) return { scope: ids, message: msg` Bunlardan ${amount(sorted)} yer ${amount(plan.groups.length)} kategoriye ayrılabilir.` };
+  if (plan.guesses.length) return { scope: ids, message: msg` ${amount(guessCount(plan))} yer için kategori tahmini var.` };
   return { scope: null, message: '' };
 }
 
-const historySourceLabels = { maps: 'Google Haritalar', 'google-saved': 'Google hesabı (API)', takeout: 'Google Takeout', file: 'Dosya' };
+const historySourceLabels = { maps: msg('Google Haritalar'), 'google-saved': msg('Google hesabı (API)'), takeout: 'Google Takeout', file: msg('Dosya') };
 const historySourceIcons = { maps: 'pin', 'google-saved': 'download', takeout: 'download', file: 'file' };
 
 function coverageNotice(id) {
   const incomplete = state.vault.importHistory?.find(entry => entry.id === id)?.coverage?.incomplete;
-  return incomplete ? ` ${amount(incomplete)} yerde eksik alan var.` : '';
+  return incomplete ? msg` ${amount(incomplete)} yerde eksik alan var.` : '';
 }
 
 function historyRow(entry, open) {
@@ -1119,15 +1123,15 @@ function historyRow(entry, open) {
   const unknownTotal = entry.source === 'maps' && entry.expected === null;
   const read = entry.expected === null ? amount(entry.read) : `${amount(entry.read)} / ${amount(entry.expected)}`;
   const line = node('span', 'history-facts',
-    `${historySourceLabels[entry.source]} · ${read} ${entry.source === 'maps' ? 'yer' : 'satır'} okundu${unknownTotal ? ' (toplam bilinmiyor)' : ''} · `);
-  line.append(entry.rejected ? 'bu denemede yer kaydedilmedi' : entry.added ? node('strong', 'history-new', `${amount(entry.added)} yeni yer`) : 'yeni yer yok');
+    msg`${historySourceLabels[entry.source]} · ${read} ${entry.source === 'maps' ? msg('yer') : msg('satır')} okundu${unknownTotal ? msg(' (toplam bilinmiyor)') : ''} · `);
+  line.append(entry.rejected ? msg('bu denemede yer kaydedilmedi') : entry.added ? node('strong', 'history-new', msg`${amount(entry.added)} yeni yer`) : msg('yeni yer yok'));
   const status = importStatus(entry);
   const remaining = entry.expected === null ? 0 : Math.max(0, entry.expected - entry.read);
   const alerts = [
-    ['Tamamlandı', 'Okuma bitti'].includes(status) ? '' : status,
-    remaining ? `${amount(remaining)} yer eksik` : '',
-    entry.pending ? `${amount(entry.pending)} yer kontrol bekliyor` : '',
-    entry.closedIds ? `${amount(entry.closedIds.length)} yer Haritalar’da kapanmış` : '',
+    [msg('Tamamlandı'), msg('Okuma bitti')].includes(status) ? '' : status,
+    remaining ? msg`${amount(remaining)} yer eksik` : '',
+    entry.pending ? msg`${amount(entry.pending)} yer kontrol bekliyor` : '',
+    entry.closedIds ? msg`${amount(entry.closedIds.length)} yer Haritalar’da kapanmış` : '',
   ].filter(Boolean);
   main.append(heading, line);
   if (alerts.length) {
@@ -1136,17 +1140,17 @@ function historyRow(entry, open) {
     main.append(warning);
   }
   if (!entry.rejected && entry.previousRead !== null && entry.read > entry.previousRead) {
-    main.append(node('span', 'history-comparison', `Önceki denemeye göre ${amount(entry.read - entry.previousRead)} yer daha okundu.`));
+    main.append(node('span', 'history-comparison', msg`Önceki denemeye göre ${amount(entry.read - entry.previousRead)} yer daha okundu.`));
   }
   summary.append(mark, main, icon('chevron'));
   details.append(summary);
   const body = node('div', 'history-item-body');
   const facts = [
-    ['Başlangıç toplamı', entry.initialExpected !== null && entry.initialExpected !== entry.expected ? entry.initialExpected : null],
-    ['Önceki denemede okunan', entry.previousRead], ['Arşivde zaten vardı', entry.rejected ? null : entry.matched],
-    ['Güncellenen yer', entry.updated], ['Tekrar eden satır', entry.duplicateRows || null],
-    ['Atlanan satır', entry.skipped || null], ['Okunamayan dosya', entry.issues || null], ['Eklenen değerlendirme', entry.reviews || null],
-    ['Haritalar dışı kayıt', entry.filtered || null], ['Silindiği için eklenmeyen', entry.forgottenIds?.length || null],
+    [msg('Başlangıç toplamı'), entry.initialExpected !== null && entry.initialExpected !== entry.expected ? entry.initialExpected : null],
+    [msg('Önceki denemede okunan'), entry.previousRead], [msg('Arşivde zaten vardı'), entry.rejected ? null : entry.matched],
+    [msg('Güncellenen yer'), entry.updated], [msg('Tekrar eden satır'), entry.duplicateRows || null],
+    [msg('Atlanan satır'), entry.skipped || null], [msg('Okunamayan dosya'), entry.issues || null], [msg('Eklenen değerlendirme'), entry.reviews || null],
+    [msg('Haritalar dışı kayıt'), entry.filtered || null], [msg('Silindiği için eklenmeyen'), entry.forgottenIds?.length || null],
   ];
   const stats = node('dl', 'history-stats');
   for (const [label, value] of facts) {
@@ -1159,15 +1163,15 @@ function historyRow(entry, open) {
   if (entry.coverage) {
     const { total, incomplete, missing } = entry.coverage;
     const note = incomplete ?
-      `Aktarma sonunda ${amount(total)} yerin ${amount(incomplete)} tanesinde aşağıdaki alanlar eksikti.` :
-      `Aktarma sonunda ${amount(total)} yerin temel alanları doluydu.`;
-    body.append(node('h3', '', 'Eksik alanlar'), node('p', 'history-coverage-note', note));
+      msg`Aktarma sonunda ${amount(total)} yerin ${amount(incomplete)} tanesinde aşağıdaki alanlar eksikti.` :
+      msg`Aktarma sonunda ${amount(total)} yerin temel alanları doluydu.`;
+    body.append(node('h3', '', msg('Eksik alanlar')), node('p', 'history-coverage-note', note));
     if (incomplete) {
       const gaps = node('dl', 'history-stats');
       for (const [key, { label }] of Object.entries(placeGapFields)) {
         if (!missing[key]) continue;
         const group = node('div');
-        group.append(node('dt', '', label), node('dd', '', `${amount(missing[key])} yer`));
+        group.append(node('dt', '', label), node('dd', '', msg`${amount(missing[key])} yer`));
         gaps.append(group);
       }
       body.append(gaps);
@@ -1175,7 +1179,7 @@ function historyRow(entry, open) {
   }
   const stillDeleted = deletedPlaces(state.vault).filter(place => entry.forgottenIds?.includes(place.id)).length;
   if (stillDeleted) {
-    const bring = node('button', 'button small secondary', `Silinen ${amount(stillDeleted)} yeri geri getir`);
+    const bring = node('button', 'button small secondary', msg`Silinen ${amount(stillDeleted)} yeri geri getir`);
     bring.type = 'button';
     bring.dataset.action = 'restore-forgotten';
     bring.dataset.id = entry.id;
@@ -1184,7 +1188,7 @@ function historyRow(entry, open) {
   if (entry.unseenIds?.length) {
     const seenBefore = state.vault.places.filter(place => entry.unseenIds.includes(place.id)).length;
     if (seenBefore) {
-      const review = node('button', 'button small secondary', `Görülmeyen ${amount(seenBefore)} yeri incele`);
+      const review = node('button', 'button small secondary', msg`Görülmeyen ${amount(seenBefore)} yeri incele`);
       review.type = 'button';
       review.dataset.action = 'review-unseen';
       review.dataset.id = entry.id;
@@ -1193,8 +1197,8 @@ function historyRow(entry, open) {
   }
   if (entry.lists.length) {
     const lists = node('ul', 'history-lists');
-    for (const list of entry.lists) lists.append(node('li', '', `${list.name} · ${amount(list.read)} satır`));
-    body.append(node('h3', '', 'Kaynak listelerde okunanlar'), lists);
+    for (const list of entry.lists) lists.append(node('li', '', msg`${list.name} · ${amount(list.read)} satır`));
+    body.append(node('h3', '', msg('Kaynak listelerde okunanlar')), lists);
   }
   details.append(body);
   row.append(details);
@@ -1209,7 +1213,7 @@ function renderHistory() {
   list.replaceChildren(...entries.slice(0, historyLimit).map(entry => historyRow(entry, openIds.has(entry.id))));
   $('history-empty').hidden = Boolean(entries.length);
   $('history-summary').hidden = !entries.length;
-  $('history-summary').textContent = `${amount(entries.length)} aktarma · en yenisi en üstte. Ayrıntılar için birine tıkla.`;
+  $('history-summary').textContent = msg`${amount(entries.length)} aktarma · en yenisi en üstte. Ayrıntılar için birine tıkla.`;
   $('history-more').hidden = entries.length <= historyLimit;
   if (focusedId) [...list.querySelectorAll('details')].find(item => item.dataset.id === focusedId)?.querySelector('summary').focus();
 }
@@ -1237,9 +1241,9 @@ function reviewUnseen(id) {
   if (!entry?.unseenIds?.length) return;
   $('history-dialog').close();
   state.demo = null;
-  state.view = { type: 'unseen', name: 'Bu okumada görünmeyen yerler', ids: new Set(entry.unseenIds) };
+  state.view = { type: 'unseen', name: msg('Bu okumada görünmeyen yerler'), ids: new Set(entry.unseenIds) };
   resetFilters();
-  notice(`${entry.title} listesi yeniden okunduğunda bu eski kayıtlar görülmedi. Yerleri burada inceleyebilirsin.`);
+  notice(msg`${entry.title} listesi yeniden okunduğunda bu eski kayıtlar görülmedi. Yerleri burada inceleyebilirsin.`);
   render();
   $('view-title').focus();
 }
@@ -1268,12 +1272,12 @@ async function importFiles(files, options) {
   for (const picker of pickers) picker.disabled = true;
   $('cancel-import').hidden = false;
   $('cancel-import').disabled = false;
-  importFeedback('Dosyalar okunuyor…', [], true);
+  importFeedback(msg('Dosyalar okunuyor…'), [], true);
   try {
     const batch = await readFiles(files, {
       ...options, signal: controller.signal,
       onProgress({ file, current, total, entry, entries }) {
-        const detail = entries > 1 ? ` · Arşivdeki dosya ${amount(entry)} / ${amount(entries)}` : '';
+        const detail = entries > 1 ? msg` · Arşivdeki dosya ${amount(entry)} / ${amount(entries)}` : '';
         importFeedback(`${amount(current)} / ${amount(total)} · ${file}${detail}`, [], true);
       },
     });
@@ -1284,15 +1288,15 @@ async function importFiles(files, options) {
       return;
     }
     if (!batch.places.length && !batch.categories.length && !batch.importHistory.length) {
-      importFeedback('Eklenebilecek bir yer bulunamadı.', batch.issues);
-      if (batch.skipped && !batch.issues.length) importFeedback(`${amount(batch.skipped)} satır konum kaydı olarak okunamadı.`);
-      else if (batch.filtered && !batch.issues.length) importFeedback(`${amount(batch.filtered)} kayıt Google Haritalar bağlantısı içermediği için atlandı.`);
+      importFeedback(msg('Eklenebilecek bir yer bulunamadı.'), batch.issues);
+      if (batch.skipped && !batch.issues.length) importFeedback(msg`${amount(batch.skipped)} satır konum kaydı olarak okunamadı.`);
+      else if (batch.filtered && !batch.issues.length) importFeedback(msg`${amount(batch.filtered)} kayıt Google Haritalar bağlantısı içermediği için atlandı.`);
       return;
     }
     let summary;
     importController = null;
     $('cancel-import').hidden = true;
-    importFeedback('Yerler arşive kaydediliyor…', [], true);
+    importFeedback(msg('Yerler arşive kaydediliyor…'), [], true);
     await updateVault(vault => {
       summary = mergeImport(vault, batch.places, batch.categories, { deleted: deletedPlaces(vault) });
       const recorded = recordImport(vault, { places: summary.places, categories: summary.categories }, {
@@ -1306,22 +1310,22 @@ async function importFiles(files, options) {
     render();
     $('import-dialog').close();
     const counts = [];
-    if (summary.added) counts.push(`${amount(summary.added)} yeni yer eklendi`);
-    if (summary.merged) counts.push(`${amount(summary.merged)} kayıt eşleştirildi`);
-    if (summary.forgotten.length) counts.push(`${amount(summary.forgotten.length)} yer daha önce sildiğin için eklenmedi`);
-    if (batch.skipped) counts.push(`${amount(batch.skipped)} satır atlandı`);
-    if (batch.filtered) counts.push(`${amount(batch.filtered)} Haritalar dışı kayıt atlandı`);
-    if (batch.issues.length) counts.push(`${amount(batch.issues.length)} dosya okunamadı`);
-    let message = counts.length ? `${counts.join(', ')}.` : 'Arşiv yedeği eklendi.';
+    if (summary.added) counts.push(msg`${amount(summary.added)} yeni yer eklendi`);
+    if (summary.merged) counts.push(msg`${amount(summary.merged)} kayıt eşleştirildi`);
+    if (summary.forgotten.length) counts.push(msg`${amount(summary.forgotten.length)} yer daha önce sildiğin için eklenmedi`);
+    if (batch.skipped) counts.push(msg`${amount(batch.skipped)} satır atlandı`);
+    if (batch.filtered) counts.push(msg`${amount(batch.filtered)} Haritalar dışı kayıt atlandı`);
+    if (batch.issues.length) counts.push(msg`${amount(batch.issues.length)} dosya okunamadı`);
+    let message = counts.length ? `${counts.join(', ')}.` : msg('Arşiv yedeği eklendi.');
     const proposal = categoryProposal(summary.observed);
     message += proposal.message + coverageNotice(info.id);
-    if (!storage.persistent) message += ' Bu oturumu kapatmadan önce JSON yedeği indir.';
+    if (!storage.persistent) message += msg(' Bu oturumu kapatmadan önce JSON yedeği indir.');
     notice(message, batch.issues, Boolean(batch.issues.length || !storage.persistent),
       { canOpenHistory: true, canBackup: backupReminder(), categorize: proposal.scope, restore: summary.forgotten.length ? info.id : '' });
     void runAutoBackup(false);
   } catch (error) {
-    if (controller.signal.aborted) importFeedback('Okuma iptal edildi. Yeni dosya seçebilirsin.', [], true);
-    else importFeedback('Yerler eklenemedi.', [{ name: 'İşlem', message: error.message }]);
+    if (controller.signal.aborted) importFeedback(msg('Okuma iptal edildi. Yeni dosya seçebilirsin.'), [], true);
+    else importFeedback(msg('Yerler eklenemedi.'), [{ name: msg('İşlem'), message: error.message }]);
   } finally {
     importController = null;
     state.importBusy = false;
@@ -1334,7 +1338,7 @@ function cancelImport() {
   if (!importController) return;
   importController.abort();
   $('cancel-import').disabled = true;
-  importFeedback('Okuma durduruluyor…', [], true);
+  importFeedback(msg('Okuma durduruluyor…'), [], true);
 }
 
 function takeoutCandidate(choice) {
@@ -1344,7 +1348,7 @@ function takeoutCandidate(choice) {
   const context = [place.lists.join(', '), place.address].filter(Boolean).join(' · ');
   if (context) row.append(node('small', '', context));
   if (place.mapsUrl) {
-    const link = node('a', 'muted', 'Takeout bağlantısını aç');
+    const link = node('a', 'muted', msg('Takeout bağlantısını aç'));
     link.href = place.mapsUrl;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
@@ -1352,14 +1356,14 @@ function takeoutCandidate(choice) {
   }
   const select = node('select');
   select.dataset.takeoutChoice = place.id;
-  select.setAttribute('aria-label', `${place.name} için eşleşme`);
-  select.append(new Option('Şimdilik beklet', ''));
-  if (allowNew) select.append(new Option('Yeni yer olarak ekle', 'new'));
+  select.setAttribute('aria-label', msg`${place.name} için eşleşme`);
+  select.append(new Option(msg('Şimdilik beklet'), ''));
+  if (allowNew) select.append(new Option(msg('Yeni yer olarak ekle'), 'new'));
   for (const [index, candidate] of candidates.entries()) {
     const rating = ratingValue(candidate.rating);
     const note = candidate.note || candidate.sourceNotes[0]?.text || '';
     const description = [candidate.name, candidate.lists.join(', '), candidate.address || candidate.city,
-      candidate.sourceCategory, rating === null ? '' : `${amount(rating)} puan`,
+      candidate.sourceCategory, rating === null ? '' : msg`${amount(rating)} puan`,
       note.length > 70 ? `${note.slice(0, 70)}…` : note].filter(Boolean).join(' · ');
     select.append(new Option(`${index + 1}. ${description}`, candidate.id));
   }
@@ -1371,24 +1375,24 @@ function takeoutCandidate(choice) {
 function drawTakeoutPreview(focusedId) {
   const { batch, plan } = takeoutDraft;
   const { summary, choices, pending, duplicates } = plan;
-  const counts = [`${amount(batch.takeout.places.length)} liste kaydı incelendi`];
-  if (duplicates) counts.push(`${amount(duplicates)} tekrar birleştirildi`);
-  if (batch.skipped) counts.push(`${amount(batch.skipped)} satır atlandı`);
-  if (batch.filtered) counts.push(`${amount(batch.filtered)} Haritalar dışı kayıt atlandı`);
-  if (plan.forgotten.length) counts.push(`${amount(plan.forgotten.length)} silinmiş yer eklenmeyecek`);
+  const counts = [msg`${amount(batch.takeout.places.length)} liste kaydı incelendi`];
+  if (duplicates) counts.push(msg`${amount(duplicates)} tekrar birleştirildi`);
+  if (batch.skipped) counts.push(msg`${amount(batch.skipped)} satır atlandı`);
+  if (batch.filtered) counts.push(msg`${amount(batch.filtered)} Haritalar dışı kayıt atlandı`);
+  if (plan.forgotten.length) counts.push(msg`${amount(plan.forgotten.length)} silinmiş yer eklenmeyecek`);
   $('takeout-caption').textContent = `${counts.join(' · ')}.`;
   const parts = batch.takeoutParts;
   const missing = [];
-  if (parts && !parts.lists) missing.push('Kaydedilen listelerin yok. Takeout’ta Saved (Kaydedilenler) seçeneğini işaretle.');
-  if (parts && !parts.starred && !parts.reviews) missing.push('Yıldızlı yerlerin ve değerlendirmelerin yok. Takeout’ta Maps (your places) seçeneğini de işaretle.');
-  $('takeout-missing').textContent = missing.length ? `Bu ZIP’te ${missing.join(' ').replace(/^./, letter => letter.toLocaleLowerCase('tr'))} Ardından yeni ZIP’i aynı şekilde seç.` : '';
+  if (parts && !parts.lists) missing.push(msg('Kaydedilen listelerin yok. Takeout’ta Saved (Kaydedilenler) seçeneğini işaretle.'));
+  if (parts && !parts.starred && !parts.reviews) missing.push(msg('Yıldızlı yerlerin ve değerlendirmelerin yok. Takeout’ta Maps (your places) seçeneğini de işaretle.'));
+  $('takeout-missing').textContent = missing.length ? msg`Bu ZIP’te ${uiLocale === 'en-US' ? missing.join(' ') : missing.join(' ').replace(/^./, letter => letter.toLocaleLowerCase('tr'))} Ardından yeni ZIP’i aynı şekilde seç.` : '';
   $('takeout-missing').hidden = !missing.length;
   for (const field of ['added', 'updated', 'links', 'coordinates', 'addresses']) $(`takeout-${field}`).textContent = amount(summary[field]);
   $('takeout-pending').textContent = amount(pending);
   $('takeout-reviews-field').hidden = !batch.takeout.reviews.length;
   $('takeout-reviews-label').textContent = $('takeout-reviews').checked ?
-    `Kendi Google değerlendirmelerimi ve eksik konum bilgilerini ekle (${amount(summary.reviews)} değerlendirme)` :
-    'Kendi Google değerlendirmelerimi ve eksik konum bilgilerini ekle';
+    msg`Kendi Google değerlendirmelerimi ve eksik konum bilgilerini ekle (${amount(summary.reviews)} değerlendirme)` :
+    msg('Kendi Google değerlendirmelerimi ve eksik konum bilgilerini ekle');
   $('takeout-choices').hidden = !choices.length;
   const list = $('takeout-candidates');
   list.replaceChildren(...choices.map(takeoutCandidate));
@@ -1398,8 +1402,8 @@ function drawTakeoutPreview(focusedId) {
   const canApply = Boolean(summary.added || summary.updated || plan.vault.categories.length !== takeoutDraft.vault.categories.length || canRestoreHistory);
   $('takeout-apply').disabled = state.writing || !canApply;
   $('takeout-unchanged').hidden = canApply;
-  $('takeout-unchanged').textContent = pending ? 'Kaydedilecek bir eşleşme seçebilirsin.' :
-    batch.takeout.places.length ? 'Bu dosya arşivindeki kayıtlarla zaten eşleşiyor.' : 'Değerlendirmelerin için eşleşen yeni bilgi bulunamadı.';
+  $('takeout-unchanged').textContent = pending ? msg('Kaydedilecek bir eşleşme seçebilirsin.') :
+    batch.takeout.places.length ? msg('Bu dosya arşivindeki kayıtlarla zaten eşleşiyor.') : msg('Değerlendirmelerin için eşleşen yeni bilgi bulunamadı.');
 }
 
 function rebuildTakeout(focusedId) {
@@ -1423,7 +1427,7 @@ async function openTakeoutPreview(batch, info, signal) {
   takeoutDraft = { batch, info, vault, snapshot: archiveSnapshot(vault), decisions: new Map() };
   $('takeout-reviews').checked = true;
   rebuildTakeout();
-  takeoutFeedback(batch.issues.length ? `${amount(batch.issues.length)} dosya okunamadı.` : '', batch.issues);
+  takeoutFeedback(batch.issues.length ? msg`${amount(batch.issues.length)} dosya okunamadı.` : '', batch.issues);
   $('import-dialog').close();
   $('takeout-dialog').showModal();
 }
@@ -1439,7 +1443,7 @@ async function applyTakeout() {
     await updateVault(vault => {
       if (archiveSnapshot(vault) !== draft.snapshot) {
         latest = vault;
-        throw new Error('Arşiv güncellendi.');
+        throw new Error(msg('Arşiv güncellendi.'));
       }
       return recordImport(vault, draft.plan.vault, {
         ...draft.info, added: summary.added, updated: summary.updated, reviews: summary.reviews,
@@ -1451,14 +1455,14 @@ async function applyTakeout() {
     render();
     $('takeout-dialog').close();
     const counts = [];
-    if (summary.added) counts.push(`${amount(summary.added)} yeni yer eklendi`);
-    if (summary.updated) counts.push(`${amount(summary.updated)} yer tamamlandı`);
-    if (pending) counts.push(`${amount(pending)} yer bekletildi`);
-    if (draft.plan.forgotten.length) counts.push(`${amount(draft.plan.forgotten.length)} yer daha önce sildiğin için eklenmedi`);
-    let message = counts.length ? `${counts.join(', ')}.` : 'Takeout arşivi işlendi.';
+    if (summary.added) counts.push(msg`${amount(summary.added)} yeni yer eklendi`);
+    if (summary.updated) counts.push(msg`${amount(summary.updated)} yer tamamlandı`);
+    if (pending) counts.push(msg`${amount(pending)} yer bekletildi`);
+    if (draft.plan.forgotten.length) counts.push(msg`${amount(draft.plan.forgotten.length)} yer daha önce sildiğin için eklenmedi`);
+    let message = counts.length ? `${counts.join(', ')}.` : msg('Takeout arşivi işlendi.');
     const proposal = categoryProposal(draft.plan.observed);
     message += proposal.message + coverageNotice(draft.info.id);
-    if (!storage.persistent) message += ' Bu oturumu kapatmadan önce JSON yedeği indir.';
+    if (!storage.persistent) message += msg(' Bu oturumu kapatmadan önce JSON yedeği indir.');
     notice(message, draft.batch.issues, Boolean(pending || draft.batch.issues.length || !storage.persistent),
       { canOpenHistory: true, canBackup: backupReminder(), categorize: proposal.scope, restore: draft.plan.forgotten.length ? draft.info.id : '' });
     void runAutoBackup(false);
@@ -1467,9 +1471,9 @@ async function applyTakeout() {
       draft.vault = latest;
       draft.snapshot = archiveSnapshot(latest);
       rebuildTakeout();
-      takeoutFeedback('Arşiv bu sırada güncellendi. Yeni özeti kontrol edip tekrar uygula.');
+      takeoutFeedback(msg('Arşiv bu sırada güncellendi. Yeni özeti kontrol edip tekrar uygula.'));
     } else {
-      takeoutFeedback('Arşive yazılamadı.', [{ name: 'Kayıt', message: error.message }]);
+      takeoutFeedback(msg('Arşive yazılamadı.'), [{ name: msg('Kayıt'), message: error.message }]);
     }
   } finally {
     state.writing = false;
@@ -1486,13 +1490,13 @@ function showGuide(section) {
 
 function showDemo() {
   const sample = 'Name,Full address,City,Country,Lists,PlacesVault category,Note\n' +
-    'Akasya Fırını,Chamberí,Madrid,İspanya,Hafta sonu,Yeme içme,Kahvaltı için\n' +
-    'Çınar Parkı,Retiro,Madrid,İspanya,Hafta sonu,Açık hava,Sabah yürüyüşü\n' +
-    'Defter Kitabevi,Centro,Madrid,İspanya,Gitmek istediklerim,Alışveriş,\n' +
-    'Kıyı Bahçesi,Pangrati,Atina,Yunanistan,Atina,Açık hava,\n' +
-    'Meydan Kahvesi,Koukaki,Atina,Yunanistan,Atina | Gitmek istediklerim,Yeme içme,\n' +
-    'Terrazas Sergi Alanı,Arganzuela,Madrid,İspanya,Gitmek istediklerim,,Sergi programına bak\n';
-  const incoming = parseCsv(sample, 'Örnek liste.csv');
+    msg('Akasya Fırını,Chamberí,Madrid,İspanya,Hafta sonu,Yeme içme,Kahvaltı için\n') +
+    msg('Çınar Parkı,Retiro,Madrid,İspanya,Hafta sonu,Açık hava,Sabah yürüyüşü\n') +
+    msg('Defter Kitabevi,Centro,Madrid,İspanya,Gitmek istediklerim,Alışveriş,\n') +
+    msg('Kıyı Bahçesi,Pangrati,Atina,Yunanistan,Atina,Açık hava,\n') +
+    msg('Meydan Kahvesi,Koukaki,Atina,Yunanistan,Atina | Gitmek istediklerim,Yeme içme,\n') +
+    msg('Terrazas Sergi Alanı,Arganzuela,Madrid,İspanya,Gitmek istediklerim,,Sergi programına bak\n');
+  const incoming = parseCsv(sample, msg('Örnek liste.csv'));
   state.demo = mergeImport(emptyVault(), incoming.places, []);
   resetView();
   $('notice').hidden = true;
@@ -1508,17 +1512,17 @@ function refreshExports() {
   const places = selectedForExport();
   const count = places.filter(hasCoordinates).length;
   // Map formats can only carry places with coordinates, so the cards say how many are left out.
-  const mapCopy = purpose => !count ? 'Bu kapsamda koordinatlı yer yok.' :
-    [`${amount(count)} yer`, purpose, ...(count < places.length ? [`${amount(places.length - count)} yer koordinatsız`] : [])].join(' · ');
-  $('export-csv-count').textContent = `${amount(places.length)} yer · Excel, Numbers veya Google E-Tablolar`;
+  const mapCopy = purpose => !count ? msg('Bu kapsamda koordinatlı yer yok.') :
+    [msg`${amount(count)} yer`, purpose, ...(count < places.length ? [msg`${amount(places.length - count)} yer koordinatsız`] : [])].join(' · ');
+  $('export-csv-count').textContent = msg`${amount(places.length)} yer · Excel, Numbers veya Google E-Tablolar`;
   $('export-kml-count').textContent = mapCopy('Google My Maps, Google Earth, Organic Maps');
   $('export-kml').disabled = !count;
-  $('export-geo-count').textContent = mapCopy('Harita ve veri araçları');
+  $('export-geo-count').textContent = mapCopy(msg('Harita ve veri araçları'));
   $('export-geo').disabled = !count;
-  $('export-gpx-count').textContent = mapCopy('Telefondaki çevrimdışı harita uygulamaları');
+  $('export-gpx-count').textContent = mapCopy(msg('Telefondaki çevrimdışı harita uygulamaları'));
   $('export-gpx').disabled = !count;
   document.querySelector('[data-action="export-csv"]').disabled = !places.length;
-  $('export-print-count').textContent = `${amount(places.length)} yer · Yazdırma penceresi açılır`;
+  $('export-print-count').textContent = msg`${amount(places.length)} yer · Yazdırma penceresi açılır`;
   $('export-print').disabled = !places.length;
   $('print-notes-field').hidden = !places.some(place => place.note);
 }
@@ -1527,13 +1531,13 @@ function openExport() {
   const { places, categories, importHistory } = visibleVault();
   const selected = state.results.filter(place => state.selected.has(place.id));
   exportDraft = { all: places, current: state.results, selected, categories, importHistory, view: $('view-title').textContent };
-  const options = [new Option(`Tüm arşiv (${amount(places.length)} yer)`, 'all')];
-  if (state.results.length !== places.length) options.unshift(new Option(`Mevcut görünüm (${amount(state.results.length)} yer)`, 'current'));
-  if (selected.length) options.unshift(new Option(`Seçili yerler (${amount(selected.length)})`, 'selected'));
+  const options = [new Option(msg`Tüm arşiv (${amount(places.length)} yer)`, 'all')];
+  if (state.results.length !== places.length) options.unshift(new Option(msg`Mevcut görünüm (${amount(state.results.length)} yer)`, 'current'));
+  if (selected.length) options.unshift(new Option(msg`Seçili yerler (${amount(selected.length)})`, 'selected'));
   $('export-scope').replaceChildren(...options);
   $('export-scope').value = options[0].value;
   $('print-notes').checked = false;
-  $('export-json-count').textContent = `${amount(places.length)} yer · Kategoriler, notlar ve geçmişle tam yedek`;
+  $('export-json-count').textContent = msg`${amount(places.length)} yer · Kategoriler, notlar ve geçmişle tam yedek`;
   refreshExports();
   $('export-dialog').showModal();
 }
@@ -1560,7 +1564,7 @@ function printPlaces() {
   const title = scope.replace(/ \([^)]*\)$/, '');
   const header = node('header', 'printed-header');
   header.append(node('p', 'printed-brand', 'PlacesVault'), node('h1', '', title),
-    node('p', 'printed-meta', `${amount(places.length)} yer · ${new Intl.DateTimeFormat('tr', { dateStyle: 'medium' }).format(Date.now())}`));
+    node('p', 'printed-meta', msg`${amount(places.length)} yer · ${new Intl.DateTimeFormat(uiLocale, { dateStyle: 'medium' }).format(Date.now())}`));
   const withNotes = !$('print-notes-field').hidden && $('print-notes').checked;
   // With more than one category the sheet reads like a trip plan: one numbered list per category, uncategorized last.
   const groups = new Map();
@@ -1579,7 +1583,7 @@ function printPlaces() {
       google.href = target.url;
       links.append(google);
       if (hasCoordinates(place)) {
-        const apple = node('a', '', 'Apple Haritalar’da aç');
+        const apple = node('a', '', msg('Apple Haritalar’da aç'));
         apple.href = appleMapsLink(place);
         links.append(' · ', apple);
       }
@@ -1589,7 +1593,7 @@ function printPlaces() {
     }
     if (!grouped) return list;
     const section = node('section', 'printed-group');
-    section.append(node('h2', 'printed-category', `${category || 'Kategorisiz'} · ${amount(members.length)} yer`), list);
+    section.append(node('h2', 'printed-category', msg`${category || msg('Kategorisiz')} · ${amount(members.length)} yer`), list);
     return section;
   });
   $('print-sheet').replaceChildren(header, ...sections);
@@ -1604,7 +1608,7 @@ function runExport(action) {
     case 'export-gpx': download('gpx', 'application/gpx+xml', exportGpx(selectedForExport())); break;
     case 'export-kml': {
       // Map apps show the document name as the list name, so it follows the chosen scope.
-      const title = { all: 'PlacesVault', current: exportDraft.view, selected: 'Seçili yerler' }[$('export-scope').value];
+      const title = { all: 'PlacesVault', current: exportDraft.view, selected: msg('Seçili yerler') }[$('export-scope').value];
       download('kml', 'application/vnd.google-earth.kml+xml', exportKml(selectedForExport(), title));
       break;
     }
@@ -1624,12 +1628,12 @@ const canAutoBackup = () => location.protocol === 'chrome-extension:' && Boolean
 
 function renderBackupStatus() {
   const { lastAt, stale } = backupState(state.vault);
-  $('storage-mode').textContent = storage.persistent ? 'Yalnız bu tarayıcıda' : 'Geçici oturum';
+  $('storage-mode').textContent = storage.persistent ? msg('Yalnız bu tarayıcıda') : msg('Geçici oturum');
   $('storage-label').title = storage.persistent ?
-    'Yerlerin hiçbir sunucuya gönderilmez, yalnız bu tarayıcıda durur. Başka bir bilgisayara ya da tarayıcıya taşımak için yedek indir.' :
-    'Tarayıcı kalıcı kayıt açamadı. Sayfayı kapatınca yerlerin silinir; önce yedek indir.';
-  $('backup-status-detail').textContent = !storage.persistent ? 'Kapatmadan önce yedek indir' :
-    lastAt ? `Son yedek ${backupAge(lastAt)}` : 'Henüz yedek yok';
+    msg('Yerlerin hiçbir sunucuya gönderilmez, yalnız bu tarayıcıda durur. Başka bir bilgisayara ya da tarayıcıya taşımak için yedek indir.') :
+    msg('Tarayıcı kalıcı kayıt açamadı. Sayfayı kapatınca yerlerin silinir; önce yedek indir.');
+  $('backup-status-detail').textContent = !storage.persistent ? msg('Kapatmadan önce yedek indir') :
+    lastAt ? msg`Son yedek ${backupAge(lastAt)}` : msg('Henüz yedek yok');
   $('storage-label').classList.toggle('volatile', !storage.persistent || stale);
 }
 
@@ -1637,8 +1641,8 @@ function renderBackup() {
   const { lastAt, auto, stale } = backupState(state.vault);
   const places = state.vault.places.length;
   $('backup-summary').textContent = lastAt ?
-    `Son yedek: ${historyDateFormat.format(lastAt)} · ${backupAge(lastAt)}` :
-    places ? `Henüz yedek yok. ${amount(places)} yer yalnız bu tarayıcıda duruyor.` : 'Arşivin boş. Yer ekledikten sonra yedek alabilirsin.';
+    msg`Son yedek: ${historyDateFormat.format(lastAt)} · ${backupAge(lastAt)}` :
+    places ? msg`Henüz yedek yok. ${amount(places)} yer yalnız bu tarayıcıda duruyor.` : msg('Arşivin boş. Yer ekledikten sonra yedek alabilirsin.');
   $('backup-summary').classList.toggle('warning', stale);
   $('backup-now').disabled = state.writing || !places;
   $('auto-backup-field').hidden = !canAutoBackup();
@@ -1665,7 +1669,7 @@ async function noteBackup(now) {
   try {
     await updateVault(vault => recordBackup(vault, now), true);
   } catch {
-    notice('Yedek indirildi ama yedek tarihi kaydedilemedi.', [], true);
+    notice(msg('Yedek indirildi ama yedek tarihi kaydedilemedi.'), [], true);
   }
   // Archive health counts a missing backup among the things to look at, so it changes with the backup too.
   renderHealth(visibleVault());
@@ -1677,7 +1681,7 @@ async function backupNow() {
   const now = Date.now();
   saveFile(backupFileName(now), 'application/json', backupContent(state.vault, now));
   await noteBackup(now);
-  if (!$('backup-dialog').open) notice('Yedek indirildi. Dosyayı arşivinden ayrı bir yerde sakla.');
+  if (!$('backup-dialog').open) notice(msg('Yedek indirildi. Dosyayı arşivinden ayrı bir yerde sakla.'));
 }
 
 // Weekly backups need Chrome's downloads permission, which the person grants from the backup dialog.
@@ -1689,9 +1693,9 @@ async function runAutoBackup(announce) {
   try {
     await downloads.download({ url, filename: `${backupFolder}/${backupFileName(now)}`, conflictAction: 'uniquify', saveAs: false });
     await noteBackup(now);
-    if (announce) notice(`Haftalık yedek İndirilenler/${backupFolder} klasörüne kaydedildi.`);
+    if (announce) notice(msg`Haftalık yedek İndirilenler/${backupFolder} klasörüne kaydedildi.`);
   } catch {
-    notice('Haftalık yedek alınamadı. Yedekleme penceresinden elle yedek indirebilirsin.', [], true);
+    notice(msg('Haftalık yedek alınamadı. Yedekleme penceresinden elle yedek indirebilirsin.'), [], true);
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
@@ -1703,7 +1707,7 @@ async function toggleAutoBackup(event) {
   try {
     // Chrome only shows the permission prompt while the click is still being handled.
     const granted = enabled ? await chrome.permissions.request({ permissions: ['downloads'] }) : true;
-    if (!granted) throw new Error('Otomatik yedek için Chrome’un indirme iznine ihtiyaç var.');
+    if (!granted) throw new Error(msg('Otomatik yedek için Chrome’un indirme iznine ihtiyaç var.'));
     if (!enabled) void chrome.permissions.remove({ permissions: ['downloads'] }).catch(() => {});
     await updateVault(vault => setAutoBackup(vault, enabled), true);
     renderHealth(visibleVault());
@@ -1711,11 +1715,11 @@ async function toggleAutoBackup(event) {
     if (enabled) await runAutoBackup(false);
   } catch (error) {
     event.target.checked = !enabled;
-    backupError(error.message || 'Ayar kaydedilemedi.');
+    backupError(error.message || msg('Ayar kaydedilemedi.'));
   }
 }
 
-const dayFormat = new Intl.DateTimeFormat('tr', { day: 'numeric', month: 'long', year: 'numeric' });
+const dayFormat = new Intl.DateTimeFormat(uiLocale, { day: 'numeric', month: 'long', year: 'numeric' });
 
 // The backup file comes first; the two ways to use it are then described with what each would change.
 async function prepareRestore(file) {
@@ -1723,21 +1727,21 @@ async function prepareRestore(file) {
   $('restore-confirm').hidden = true;
   restoreDraft = null;
   try {
-    if (file.size > 24 * 1024 * 1024) throw new Error('Yedek dosyası 24 MB sınırını aşıyor.');
+    if (file.size > 24 * 1024 * 1024) throw new Error(msg('Yedek dosyası 24 MB sınırını aşıyor.'));
     const backup = parseJson(await file.text(), file.name);
-    if (!backup.backup) throw new Error('Bu dosya bir PlacesVault yedeği değil. İndir menüsünden alınan JSON yedeğini seç.');
+    if (!backup.backup) throw new Error(msg('Bu dosya bir PlacesVault yedeği değil. İndir menüsünden alınan JSON yedeğini seç.'));
     const vault = state.vault;
     const merged = mergeImport(vault, backup.places, backup.categories, { deleted: deletedPlaces(vault) });
     // Places in the archive that the backup does not have would go with a replacement.
     const newer = mergeImport({ places: backup.places, categories: backup.categories }, vault.places, []).added;
     restoreDraft = { backup, file, added: merged.added };
-    $('restore-file').textContent = `Yedekte ${amount(backup.places.length)} yer var` +
+    $('restore-file').textContent = msg`Yedekte ${amount(backup.places.length)} yer var` +
       `${backup.exportedAt ? ` (${dayFormat.format(backup.exportedAt)})` : ''}.`;
-    $('restore-merge-detail').textContent = (merged.added ? `${amount(merged.added)} yer eklenir; şu anki yerlerin kalır.` :
-      'Yedekteki yerlerin hepsi arşivinde; notları ve kategorileri birleşir.') +
-      (merged.forgotten.length ? ` Sildiğin ${amount(merged.forgotten.length)} yer eklenmez.` : '');
-    $('restore-summary').textContent = !vault.places.length ? 'Yedekteki yerler yüklenir.' :
-      `${newer ? `Sonradan eklenen ${amount(newer)} yer silinir.` : 'Arşivin yedekteki haline döner.'} Önce şu anki arşivin yedeği iner.`;
+    $('restore-merge-detail').textContent = (merged.added ? msg`${amount(merged.added)} yer eklenir; şu anki yerlerin kalır.` :
+      msg('Yedekteki yerlerin hepsi arşivinde; notları ve kategorileri birleşir.')) +
+      (merged.forgotten.length ? msg` Sildiğin ${amount(merged.forgotten.length)} yer eklenmez.` : '');
+    $('restore-summary').textContent = !vault.places.length ? msg('Yedekteki yerler yüklenir.') :
+      msg`${newer ? msg`Sonradan eklenen ${amount(newer)} yer silinir.` : msg('Arşivin yedekteki haline döner.')} Önce şu anki arşivin yedeği iner.`;
     $('restore-merge').checked = true;
     drawRestoreChoice();
     $('restore-confirm').hidden = false;
@@ -1750,7 +1754,7 @@ async function prepareRestore(file) {
 function drawRestoreChoice() {
   const replace = $('restore-replace').checked;
   const added = restoreDraft?.added || 0;
-  $('restore-apply').textContent = replace ? 'Arşivi değiştir' : added ? `${amount(added)} yeri ekle` : 'Birleştir';
+  $('restore-apply').textContent = replace ? msg('Arşivi değiştir') : added ? msg`${amount(added)} yeri ekle` : msg('Birleştir');
   $('restore-apply').classList.toggle('danger-strong', replace);
   $('restore-apply').classList.toggle('primary', !replace);
 }
@@ -1774,7 +1778,7 @@ async function applyReplace() {
   const now = Date.now();
   const previous = state.vault.places.length;
   try {
-    if (previous) saveFile(`PlacesVault-onceki-arsiv-${new Date(now).toISOString().slice(0, 10)}.json`, 'application/json', backupContent(state.vault, now));
+    if (previous) saveFile(msg`PlacesVault-onceki-arsiv-${new Date(now).toISOString().slice(0, 10)}.json`, 'application/json', backupContent(state.vault, now));
     await updateVault(vault => ({ ...replaceWithBackup(vault, draft), ...recordBackup(vault, now) }), true);
     restoreDraft = null;
     state.demo = null;
@@ -1782,9 +1786,9 @@ async function applyReplace() {
     resetView();
     $('backup-dialog').close();
     render();
-    notice(`Arşiv yedekteki haline döndü: ${amount(state.vault.places.length)} yer.${previous ? ' Önceki arşivin yedeği indirildi.' : ''}`);
+    notice(msg`Arşiv yedekteki haline döndü: ${amount(state.vault.places.length)} yer.${previous ? msg(' Önceki arşivin yedeği indirildi.') : ''}`);
   } catch (error) {
-    backupError(`Arşiv değiştirilemedi. ${error.message}`);
+    backupError(msg`Arşiv değiştirilemedi. ${error.message}`);
   } finally {
     state.writing = false;
     $('restore-apply').disabled = false;
@@ -1819,21 +1823,21 @@ function sourceDetails(place) {
   const myReview = place.myReview;
   const target = mapTarget(place);
   const facts = [
-    ['Kaynak listeler', place.lists.join(', ')], ['Kaynak etiketleri', place.tags.join(', ')], ['Google kategorisi', place.sourceCategory],
-    ['Türün kaynağı', { list: 'Haritalar listesi', details: 'Haritalar ayrıntı paneli' }[place.categoryLabelSource]],
-    ['Haritalar’daki durum', sourceStatusLabels[place.sourceStatus]],
-    ['Bölge', place.region], ['Ülke', place.country], ['Google puanı', rating === null ? place.rating : `${amount(rating)} / 5`],
-    ['Yorum sayısı', reviews === null ? place.reviewCount : amount(reviews)],
-    ['Benim Google puanım', myReview?.rating == null ? '' : `${amount(myReview.rating)} / 5`],
-    ['Benim Google yorumum', myReview?.text], ['Değerlendirme tarihi', myReview?.date],
-    ['Telefon', place.phone], ['Saatler', place.hours], ['Kaynak tarihi', place.published],
-    ['Google’a kaydedildi', place.savedAt ? historyDateFormat.format(place.savedAt) : ''],
-    ['Arşive eklendi', place.addedAt ? historyDateFormat.format(place.addedAt) : ''], ['Place ID', place.placeId],
-    ['Koordinat', place.latitude === null ? '' : `${place.latitude}, ${place.longitude}`],
-    ['Kaynak notları', place.sourceNotes.map(note => note.list ? `${note.list}: ${note.text}` : note.text).join('\n')],
-    ['Web sitesi', place.website || (!mapsLink(place.mapsUrl) ? safeLink(place.mapsUrl) : ''), 'Siteyi aç'],
-    ['Fotoğraf', place.photoUrl, 'Fotoğrafı aç'],
-    ['Google Haritalar', target.url, mapActionLabels[target.kind]],
+    [msg('Kaynak listeler'), place.lists.join(', ')], [msg('Kaynak etiketleri'), place.tags.join(', ')], [msg('Google kategorisi'), place.sourceCategory],
+    [msg('Türün kaynağı'), { list: msg('Haritalar listesi'), details: msg('Haritalar ayrıntı paneli') }[place.categoryLabelSource]],
+    [msg('Haritalar’daki durum'), sourceStatusLabels[place.sourceStatus]],
+    [msg('Bölge'), place.region], [msg('Ülke'), place.country], [msg('Google puanı'), rating === null ? place.rating : `${amount(rating)} / 5`],
+    [msg('Yorum sayısı'), reviews === null ? place.reviewCount : amount(reviews)],
+    [msg('Benim Google puanım'), myReview?.rating == null ? '' : `${amount(myReview.rating)} / 5`],
+    [msg('Benim Google yorumum'), myReview?.text], [msg('Değerlendirme tarihi'), myReview?.date],
+    [msg('Telefon'), place.phone], [msg('Saatler'), place.hours], [msg('Kaynak tarihi'), place.published],
+    [msg('Google’a kaydedildi'), place.savedAt ? historyDateFormat.format(place.savedAt) : ''],
+    [msg('Arşive eklendi'), place.addedAt ? historyDateFormat.format(place.addedAt) : ''], ['Place ID', place.placeId],
+    [msg('Koordinat'), place.latitude === null ? '' : `${place.latitude}, ${place.longitude}`],
+    [msg('Kaynak notları'), place.sourceNotes.map(note => note.list ? `${note.list}: ${note.text}` : note.text).join('\n')],
+    [msg('Web sitesi'), place.website || (!mapsLink(place.mapsUrl) ? safeLink(place.mapsUrl) : ''), msg('Siteyi aç')],
+    [msg('Fotoğraf'), place.photoUrl, msg('Fotoğrafı aç')],
+    [msg('Google Haritalar'), target.url, mapActionLabels[target.kind]],
   ];
   const details = $('source-details');
   details.replaceChildren();
@@ -1861,7 +1865,7 @@ function editPlace(id, draft) {
     formValue(form, key).value = key === 'personalTags' ? value.join(', ') : value;
   }
   for (const field of ['name', 'mapsUrl', 'rating', 'reviewCount']) formValue(form, field).removeAttribute('aria-invalid');
-  $('place-title').textContent = place ? 'Yeri düzenle' : 'Yeni yer';
+  $('place-title').textContent = place ? msg('Yeri düzenle') : msg('Yeni yer');
   $('place-link-details').open = !place || !directMapLink(place);
   $('delete-place').hidden = !place;
   $('place-nearby').hidden = !hasCoordinates(place);
@@ -1892,7 +1896,7 @@ function showNearby() {
 }
 
 function openNearby(origin) {
-  state.view = { type: 'nearby', originId: origin.id, name: `${origin.name} çevresi`, radius: 5 };
+  state.view = { type: 'nearby', originId: origin.id, name: msg`${origin.name} çevresi`, radius: 5 };
   state.sort = 'distance';
   resetFilters();
   pushRoute = true;
@@ -1910,13 +1914,13 @@ async function openQuickAddFromLink() {
     const draft = values[key];
     if (location.hash !== `${quickAddHash}${token}`) return;
     if (!draft || draft.expires < Date.now()) {
-      notice('Yer taslağının süresi geçti. Seçili yeri yeniden ekleyebilirsin.', [], true);
+      notice(msg('Yer taslağının süresi geçti. Seçili yeri yeniden ekleyebilirsin.'), [], true);
       return;
     }
     quickAddToken = token;
     editPlace('', { name: draft.name, mapsUrl: draft.mapsUrl });
   } catch {
-    notice('Yer taslağı açılamadı. Yer ekle düğmesiyle devam edebilirsin.', [], true);
+    notice(msg('Yer taslağı açılamadı. Yer ekle düğmesiyle devam edebilirsin.'), [], true);
   }
 }
 
@@ -1942,7 +1946,7 @@ function pasteRatingLine(event) {
     input.removeAttribute('aria-invalid');
   }
   $('place-error').hidden = true;
-  $('place-metrics-feedback').textContent = 'Değerler dolduruldu. Kontrol edip Kaydet’e tıkla.';
+  $('place-metrics-feedback').textContent = msg('Değerler dolduruldu. Kontrol edip Kaydet’e tıkla.');
   $('place-metrics-feedback').hidden = false;
 }
 
@@ -1960,7 +1964,7 @@ async function submitChange(dialog, change, completed) {
     render();
     if (document.activeElement === document.body) $('view-title').focus();
   } catch (error) {
-    feedback.textContent = error.message || 'Değişiklik arşive kaydedilemedi.';
+    feedback.textContent = error.message || msg('Değişiklik arşive kaydedilemedi.');
     feedback.hidden = false;
   } finally {
     state.writing = false;
@@ -1977,7 +1981,7 @@ function savePlace(event) {
   const fields = placeFormFields(form, initial);
   if (!fields.name || (fields.mapsUrl && !mapsLink(fields.mapsUrl))) {
     const invalidField = !fields.name ? 'name' : 'mapsUrl';
-    $('place-error').textContent = !fields.name ? 'Yer adını gir.' : 'Google Haritalar’dan geçerli bir bağlantı yapıştır.';
+    $('place-error').textContent = !fields.name ? msg('Yer adını gir.') : msg('Google Haritalar’dan geçerli bir bağlantı yapıştır.');
     $('place-error').hidden = false;
     if (invalidField === 'mapsUrl') $('place-link-details').open = true;
     formValue(form, invalidField).setAttribute('aria-invalid', 'true');
@@ -1986,8 +1990,8 @@ function savePlace(event) {
   }
   fields.mapsUrl = mapsLink(fields.mapsUrl);
   for (const [field, parse, message] of [
-    ['rating', ratingValue, 'Google puanını 1 ile 5 arasında gir. Örneğin 4,7.'],
-    ['reviewCount', reviewCountValue, 'Yorum sayısını 0 veya daha büyük bir tam sayı olarak gir.'],
+    ['rating', ratingValue, msg('Google puanını 1 ile 5 arasında gir. Örneğin 4,7.')],
+    ['reviewCount', reviewCountValue, msg('Yorum sayısını 0 veya daha büyük bir tam sayı olarak gir.')],
   ]) {
     if (!fields[field] || fields[field] === initial[field]) continue;
     const value = parse(fields[field]);
@@ -2011,23 +2015,23 @@ function savePlace(event) {
         const existing = googlePlaceKeys(item);
         return compatiblePlaceKeys(keys, existing) && keys.some(key => existing.includes(key));
       });
-      if (alreadySaved) throw new Error('Bu yer arşivinde zaten var. Adıyla arayarak mevcut kaydı düzenleyebilirsin.');
+      if (alreadySaved) throw new Error(msg('Bu yer arşivinde zaten var. Adıyla arayarak mevcut kaydı düzenleyebilirsin.'));
       const category = vault.categories.find(name => sameLabel(name, place.category)) || place.category;
       const { places, categories } = mergeImport(vault, [{ ...place, category }], []);
       return { places, categories, deleted: forgetDeletion(vault, place) };
     }, () => {
       resetView();
-      notice('Yer arşive eklendi.');
+      notice(msg('Yer arşive eklendi.'));
     });
     return;
   }
   const changed = Object.fromEntries(Object.entries(fields).filter(([key, value]) => !sameValue(value, initial[key])));
   void submitChange('place', vault => {
     const previous = vault.places.find(place => place.id === edited.id);
-    if (!previous) throw new Error('Bu yer başka bir sekmede silindi.');
+    if (!previous) throw new Error(msg('Bu yer başka bir sekmede silindi.'));
     const latest = editablePlace(previous);
     if (Object.entries(changed).some(([key, value]) => !sameValue(latest[key], initial[key]) && !sameValue(latest[key], value))) {
-      throw new Error('Düzenlediğin alanlardan biri başka bir sekmede değişti. Güncel kaydı görmek için yeri tekrar aç.');
+      throw new Error(msg('Düzenlediğin alanlardan biri başka bir sekmede değişti. Güncel kaydı görmek için yeri tekrar aç.'));
     }
     const updated = {
       ...(Object.hasOwn(changed, 'category') ? setManualCategory(previous, changed.category) : previous),
@@ -2036,12 +2040,12 @@ function savePlace(event) {
     if (changed.mapsUrl) {
       const location = makePlace({ name: updated.name, mapsUrl: changed.mapsUrl });
       if (!compatiblePlaceKeys(googlePlaceKeys(previous), googlePlaceKeys(location))) {
-        throw new Error('Bu bağlantı farklı bir Google Haritalar yerine ait.');
+        throw new Error(msg('Bu bağlantı farklı bir Google Haritalar yerine ait.'));
       }
       const locationKeys = googlePlaceKeys(location);
       if (vault.places.some(other => other.id !== updated.id &&
         locationKeys.some(key => googlePlaceKeys(other).includes(key)))) {
-        throw new Error('Bu Haritalar bağlantısı arşivinde başka bir yere kayıtlı.');
+        throw new Error(msg('Bu Haritalar bağlantısı arşivinde başka bir yere kayıtlı.'));
       }
       if (updated.latitude === null) {
         updated.latitude = location.latitude;
@@ -2056,7 +2060,7 @@ function savePlace(event) {
       places: vault.places.map(place => place.id === updated.id ? updated : place),
       categories: uniqueLabels([...vault.categories, updated.category]),
     };
-  }, () => notice('Yer kaydedildi.'));
+  }, () => notice(msg('Yer kaydedildi.')));
 }
 
 // Deleting can be undone from the notice, so one place goes at once; several at a time are confirmed first.
@@ -2064,25 +2068,25 @@ const busy = () => state.writing || state.importBusy;
 
 async function removePlaces(ids, fromDialog = false) {
   if (busy()) return;
-  if (ids.size > 1 && !await ask(`${amount(ids.size)} yer silinsin mi?`,
-    'Yerler arşivden çıkar ve Google listelerini yeniden aktarınca geri gelmez. Bildirimdeki Geri al ile vazgeçebilirsin.', 'Sil')) return;
+  if (ids.size > 1 && !await ask(msg`${amount(ids.size)} yer silinsin mi?`,
+    msg('Yerler arşivden çıkar ve Google listelerini yeniden aktarınca geri gelmez. Bildirimdeki Geri al ile vazgeçebilirsin.'), msg('Sil'))) return;
   const demo = state.demo !== null;
   let removed;
   const change = vault => {
     const result = deletePlaces(vault, ids);
-    if (!result.removed.length) throw new Error('Bu yer başka bir sekmede silindi.');
+    if (!result.removed.length) throw new Error(msg('Bu yer başka bir sekmede silindi.'));
     removed = result.removed;
     return result.vault;
   };
   const completed = () => {
     for (const id of ids) state.selected.delete(id);
-    notice(removed.length === 1 ? 'Yer silindi. Listeyi yeniden aktarınca geri gelmez.' :
-      `${amount(removed.length)} yer silindi. Listeleri yeniden aktarınca geri gelmezler.`, [], false, { deleted: { places: removed, demo } });
+    notice(removed.length === 1 ? msg('Yer silindi. Listeyi yeniden aktarınca geri gelmez.') :
+      msg`${amount(removed.length)} yer silindi. Listeleri yeniden aktarınca geri gelmezler.`, [], false, { deleted: { places: removed, demo } });
   };
   if (fromDialog) return void submitChange('place', change, completed);
   const row = document.activeElement?.closest('#places-body tr');
   const position = row ? [...$('places-body').children].indexOf(row) : -1;
-  await writeChange(change, completed, 'Yer silinemedi.');
+  await writeChange(change, completed, msg('Yer silinemedi.'));
   if (removed) focusAfterDelete(position);
 }
 
@@ -2102,7 +2106,7 @@ async function writeChange(change, completed, failure) {
     completed();
     render();
   } catch (error) {
-    notice(failure, [{ name: 'Kayıt', message: error.message }], true);
+    notice(failure, [{ name: msg('Kayıt'), message: error.message }], true);
   } finally {
     state.writing = false;
   }
@@ -2121,8 +2125,8 @@ function removeFromCategory() {
     }),
   }), () => {
     state.selected.clear();
-    notice(`${amount(removed)} yer ${category} kategorisinden çıkarıldı. Yerler arşivinde kategorisiz olarak duruyor.`);
-  }, 'Kategori değiştirilemedi.');
+    notice(msg`${amount(removed)} yer ${category} kategorisinden çıkarıldı. Yerler arşivinde kategorisiz olarak duruyor.`);
+  }, msg('Kategori değiştirilemedi.'));
 }
 
 async function undoDelete() {
@@ -2131,10 +2135,10 @@ async function undoDelete() {
   state.writing = true;
   try {
     await updateVault(vault => restorePlaces(vault, removed.places));
-    notice(removed.places.length === 1 ? 'Yer arşive geri eklendi.' : `${amount(removed.places.length)} yer arşive geri eklendi.`);
+    notice(removed.places.length === 1 ? msg('Yer arşive geri eklendi.') : msg`${amount(removed.places.length)} yer arşive geri eklendi.`);
     render();
   } catch (error) {
-    notice('Yer geri eklenemedi.', [{ name: 'Kayıt', message: error.message }], true, { deleted: removed });
+    notice(msg('Yer geri eklenemedi.'), [{ name: msg('Kayıt'), message: error.message }], true, { deleted: removed });
   } finally {
     state.writing = false;
     $('notice').querySelector('button')?.focus();
@@ -2156,9 +2160,9 @@ async function restoreForgotten(id) {
     state.demo = null;
     render();
     if ($('history-dialog').open) renderHistory();
-    notice(restored ? `${amount(restored)} yer geri getirildi.` : 'Bu yerler zaten arşivinde.');
+    notice(restored ? msg`${amount(restored)} yer geri getirildi.` : msg('Bu yerler zaten arşivinde.'));
   } catch (error) {
-    notice('Yerler geri getirilemedi.', [{ name: 'Kayıt', message: error.message }], true);
+    notice(msg('Yerler geri getirilemedi.'), [{ name: msg('Kayıt'), message: error.message }], true);
   } finally {
     state.writing = false;
   }
@@ -2172,22 +2176,22 @@ async function restoreForgotten(id) {
 function openSuggestions(ids = null, ai = null) {
   if (busy() || $('suggestions-dialog').open) return;
   const vault = visibleVault();
-  suggestionDraft = ai ? { groups: ai.plan.groups, guesses: ai.plan.changes, from: ai.plan.from } : categoryPlan(vault, ids || undefined);
+  suggestionDraft = ai ? { groups: ai.plan.groups, guesses: ai.plan.changes, from: ai.plan.from } : categoryPlan(vault, ids || undefined, uiLocale);
   const { groups, guesses } = suggestionDraft;
-  const pool = vault.places.filter(place => !place.category && (!ids || ids.has(place.id)));
+  const pool = suggestionDraft.considered;
   const suggested = planCount(suggestionDraft) + guessCount(suggestionDraft);
-  const editHint = 'Düzenlemek için kategori adına tıkla.';
-  const share = suggested === pool.length ? 'hepsi' : `${amount(suggested)} tanesi`;
+  const editHint = msg('Düzenlemek için kategori adına tıkla.');
+  const share = suggested === pool ? msg('hepsi') : msg`${amount(suggested)} tanesi`;
   $('suggestions-caption').textContent = ai ? `${aiReport(ai)} ${editHint}` : suggested ?
-    `${ids ? 'Son eklenen' : 'Kategorisiz'} ${amount(pool.length)} yerin ${share} için öneri bulundu. ${editHint}` :
-    'Şu an önerilecek bir kategori yok.';
-  $('suggestions-title').textContent = ai ? 'Yapay zekanın önerileri' : 'Kategorilere ayır';
+    msg`${ids ? msg('Son eklenen') : msg('Kategorisiz')} ${amount(pool)} yerin ${share} için öneri bulundu. ${editHint}` :
+    msg('Şu an önerilecek bir kategori yok.');
+  $('suggestions-title').textContent = ai ? msg('Yapay zekanın önerileri') : msg('Kategorilere ayır');
   $('suggestions-ai-back').hidden = !ai;
-  $('suggestions-ai-back-label').textContent = 'Yapay zekanın cevabı';
-  $('unsure-title-text').textContent = ai ? 'Kategorisi değişecekler' : 'Kontrol etmen gerekenler';
-  $('unsure-hint').textContent = ai ? 'Bu yerlerin zaten bir kategorisi var. Yapay zekanın önerisini doğru bulduklarını işaretle.' :
-    'Google türü olmayan yerlerin kategorisi adlarından ya da liste adlarından tahmin edildi. Doğru bulduğun kategorileri işaretle.';
-  $('suggestions-close').textContent = suggested ? 'Vazgeç' : 'Kapat';
+  $('suggestions-ai-back-label').textContent = msg('Yapay zekanın cevabı');
+  $('unsure-title-text').textContent = ai ? msg('Kategorisi değişecekler') : msg('Kontrol etmen gerekenler');
+  $('unsure-hint').textContent = ai ? msg('Bu yerlerin zaten bir kategorisi var. Yapay zekanın önerisini doğru bulduklarını işaretle.') :
+    msg('Google türü olmayan yerlerin kategorisi adlarından ya da liste adlarından tahmin edildi. Doğru bulduğun kategorileri işaretle.');
+  $('suggestions-close').textContent = suggested ? msg('Vazgeç') : msg('Kapat');
   $('suggestions-error').hidden = true;
   $('suggestions-save').hidden = !suggested;
   const named = new Set(groups.map(group => group.key));
@@ -2204,7 +2208,7 @@ function openSuggestions(ids = null, ai = null) {
 // mixed when only some are, empty when none are. A group with several places lists them with their own checkboxes.
 // A row of places an AI answer would move says where each one is now.
 function suggestionRow(group, guess, editable, moving = false) {
-  const detail = place => moving ? `Şu an: ${place.category}` : place.sourceCategory;
+  const detail = place => moving ? msg`Şu an: ${place.category}` : place.sourceCategory;
   const row = node('li', 'suggestion-group');
   const section = guess ? 'guess' : 'plan';
   row.dataset.group = `${section}:${group.key}`;
@@ -2213,7 +2217,7 @@ function suggestionRow(group, guess, editable, moving = false) {
   checkbox.type = 'checkbox';
   checkbox.checked = !guess;
   checkbox.dataset.groupCheck = section;
-  checkbox.setAttribute('aria-label', `${group.name} kategorisini uygula`);
+  checkbox.setAttribute('aria-label', msg`${group.name} kategorisini uygula`);
   heading.append(checkbox, categoryMark(group.name));
   if (editable) {
     const name = node('input', 'suggestion-name');
@@ -2221,18 +2225,21 @@ function suggestionRow(group, guess, editable, moving = false) {
     name.value = group.name;
     name.maxLength = 60;
     name.dataset.planName = group.key;
-    name.setAttribute('aria-label', 'Kategori adı');
+    name.setAttribute('aria-label', msg('Kategori adı'));
     heading.append(name);
   } else {
     const name = node('strong', 'suggestion-label', group.name);
     name.dataset.nameFor = group.key;
     heading.append(name);
   }
-  if (group.isNew) heading.append(node('span', 'new-label', 'Yeni'));
-  heading.append(node('span', 'muted suggestion-count', `${amount(group.places.length)} yer`));
-  const sample = group.places.slice(0, 3).map(place => moving ? `${place.name} (şu an ${place.category})` : place.name).join(', ');
+  if (group.isNew) heading.append(node('span', 'new-label', msg('Yeni')));
+  heading.append(node('span', 'muted suggestion-count', msg`${amount(group.places.length)} yer`));
+  const sample = group.places.slice(0, 3).map(place => moving ? msg`${place.name} (şu an ${place.category})` : place.name).join(', ');
   const more = group.places.length - 3;
-  row.append(heading, node('p', 'muted suggestion-sample', more > 0 ? `${sample} ve ${amount(more)} yer daha` : sample));
+  row.append(heading, node('p', 'muted suggestion-sample', more > 0 ? msg`${sample} ve ${amount(more)} yer daha` : sample));
+  if (group.places.some(place => suggestionDraft.learnedIds?.has(place.id))) {
+    row.append(node('small', 'learned-note', msg('Önceki onaylarından öğrenildi')));
+  }
   const list = node('ul', 'suggestion-names');
   for (const place of group.places) {
     const item = node('li');
@@ -2249,7 +2256,7 @@ function suggestionRow(group, guess, editable, moving = false) {
   // A single place needs no second checkbox: the row's own one is that place.
   if (group.places.length > 1) {
     const details = node('details');
-    details.append(node('summary', '', 'Yerleri tek tek seç'), list);
+    details.append(node('summary', '', msg('Yerleri tek tek seç')), list);
     row.append(details);
   } else {
     list.hidden = true;
@@ -2289,7 +2296,7 @@ function updateSuggestionTotal(event) {
   if (target) $('suggestions-error').hidden = true;
   const { names, assignments } = suggestionChoices();
   for (const label of dialog.querySelectorAll('[data-name-for]')) label.textContent = names.get(label.dataset.nameFor) || '…';
-  $('suggestions-save').textContent = assignments.size ? `Seçilenleri onayla (${amount(assignments.size)})` : 'Seçilenleri onayla';
+  $('suggestions-save').textContent = assignments.size ? msg`Seçilenleri onayla (${amount(assignments.size)})` : msg('Seçilenleri onayla');
   $('suggestions-save').disabled = state.writing || !assignments.size;
 }
 
@@ -2298,7 +2305,7 @@ function saveSuggestions() {
   if (!suggestionDraft || button.disabled || button.hidden) return;
   const { assignments } = suggestionChoices();
   if ([...assignments.values()].some(name => !name)) {
-    $('suggestions-error').textContent = 'Kategori adı boş kalamaz.';
+    $('suggestions-error').textContent = msg('Kategori adı boş kalamaz.');
     $('suggestions-error').hidden = false;
     [...$('suggestions-dialog').querySelectorAll('[data-plan-name]')].find(input => !input.value.trim())?.focus();
     return;
@@ -2312,12 +2319,12 @@ function saveSuggestions() {
   void submitChange('suggestions', vault => (result = applyCategoryPlan(vault, assignments)).vault, () => {
     const { applied, created } = result;
     if (!applied.size) {
-      notice('Seçtiğin yerler bu arada kategorilendiği için bir şey değişmedi.');
+      notice(msg('Seçtiğin yerler bu arada kategorilendiği için bir şey değişmedi.'));
       return;
     }
     const categories = new Set([...applied.values()].map(fold)).size;
-    const opened = created.length ? ` ${amount(created.length)} yeni kategori açıldı.` : '';
-    notice(`${amount(applied.size)} yer ${amount(categories)} kategoriye ayrıldı.${opened}`, [], false, { categorized: { applied, created, demo } });
+    const opened = created.length ? msg` ${amount(created.length)} yeni kategori açıldı.` : '';
+    notice(msg`${amount(applied.size)} yer ${amount(categories)} kategoriye ayrıldı.${opened}`, [], false, { categorized: { applied, created, demo } });
   });
 }
 
@@ -2327,16 +2334,16 @@ function saveAiSuggestions(assignments, demo) {
   void submitChange('suggestions', vault => (result = applyAiAnswers(vault, assignments, from)).vault, () => {
     const { applied, created, previous } = result;
     if (!applied.size) {
-      notice('Seçtiğin yerlerin kategorisi bu arada değiştiği için bir şey değişmedi.');
+      notice(msg('Seçtiğin yerlerin kategorisi bu arada değiştiği için bir şey değişmedi.'));
       return;
     }
     const categories = new Set([...applied.values()].map(fold)).size;
     const changed = [...applied.keys()].filter(id => previous.get(id).category).length;
-    const opened = created.length ? ` ${amount(created.length)} yeni kategori açıldı.` : '';
-    const moved = changed ? ` ${amount(changed)} yerin kategorisi değişti.` : '';
+    const opened = created.length ? msg` ${amount(created.length)} yeni kategori açıldı.` : '';
+    const moved = changed ? msg` ${amount(changed)} yerin kategorisi değişti.` : '';
     // The answer is used up; the next part's answer goes into an empty box.
     $('ai-answer').value = '';
-    notice(`${amount(applied.size)} yer ${amount(categories)} kategoriye ayrıldı.${opened}${moved}`, [], false,
+    notice(msg`${amount(applied.size)} yer ${amount(categories)} kategoriye ayrıldı.${opened}${moved}`, [], false,
       { categorized: { applied, created, previous, demo } });
   });
 }
@@ -2344,12 +2351,12 @@ function saveAiSuggestions(assignments, demo) {
 // What the preview read from an answer, and what it passed over.
 function aiReport({ read, plan }) {
   const notes = [
-    read.unsure && `${amount(read.unsure)} yer için emin değil`,
-    plan.same && `${amount(plan.same)} yer zaten aynı kategoride`,
-    read.unknown && `${amount(read.unknown)} kod bu arşivde yok`,
-    read.repeated && `${amount(read.repeated)} yer için ikinci bir cevap var, ilki alındı`,
+    read.unsure && msg`${amount(read.unsure)} yer için emin değil`,
+    plan.same && msg`${amount(plan.same)} yer zaten aynı kategoride`,
+    read.unknown && msg`${amount(read.unknown)} kod bu arşivde yok`,
+    read.repeated && msg`${amount(read.repeated)} yer için ikinci bir cevap var, ilki alındı`,
   ].filter(Boolean);
-  return `Cevaptan ${amount(read.answers.size)} yerin kategorisi okundu${notes.length ? ` (${notes.join('; ')})` : ''}.`;
+  return msg`Cevaptan ${amount(read.answers.size)} yerin kategorisi okundu${notes.length ? ` (${notes.join('; ')})` : ''}.`;
 }
 
 // Copy and paste: the prompt goes to the person's own assistant, and its answer comes back into the preview.
@@ -2357,8 +2364,8 @@ function openAi(keepScope = false) {
   if (busy() || $('ai-dialog').open) return;
   const { uncategorized, all } = aiCounts();
   $('ai-scope-uncategorized').disabled = !uncategorized;
-  $('ai-scope-uncategorized-text').textContent = `Kategorisiz yerler (${amount(uncategorized)})`;
-  $('ai-scope-all-text').textContent = `Tüm yerler (${amount(all)})`;
+  $('ai-scope-uncategorized-text').textContent = msg`Kategorisiz yerler (${amount(uncategorized)})`;
+  $('ai-scope-all-text').textContent = msg`Tüm yerler (${amount(all)})`;
   if (!keepScope || !uncategorized) aiState.scope = uncategorized ? 'uncategorized' : 'all';
   $(`ai-scope-${aiState.scope}`).checked = true;
   $('ai-error').hidden = true;
@@ -2378,18 +2385,18 @@ function renderAiParts() {
     button.dataset.action = 'copy-ai-prompt';
     button.dataset.part = String(index);
     const count = amount(Math.min(size, places.length - index * size));
-    button.append(icon('file'), parts.length === 1 ? ` İstemi kopyala · ${count} yer` : ` Bölüm ${index + 1} · ${count} yer`);
+    button.append(icon('file'), parts.length === 1 ? msg` İstemi kopyala · ${count} yer` : msg` Bölüm ${index + 1} · ${count} yer`);
     return button;
   }));
   $('ai-prompt').value = parts[0];
   $('ai-copy-status').textContent = parts.length > 1 ?
-    `${amount(places.length)} yer ${amount(parts.length)} bölüme ayrıldı; her bölümü ayrı bir mesajla gönder.` : '';
+    msg`${amount(places.length)} yer ${amount(parts.length)} bölüme ayrıldı; her bölümü ayrı bir mesajla gönder.` : '';
   // The rules' own proposals cost nothing to apply, so they are offered first.
   const suggested = aiState.scope === 'uncategorized' ? suggestedCount() : 0;
   $('ai-magic').hidden = !suggested;
-  $('ai-magic-text').textContent = `Kategorilere ayır ${amount(suggested)} yer için öneri hazırladı; önce onları ayırırsan yapay zekaya daha az yer gider.`;
-  $('ai-privacy').textContent = `Yapay zekaya yalnızca yer adı, Google türü, şehir ve ülke${aiState.scope === 'all' ? ' ile şu anki kategori' : ''} gider. ` +
-    'Notların, adreslerin ve konumların gitmez.';
+  $('ai-magic-text').textContent = msg`Kategorilere ayır ${amount(suggested)} yer için öneri hazırladı; önce onları ayırırsan yapay zekaya daha az yer gider.`;
+  $('ai-privacy').textContent = msg`Yapay zekaya yalnızca yer adı, Google türü, şehir ve ülke${aiState.scope === 'all' ? msg(' ile şu anki kategori') : ''} gider. ` +
+    msg('Notların, adreslerin ve konumların gitmez.');
 }
 
 async function copyAiPrompt(index) {
@@ -2405,9 +2412,9 @@ async function copyAiPrompt(index) {
     $('ai-prompt').select();
     copied = document.execCommand?.('copy') === true;
   }
-  const label = aiState.parts.length > 1 ? `Bölüm ${index + 1}` : 'İstem';
-  $('ai-copy-status').textContent = copied ? `${label} kopyalandı. Yapay zeka sohbetine yapıştır, gelen cevabı aşağıya yapıştır.` :
-    'Kopyalanamadı. Aşağıdaki metni seçip kendin kopyala.';
+  const label = aiState.parts.length > 1 ? msg`Bölüm ${index + 1}` : msg('İstem');
+  $('ai-copy-status').textContent = copied ? msg`${label} kopyalandı. Yapay zeka sohbetine yapıştır, gelen cevabı aşağıya yapıştır.` :
+    msg('Kopyalanamadı. Aşağıdaki metni seçip kendin kopyala.');
 }
 
 // Says, as the answer is pasted, how many places it covers, so the next step is clear before the button is pressed.
@@ -2416,9 +2423,9 @@ function describeAiAnswer() {
   const hint = $('ai-answer-hint');
   $('ai-error').hidden = true;
   const count = text.trim() ? readAiAnswer(text, visibleVault()).answers.size : 0;
-  hint.textContent = !text.trim() ? 'Birden çok bölüm varsa cevapları alt alta yapıştırabilirsin.' :
-    count ? `${amount(count)} yerin kategorisi okundu. Önizlemede kontrol edip uygula.` :
-    'Henüz “kod | kategori” satırı bulunamadı. Cevabın tamamını yapıştır.';
+  hint.textContent = !text.trim() ? msg('Birden çok bölüm varsa cevapları alt alta yapıştırabilirsin.') :
+    count ? msg`${amount(count)} yerin kategorisi okundu. Önizlemede kontrol edip uygula.` :
+    msg('Henüz “kod | kategori” satırı bulunamadı. Cevabın tamamını yapıştır.');
   hint.classList.toggle('is-ready', Boolean(count));
 }
 
@@ -2428,11 +2435,11 @@ function readAi() {
   const read = readAiAnswer(text, vault);
   const plan = aiPlan(vault, read.answers);
   if (!plan.groups.length && !plan.changes.length) {
-    $('ai-error').textContent = !text.trim() ? 'Önce yapay zekanın cevabını yapıştır.' :
-      read.answers.size ? `Cevaptaki ${amount(plan.same)} yer zaten bu kategorilerde; değişecek bir şey yok.` :
-      read.unknown ? 'Cevaptaki kodlar bu arşivdeki yerlerle eşleşmedi. İstemi bu arşivden kopyaladığından emin ol.' :
-      read.unsure ? 'Yapay zeka bu yerlerin hiçbirinden emin olmadığını söyledi.' :
-      'Cevapta “kod | kategori” satırı bulunamadı. Yapay zekanın cevabının tamamını yapıştır.';
+    $('ai-error').textContent = !text.trim() ? msg('Önce yapay zekanın cevabını yapıştır.') :
+      read.answers.size ? msg`Cevaptaki ${amount(plan.same)} yer zaten bu kategorilerde; değişecek bir şey yok.` :
+      read.unknown ? msg('Cevaptaki kodlar bu arşivdeki yerlerle eşleşmedi. İstemi bu arşivden kopyaladığından emin ol.') :
+      read.unsure ? msg('Yapay zeka bu yerlerin hiçbirinden emin olmadığını söyledi.') :
+      msg('Cevapta “kod | kategori” satırı bulunamadı. Yapay zekanın cevabının tamamını yapıştır.');
     $('ai-error').hidden = false;
     $('ai-answer').focus();
     return;
@@ -2453,12 +2460,12 @@ function openListRemoval() {
   const name = state.listTarget = state.view.name;
   const { places, only } = listMembers(visibleVault(), name);
   const shared = places.length - only.length;
-  $('list-caption').textContent = `“${name}” listesinde ${amount(places.length)} yer var. Yerlere ne olsun?`;
-  $('list-keep-detail').textContent = `${amount(places.length)} yer arşivinde kalır; yalnız bu listede olduklarını gösteren bilgi silinir.`;
+  $('list-caption').textContent = msg`“${name}” listesinde ${amount(places.length)} yer var. Yerlere ne olsun?`;
+  $('list-keep-detail').textContent = msg`${amount(places.length)} yer arşivinde kalır; yalnız bu listede olduklarını gösteren bilgi silinir.`;
   $('list-delete-detail').textContent = only.length ?
-    `Yalnız bu listede olan ${amount(only.length)} yer arşivden silinir${shared ? `; başka listelerde de olan ${amount(shared)} yer kalır` : ''}. ` +
-      'Listeyi yeniden aktarırsan silinen yerler geri gelmez.' :
-    'Bu listedeki yerlerin hepsi başka listelerde de var; silinecek yer yok.';
+    msg`Yalnız bu listede olan ${amount(only.length)} yer arşivden silinir${shared ? msg`; başka listelerde de olan ${amount(shared)} yer kalır` : ''}. ` +
+      msg('Listeyi yeniden aktarırsan silinen yerler geri gelmez.') :
+    msg('Bu listedeki yerlerin hepsi başka listelerde de var; silinecek yer yok.');
   $('list-delete').disabled = !only.length;
   $('list-keep').checked = true;
   $('list-error').hidden = true;
@@ -2470,7 +2477,7 @@ function openListRemoval() {
 function updateListRemoval() {
   const removing = $('list-delete').checked;
   const { only } = listMembers(visibleVault(), state.listTarget);
-  $('list-save').textContent = removing ? `Listeyi ve ${amount(only.length)} yeri sil` : 'Listeyi kaldır';
+  $('list-save').textContent = removing ? msg`Listeyi ve ${amount(only.length)} yeri sil` : msg('Listeyi kaldır');
   $('list-save').classList.toggle('danger', removing);
   $('list-save').classList.toggle('primary', !removing);
 }
@@ -2483,7 +2490,7 @@ function saveListRemoval(event) {
   let record;
   void submitChange('list', vault => {
     const { places, only } = listMembers(vault, name);
-    if (!places.length) throw new Error('Bu liste bu arada kaldırılmış.');
+    if (!places.length) throw new Error(msg('Bu liste bu arada kaldırılmış.'));
     const gone = new Set(removing ? only.map(place => place.id) : []);
     const { vault: left, removed } = gone.size ? deletePlaces(vault, gone) : { vault, removed: [] };
     const kept = places.filter(place => !gone.has(place.id)).map(place => place.id);
@@ -2492,8 +2499,8 @@ function saveListRemoval(event) {
     return { ...left, places: left.places.map(place => keep.has(place.id) ? { ...place, lists: place.lists.filter(list => !sameLabel(list, name)) } : place) };
   }, () => {
     resetView();
-    notice(record.removed.length ? `“${name}” listesi ve yalnız bu listede olan ${amount(record.removed.length)} yer silindi.` :
-      `“${name}” listesi kaldırıldı; ${amount(record.kept.length)} yer arşivinde duruyor.`, [], false, { listRemoval: record });
+    notice(record.removed.length ? msg`“${name}” listesi ve yalnız bu listede olan ${amount(record.removed.length)} yer silindi.` :
+      msg`“${name}” listesi kaldırıldı; ${amount(record.kept.length)} yer arşivinde duruyor.`, [], false, { listRemoval: record });
   });
 }
 
@@ -2508,10 +2515,10 @@ async function undoListRemoval() {
       return { ...back, places: back.places.map(place => kept.has(place.id) && !place.lists.some(list => sameLabel(list, record.name)) ?
         { ...place, lists: [...place.lists, record.name] } : place) };
     });
-    notice(`“${record.name}” listesi geri getirildi.`);
+    notice(msg`“${record.name}” listesi geri getirildi.`);
     render();
   } catch (error) {
-    notice('Liste geri getirilemedi.', [{ name: 'Kayıt', message: error.message }], true, { listRemoval: record });
+    notice(msg('Liste geri getirilemedi.'), [{ name: msg('Kayıt'), message: error.message }], true, { listRemoval: record });
   } finally {
     state.writing = false;
     $('notice').querySelector('button')?.focus();
@@ -2524,10 +2531,10 @@ async function undoCategorizing() {
   state.writing = true;
   try {
     await updateVault(vault => record.previous ? undoAiAnswers(vault, record) : undoCategoryPlan(vault, record));
-    notice('Kategorilere ayırma geri alındı.');
+    notice(msg('Kategorilere ayırma geri alındı.'));
     render();
   } catch (error) {
-    notice('Kategoriler geri alınamadı.', [{ name: 'Kayıt', message: error.message }], true, { categorized: record });
+    notice(msg('Kategoriler geri alınamadı.'), [{ name: msg('Kayıt'), message: error.message }], true, { categorized: record });
   } finally {
     state.writing = false;
     $('notice').querySelector('button')?.focus();
@@ -2535,19 +2542,19 @@ async function undoCategorizing() {
 }
 
 const duplicateConflicts = {
-  identity: () => 'Google kimlikleri tam uyuşmuyor; kayıtları elle kontrol et.',
-  category: group => `Kişisel kategoriler farklı (${group.categories.join(', ')}). Önce kayıtlardan birini düzenle.`,
+  identity: () => msg('Google kimlikleri tam uyuşmuyor; kayıtları elle kontrol et.'),
+  category: group => msg`Kişisel kategoriler farklı (${group.categories.join(', ')}). Önce kayıtlardan birini düzenle.`,
 };
 
 function duplicateSummary(place) {
   const parts = [];
-  if (place.lists.length) parts.push(`Liste: ${place.lists.join(', ')}`);
-  if (place.category) parts.push(`Kategori: ${place.category}`);
+  if (place.lists.length) parts.push(msg`Liste: ${place.lists.join(', ')}`);
+  if (place.category) parts.push(msg`Kategori: ${place.category}`);
   if (place.visitStatus) parts.push(visitStatusLabels[place.visitStatus]);
-  if (place.note) parts.push('Not var');
-  if (ratingValue(place.rating) !== null) parts.push(`Puan ${place.rating}${place.reviewCount ? ` (${place.reviewCount})` : ''}`);
+  if (place.note) parts.push(msg('Not var'));
+  if (ratingValue(place.rating) !== null) parts.push(msg`Puan ${place.rating}${place.reviewCount ? ` (${place.reviewCount})` : ''}`);
   if (place.address || place.city) parts.push(place.address || place.city);
-  return parts.join(' · ') || 'Ek ayrıntı yok';
+  return parts.join(' · ') || msg('Ek ayrıntı yok');
 }
 
 function duplicateRow(group) {
@@ -2560,13 +2567,13 @@ function duplicateRow(group) {
     checkbox.dataset.duplicateGroup = group.key;
     heading.append(checkbox);
   }
-  heading.append(node('strong', '', group.places[0].name), node('span', 'muted suggestion-count', `${amount(group.places.length)} kayıt`));
+  heading.append(node('strong', '', group.places[0].name), node('span', 'muted suggestion-count', msg`${amount(group.places.length)} kayıt`));
   row.append(heading);
   if (group.conflict) row.append(node('p', 'duplicate-conflict', duplicateConflicts[group.conflict](group)));
   const records = node('ul', 'duplicate-records');
   group.places.forEach((place, index) => {
     const item = node('li', '', place.name);
-    if (!index && !group.conflict) item.append(node('span', 'duplicate-primary', 'Kalacak kayıt'));
+    if (!index && !group.conflict) item.append(node('span', 'duplicate-primary', msg('Kalacak kayıt')));
     item.append(node('small', 'muted', duplicateSummary(place)));
     records.append(item);
   });
@@ -2579,12 +2586,12 @@ function openDuplicates() {
   duplicateDraft = currentDuplicates();
   const mergeable = duplicateDraft.filter(group => !group.conflict).length;
   $('duplicates-caption').textContent = mergeable ?
-    `Google Haritalar’da aynı yeri gösteren ${amount(mergeable)} kayıt grubu var. Birleştirince listeler, notlar, etiketler ve kişisel düzenlemeler tek kayıtta toplanır; fazla kayıtlar kaldırılır.` :
-    'Kendiliğinden birleştirilebilecek kopya yok. Aşağıdaki kayıtları elle kontrol et.';
+    msg`Google Haritalar’da aynı yeri gösteren ${amount(mergeable)} kayıt grubu var. Birleştirince listeler, notlar, etiketler ve kişisel düzenlemeler tek kayıtta toplanır; fazla kayıtlar kaldırılır.` :
+    msg('Kendiliğinden birleştirilebilecek kopya yok. Aşağıdaki kayıtları elle kontrol et.');
   $('duplicates-error').hidden = true;
   $('duplicates-save').hidden = !mergeable;
   $('duplicates-save').disabled = false;
-  $('duplicates-close').textContent = mergeable ? 'Vazgeç' : 'Kapat';
+  $('duplicates-close').textContent = mergeable ? msg('Vazgeç') : msg('Kapat');
   $('duplicates-list').replaceChildren(...duplicateDraft.map(duplicateRow));
   $('duplicates-dialog').showModal();
   $('duplicates-title').focus();
@@ -2605,8 +2612,8 @@ function saveDuplicates() {
     const removed = groups.reduce((total, group) => total + group.before.length - 1, 0);
     for (const group of groups) for (const place of group.before.slice(1)) state.selected.delete(place.id);
     const skipped = selected.size - groups.length;
-    if (!groups.length) notice('Seçilen kayıtlar bu arada değiştiği için birleştirme yapılmadı.', [], true);
-    else notice(`${amount(groups.length)} kopya grubu birleştirildi, ${amount(removed)} fazla kayıt kaldırıldı.${skipped ? ` Değişen ${amount(skipped)} grup atlandı.` : ''}`,
+    if (!groups.length) notice(msg('Seçilen kayıtlar bu arada değiştiği için birleştirme yapılmadı.'), [], true);
+    else notice(msg`${amount(groups.length)} kopya grubu birleştirildi, ${amount(removed)} fazla kayıt kaldırıldı.${skipped ? msg` Değişen ${amount(skipped)} grup atlandı.` : ''}`,
       [], false, { merged: { groups, demo } });
   });
 }
@@ -2623,10 +2630,10 @@ async function undoDuplicateMerge() {
       return result.vault;
     });
     const kept = record.groups.length - restored;
-    notice(kept ? `${amount(restored)} grup ayrıldı. Sonradan değişen ${amount(kept)} kayıt olduğu gibi bırakıldı.` : 'Birleştirme geri alındı.', [], Boolean(kept));
+    notice(kept ? msg`${amount(restored)} grup ayrıldı. Sonradan değişen ${amount(kept)} kayıt olduğu gibi bırakıldı.` : msg('Birleştirme geri alındı.'), [], Boolean(kept));
     render();
   } catch (error) {
-    notice('Birleştirme geri alınamadı.', [{ name: 'Kayıt', message: error.message }], true, { merged: record });
+    notice(msg('Birleştirme geri alınamadı.'), [{ name: msg('Kayıt'), message: error.message }], true, { merged: record });
   } finally {
     state.writing = false;
     $('notice').querySelector('button')?.focus();
@@ -2651,7 +2658,7 @@ async function markCategorySeen() {
     render();
     $('view-title').focus();
   } catch (error) {
-    notice(error.message || 'Görüldü bilgisi kaydedilemedi.', [], true);
+    notice(error.message || msg('Görüldü bilgisi kaydedilemedi.'), [], true);
   } finally {
     state.writing = false;
   }
@@ -2685,12 +2692,12 @@ function drawCombo(input, active = 0) {
     row.setAttribute('role', 'option');
     row.setAttribute('aria-selected', String(index === combo.active));
     row.dataset.index = String(index);
-    if (option.kind === 'new') row.append(icon('plus'), `“${option.name}” kategorisini oluştur`);
-    else if (option.kind === 'clear') row.append(icon('close'), 'Kategorisiz bırak');
-    else row.append(categoryMark(option.name), node('span', 'multi-name', option.name), node('span', 'combo-count', `${amount(option.count)} yer`));
+    if (option.kind === 'new') row.append(icon('plus'), msg`“${option.name}” kategorisini oluştur`);
+    else if (option.kind === 'clear') row.append(icon('close'), msg('Kategorisiz bırak'));
+    else row.append(categoryMark(option.name), node('span', 'multi-name', option.name), node('span', 'combo-count', msg`${amount(option.count)} yer`));
     return row;
   }));
-  if (!combo.options.length) list.append(node('li', 'combo-empty', 'Henüz kategori yok. Bir ad yazarak oluştur.'));
+  if (!combo.options.length) list.append(node('li', 'combo-empty', msg('Henüz kategori yok. Bir ad yazarak oluştur.')));
   list.hidden = false;
   input.setAttribute('aria-expanded', 'true');
   if (combo.options.length) input.setAttribute('aria-activedescendant', `${list.id}-${combo.active}`);
@@ -2766,9 +2773,9 @@ function iconChoice(value, label = value) {
 }
 
 function drawCategoryIcons(chosen) {
-  const auto = iconChoice('', 'Otomatik');
+  const auto = iconChoice('', msg('Otomatik'));
   auto.classList.add('emoji-auto');
-  auto.title = 'Simgeyi kategori adından seç';
+  auto.title = msg('Simgeyi kategori adından seç');
   auto.querySelector('span').id = 'category-auto-icon';
   // An icon set elsewhere, outside the usual choices, stays selectable.
   const custom = chosen && !categoryIconChoices.includes(chosen) ? [iconChoice(chosen)] : [];
@@ -2777,14 +2784,14 @@ function drawCategoryIcons(chosen) {
 }
 
 const chosenCategoryIcon = () => $('category-emojis').querySelector('input:checked')?.value || '';
-const ownEmojiHint = 'Emoji listesini Windows’ta Windows + nokta (.), Mac’te Control + Command + Boşluk açar.';
+const ownEmojiHint = msg('Emoji listesini Windows’ta Windows + nokta (.), Mac’te Control + Command + Boşluk açar.');
 
 // Any emoji typed or pasted, as from the system's emoji list, becomes a tile of its own and is chosen.
 function chooseOwnEmoji() {
   const field = $('category-own-emoji');
   const icon = categoryIconValue(field.value);
   const wrong = Boolean(field.value.trim()) && !icon;
-  $('category-own-emoji-hint').textContent = wrong ? 'Buraya yalnız bir emoji yaz.' : ownEmojiHint;
+  $('category-own-emoji-hint').textContent = wrong ? msg('Buraya yalnız bir emoji yaz.') : ownEmojiHint;
   $('category-own-emoji-hint').classList.toggle('is-error', wrong);
   field.toggleAttribute('aria-invalid', wrong);
   if (!icon) return;
@@ -2805,7 +2812,7 @@ function updateCategoryForm() {
   if (!picking) return;
   // An empty field asks for a choice; removing the category takes picking Kategorisiz bırak.
   const cleared = combos.get('category-name').cleared;
-  $('category-save').textContent = !name ? (cleared ? 'Kategoriyi kaldır' : 'Kategori ata') : existing ? 'Kategori ata' : 'Oluştur ve ata';
+  $('category-save').textContent = !name ? (cleared ? msg('Kategoriyi kaldır') : msg('Kategori ata')) : existing ? msg('Kategori ata') : msg('Oluştur ve ata');
   $('category-save').disabled = !name && !cleared;
 }
 
@@ -2818,13 +2825,13 @@ function showCategory(mode, id = '') {
   // The window keeps what it was opened for, so a change of page behind it cannot redirect the save.
   state.categoryTarget = mode === 'edit' ? state.view.name : id;
   const picking = mode === 'bulk' || mode === 'row';
-  $('category-title').textContent = mode === 'edit' ? 'Kategoriyi düzenle' : mode === 'bulk' ? `${amount(state.selected.size)} yere kategori ata` :
-    mode === 'row' ? place.name : 'Kategori ekle';
+  $('category-title').textContent = mode === 'edit' ? msg('Kategoriyi düzenle') : mode === 'bulk' ? msg`${amount(state.selected.size)} yere kategori ata` :
+    mode === 'row' ? place.name : msg('Kategori ekle');
   label.value = mode === 'edit' ? state.categoryTarget : place?.category || '';
   label.defaultValue = label.value;
   label.required = !picking;
-  label.placeholder = picking ? 'Ara veya yeni bir ad yaz' : 'Örneğin Kahvaltı yerleri';
-  $('category-name-label').textContent = picking ? 'Kategori' : 'Kategori adı';
+  label.placeholder = picking ? msg('Ara veya yeni bir ad yaz') : msg('Örneğin Kahvaltı yerleri');
+  $('category-name-label').textContent = picking ? msg('Kategori') : msg('Kategori adı');
   // Only choosing a category for places needs the list; naming a new one is a plain field.
   if (picking) {
     label.setAttribute('role', 'combobox');
@@ -2839,12 +2846,12 @@ function showCategory(mode, id = '') {
   $('bulk-hint').hidden = !picking;
   $('delete-category').hidden = mode !== 'edit';
   $('category-error').hidden = true;
-  $('category-save').textContent = mode === 'add' ? 'Kategori ekle' : 'Kaydet';
+  $('category-save').textContent = mode === 'add' ? msg('Kategori ekle') : msg('Kaydet');
   state.categoryIconInitial = mode === 'edit' ? visibleVault().categoryIcons?.[fold(state.categoryTarget)] || '' : '';
   combos.get('category-name').cleared = false;
   $('category-save').disabled = false;
-  $('bulk-hint').textContent = mode === 'bulk' ? 'Seçtiğin kategori bu yerlerin şu anki kategorisinin yerine geçer.' :
-    'Seçtiğin kategori bu yerin şu anki kategorisinin yerine geçer.';
+  $('bulk-hint').textContent = mode === 'bulk' ? msg('Seçtiğin kategori bu yerlerin şu anki kategorisinin yerine geçer.') :
+    msg('Seçtiğin kategori bu yerin şu anki kategorisinin yerine geçer.');
   drawCategoryIcons(state.categoryIconInitial);
   $('category-own-emoji').value = '';
   chooseOwnEmoji();
@@ -2862,7 +2869,7 @@ function saveCategory(event) {
   const chosenIcon = categoryIconValue(chosenCategoryIcon());
   void submitChange('category', vault => {
     const existing = vault.categories.find(name => sameLabel(name, label));
-    if (!label && !['bulk', 'row'].includes(mode)) throw new Error('Bir kategori adı yaz.');
+    if (!label && !['bulk', 'row'].includes(mode)) throw new Error(msg('Bir kategori adı yaz.'));
     const icons = { ...vault.categoryIcons };
     if (mode === 'bulk' || mode === 'row') {
       const category = existing || label;
@@ -2873,9 +2880,9 @@ function saveCategory(event) {
         categoryIcons: icons,
       };
     }
-    if (existing && !(mode === 'edit' && sameLabel(old, existing))) throw new Error('Bu kategori zaten var.');
+    if (existing && !(mode === 'edit' && sameLabel(old, existing))) throw new Error(msg('Bu kategori zaten var.'));
     if (mode === 'edit') {
-      if (!vault.categories.some(name => sameLabel(name, old))) throw new Error('Bu kategori başka bir sekmede değiştirildi.');
+      if (!vault.categories.some(name => sameLabel(name, old))) throw new Error(msg('Bu kategori başka bir sekmede değiştirildi.'));
       // The icon goes with the name, or changes to the one picked.
       delete icons[fold(old)];
       if (chosenIcon) icons[fold(label)] = chosenIcon;
@@ -2890,27 +2897,27 @@ function saveCategory(event) {
   }, () => {
     if (mode === 'bulk') {
       state.selected.clear();
-      notice(label ? `Seçili yerler ${label} kategorisine eklendi.` : 'Seçili yerlerin kategorisi kaldırıldı.');
-    } else if (mode === 'row') notice(label ? `Yer ${label} kategorisine eklendi.` : 'Yerin kategorisi kaldırıldı.');
+      notice(label ? msg`Seçili yerler ${label} kategorisine eklendi.` : msg('Seçili yerlerin kategorisi kaldırıldı.'));
+    } else if (mode === 'row') notice(label ? msg`Yer ${label} kategorisine eklendi.` : msg('Yerin kategorisi kaldırıldı.'));
     else {
       state.selected.clear();
       state.view = { type: 'category', name: label };
       resetFilters();
-      notice(mode === 'edit' ? 'Kategori güncellendi.' : 'Kategori eklendi.');
+      notice(mode === 'edit' ? msg('Kategori güncellendi.') : msg('Kategori eklendi.'));
     }
   });
 }
 
 async function deleteCategory() {
   const label = state.categoryTarget;
-  if (!await ask('Kategori silinsin mi?', `${label} kategorisi silinir. Bu kategorideki yerler arşivinde kalır.`, 'Kategoriyi sil')) return;
+  if (!await ask(msg('Kategori silinsin mi?'), msg`${label} kategorisi silinir. Bu kategorideki yerler arşivinde kalır.`, msg('Kategoriyi sil'))) return;
   void submitChange('category', vault => ({
     // Deleting a category is not a verdict on its places: they stay open to new proposals.
     places: vault.places.map(place => sameLabel(place.category, label) ? clearCategory(place) : place),
     categories: vault.categories.filter(name => !sameLabel(name, label)),
   }), () => {
     resetView();
-    notice('Kategori silindi.');
+    notice(msg('Kategori silindi.'));
   });
 }
 
@@ -2968,7 +2975,7 @@ function closeDialog(dialog, then = () => {}) {
     then();
   };
   if (!placeChanged && !categoryChanged) return finish();
-  void ask('Değişiklikler kaydedilmedi', 'Pencereyi kapatırsan yaptığın değişiklikler kaybolur.', 'Değişiklikleri at')
+  void ask(msg('Değişiklikler kaydedilmedi'), msg('Pencereyi kapatırsan yaptığın değişiklikler kaybolur.'), msg('Değişiklikleri at'))
     .then(discard => { if (discard) finish(); });
 }
 
@@ -3050,7 +3057,7 @@ function handleClick(event) {
       if (state.importBusy || state.writing) break;
       $('import-dialog').close();
       editPlace();
-      offerReturn($('place-dialog'), 'Yer ekle', openImport);
+      offerReturn($('place-dialog'), msg('Yer ekle'), openImport);
       break;
     }
     case 'delete-place': void removePlaces(new Set([state.editing.id]), true); break;
@@ -3067,7 +3074,7 @@ function handleClick(event) {
       const fromAi = $('ai-dialog').open;
       if (fromAi) $('ai-dialog').close();
       openSuggestions();
-      if (fromAi) showAiReturn('Yapay zekayla ayır');
+      if (fromAi) showAiReturn(msg('Yapay zekayla ayır'));
       break;
     }
     case 'ai-categorize': openAi(); break;
@@ -3144,7 +3151,7 @@ function attachEvents() {
   document.addEventListener('close', event => {
     for (const area of event.target.querySelectorAll('.dialog-body')) area.scrollTop = 0;
   }, true);
-  $('missing-field-options').replaceChildren(...Object.entries(placeGapFields).map(([key, { label }]) => new Option(`${label} eksik`, key)));
+  $('missing-field-options').replaceChildren(...Object.entries(placeGapFields).map(([key, { label }]) => new Option(msg`${label} eksik`, key)));
   window.addEventListener('afterprint', () => $('print-sheet').replaceChildren());
   const navigation = $('navigation');
   navigation.addEventListener('scroll', updateNavFade, { passive: true });
@@ -3361,13 +3368,13 @@ async function start() {
   } catch { /* Every column then starts shown. */ }
   try {
     mapState.consent = localStorage.getItem(mapConsentKey) === '1';
-    $('map-consent-memory').textContent = 'Bu onay bu tarayıcıda hatırlanır. Haritanın altındaki düğmeyle geri alabilirsin.';
+    $('map-consent-memory').textContent = msg('Bu onay bu tarayıcıda hatırlanır. Haritanın altındaki düğmeyle geri alabilirsin.');
   } catch {
-    $('map-consent-memory').textContent = 'Bu onay sayfa açık kaldığı sürece geçerli.';
+    $('map-consent-memory').textContent = msg('Bu onay sayfa açık kaldığı sürece geçerli.');
   }
   $('map-consent-cdn').hidden = location.protocol === 'chrome-extension:';
   if (location.protocol === 'chrome-extension:') {
-    $('welcome-copy').textContent = 'Google Haritalar’da Kaydedilenler’den bir liste aç. PlacesVault simgesine tıkla ve Listeyi aktar’ı seç.';
+    $('welcome-copy').textContent = msg('Google Haritalar’da Kaydedilenler’den bir liste aç. PlacesVault simgesine tıkla ve Listeyi aktar’ı seç.');
     $('open-maps').hidden = false;
     $('import-from-maps').hidden = false;
     $('maps-guide').hidden = false;
@@ -3389,7 +3396,7 @@ async function start() {
         if (!state.demo) render();
         if ($('history-dialog').open) renderHistory();
       } catch {
-        notice('Güncel arşivi okumak için sayfayı yenile.', [], true);
+        notice(msg('Güncel arşivi okumak için sayfayı yenile.'), [], true);
       }
     });
   }
@@ -3398,8 +3405,16 @@ async function start() {
   render();
   showHistoryFromLink();
   void openQuickAddFromLink();
-  if (!storage.persistent) notice('Tarayıcı kalıcı kayıt açamadı. Oturumu kapatmadan önce JSON yedeği indir.', [], true);
+  if (!storage.persistent) notice(msg('Tarayıcı kalıcı kayıt açamadı. Oturumu kapatmadan önce JSON yedeği indir.'), [], true);
   else void runAutoBackup(true);
 }
 
+mountLanguage(document, () => {
+  if (busy()) return false;
+  if (!storage?.persistent && state.vault.places.length) {
+    notice(msg('Dil değişikliği için önce geçici arşivini yedekle.'), [], true);
+    return false;
+  }
+  return true;
+}, error => notice(error, [], true));
 void start();

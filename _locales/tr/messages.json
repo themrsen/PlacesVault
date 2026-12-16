@@ -1,0 +1,5 @@
+{
+  "description": { "message": "Açık Google Haritalar listeni yerel PlacesVault arşivine aktar." },
+  "fromSelection": { "message": "Seçili metinden yer ekle" },
+  "fromLink": { "message": "Haritalar bağlantısından yer ekle" }
+}

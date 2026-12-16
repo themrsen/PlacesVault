@@ -70,8 +70,8 @@ after(async () => {
   server?.close();
 });
 
-async function open(width, height, data = archive()) {
-  const context = await browser.newContext({ viewport: { width, height }, locale: 'tr-TR', reducedMotion: 'reduce' });
+async function open(width, height, data = archive(), locale = 'tr-TR') {
+  const context = await browser.newContext({ viewport: { width, height }, locale, reducedMotion: 'reduce' });
   const tab = await context.newPage();
   const errors = [];
   tab.on('pageerror', error => errors.push(error.message));
@@ -271,4 +271,83 @@ test('buttons stay readable while the pointer is on them, in the archive and in 
     assert.deepEqual(await hoverProblems(window), [], `popup ${name}`);
     await popup.close();
   }
+});
+
+// Small fictional archive for documentation. Keep the stress fixtures above separate.
+function sampleArchive() {
+  const examples = [
+    ['Alba Coffee', 'Coffee shop', 'Cafés', 'Madrid weekend'],
+    ['Atelier Norte', 'Art gallery', 'Museums & Art', 'Madrid weekend'],
+    ['Brisa Bakery', 'Bakery', 'Bakeries & Desserts', 'Lisbon trip'],
+    ['Casa Laurel', 'Tapas bar', 'Restaurants', 'Madrid weekend'],
+    ['Duna Beach', 'Beach', 'Beaches', 'Lisbon trip'],
+    ['Estrela Garden', 'Garden', 'Parks & Nature', 'Lisbon trip'],
+    ['Finca Verde', 'Restaurant', '', 'Madrid weekend'],
+    ['Jasmine Coffee', 'Café', '', 'Madrid weekend'],
+    ['Lago Museum', 'Museum', '', 'Lisbon trip'],
+    ['Luna Espresso', '', '', 'Lisbon trip'],
+    ['Maré Bakery', 'Bakery', '', 'Lisbon trip'],
+    ['Olive Grove', 'Park', '', 'Madrid weekend'],
+    ['Terra Coffee', 'Café', '', 'Lisbon trip'],
+  ];
+  const places = examples.map(([name, sourceCategory, category, list], index) => makePlace({
+    name, sourceCategory, category, lists: [list], city: list.startsWith('Madrid') ? 'Madrid' : 'Lisbon',
+    mapsUrl: 'https://maps.google.com/?cid=' + (100 + index),
+    rating: [4.6, 4.8, 4.7, 4.5][index % 4], reviewCount: 1234 - index * 89,
+  }));
+  return { places, categories: places.slice(0, 6).map(place => place.category), importHistory: [] };
+}
+
+test('US English archive, category preview, map consent and language change preserve the route', async () => {
+  for (const [width, height] of [[640, 740], [1280, 800]]) {
+    const { tab, context, errors } = await open(width, height, sampleArchive(), 'en-US');
+    assert.equal(await tab.locator('html').getAttribute('lang'), 'en-US');
+    assert.equal(await tab.innerText('#view-title'), 'All places');
+    await look(tab, 'archive-en-' + width);
+    await tab.click('#show-map');
+    await tab.waitForSelector('#map-consent');
+    assert.match(await tab.innerText('#map-consent'), /OpenFreeMap/);
+    await tab.click('#show-list');
+    await tab.click('[data-view="uncategorized"]');
+    await tab.click('#categorize-page');
+    await tab.waitForSelector('#suggestions-dialog[open]');
+    assert.equal(await tab.innerText('#suggestions-title'), 'Categorize');
+    await look(tab, 'preview-en-' + width);
+    await tab.keyboard.press('Escape');
+    await tab.click('[data-view="all"]');
+    await tab.click('#export-places');
+    await tab.waitForSelector('#export-dialog[open]');
+    await look(tab, 'export-en-' + width);
+    await tab.keyboard.press('Escape');
+    await tab.click('[data-view="uncategorized"]');
+    await tab.selectOption('#language', 'tr');
+    await tab.waitForSelector('html[lang="tr"] #categorize-bar:not([hidden])');
+    assert.equal(await tab.innerText('#view-title'), 'Kategorisiz');
+    assert.equal(await tab.locator('#places-body tr').count(), 7);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test('English popup fits and shares the archive language', async () => {
+  const context = await browser.newContext({ viewport: { width: 340, height: 600 }, locale: 'en-US', reducedMotion: 'reduce' });
+  await context.addInitScript(() => {
+    globalThis.chrome = {
+      tabs: { query: async () => [{ id: 1, url: 'https://www.google.com/maps/' }] },
+      runtime: { sendMessage: async () => ({}) },
+      storage: { session: { onChanged: { addListener() {} } } },
+    };
+  });
+  const popup = await context.newPage();
+  await popup.goto(url + 'extension/popup.html');
+  await popup.waitForSelector('body[data-context="maps"]');
+  assert.equal(await popup.innerText('#capture'), 'Import list');
+  await popup.locator('body').screenshot({ path: output + 'popup-en.png' });
+  assert.deepEqual(await problems(popup), []);
+  await popup.selectOption('#language', 'tr');
+  await popup.waitForSelector('html[lang="tr"] body[data-context="maps"]');
+  await popup.goto(url);
+  await popup.waitForSelector('#welcome:not([hidden])');
+  assert.equal(await popup.locator('#language').inputValue(), 'tr');
+  await context.close();
 });

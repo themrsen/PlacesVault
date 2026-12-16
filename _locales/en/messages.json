@@ -1,0 +1,5 @@
+{
+  "description": { "message": "Import the Google Maps list you have open into your local PlacesVault archive." },
+  "fromSelection": { "message": "Add place from selection" },
+  "fromLink": { "message": "Add place from Maps link" }
+}

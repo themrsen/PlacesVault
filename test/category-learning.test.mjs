@@ -75,3 +75,34 @@ test('places being decided now do not teach themselves, and the whole-archive pr
     [['Sağlık Hizmetleri', ['Northgate']]], 'The toy shop, a kind the list never held, gets no proposal');
   assert.equal(categoryPlan({ places: [makePlace({ name: 'Yer', sourceCategory: 'Ortopedi kliniği' })], categories: [] }).groups[0].key, 'health');
 });
+
+test('personal evidence suggests unknown types and words only for review', () => {
+  const known = ['Uno', 'Due', 'Tre'].map(name => settled('Tramonto ' + name, 'Evenings'));
+  const services = ['North', 'South', 'West'].map(name => settled(name, 'Errands', { sourceCategory: 'Dry cleaner' }));
+  const places = [makePlace({ name: 'Tramonto Roma' }), makePlace({ name: 'Clean', sourceCategory: 'Dry cleaner' })];
+  const plan = categoryPlan({ places: [...known, ...services, ...places], categories: ['Evenings', 'Errands'] });
+  assert.equal(plan.groups.length, 0);
+  assert.deepEqual(places.map(p => proposedCategory(plan, p.id)), ['Evenings', 'Errands']);
+  assert.deepEqual([...plan.learnedIds], places.map(p => p.id));
+  assert.equal(places[0].category, '');
+  const target = places.slice(0, 1);
+  assert.deepEqual(decide([...known.slice(0, 2), known[0], settled('Tramonto Quattro', 'Evenings', { categoryNew: true }),
+    settled('***', 'Evenings')], target), ['']);
+  assert.deepEqual(decide([...known, settled('Tramonto Uno', 'Work')], target), ['']);
+  assert.deepEqual(decide(known, [
+    makePlace({ name: 'Tramonto', city: 'Tramonto' }), makePlace({ name: 'Tramonto', sourceCategory: 'Food' }),
+    makePlace({ name: 'Tramonto', sourceCategory: 'Dry cleaner' }), makePlace({ name: 'Tramonto', sourceCategory: 'Hospital' }),
+    makePlace({ name: 'Tramonto', categorySuggestionDismissed: true }),
+  ]), ['', '', '', 'Sağlık Hizmetleri', '']);
+  const other = ['A', 'B', 'C'].map(name => settled('Zircon ' + name, 'Minerals'));
+  assert.deepEqual(decide([...known, ...other], [makePlace({ name: 'Zircon Tramonto' })]), ['']);
+});
+
+test('English proposals reuse personal labels across locales and preserve custom spelling', () => {
+  const places = ['Hospital', 'Coffee shop', 'Museum', 'Bookstore', 'Bus stop', 'Yoga studio', 'Brewery'].map(sourceCategory =>
+    makePlace({ name: 'One', sourceCategory }));
+  const plan = categoryPlan({ places, categories: ['Kafeler'] }, undefined, 'en-US');
+  assert.deepEqual(places.map(p => proposedCategory(plan, p.id)),
+    ['Health Care', 'Kafeler', 'Museums & Art', 'Shopping', 'Transport', 'Sports & Wellness', 'Bars & Nightlife']);
+  assert.deepEqual(decide([], [places[0]], ['Health Care']), ['Health Care']);
+});

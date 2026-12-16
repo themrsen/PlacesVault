@@ -1,8 +1,9 @@
+import { msg, uiLocale, mountLanguage } from '../src/i18n.mjs';
 import { captureKey, isMapsPage } from './context.mjs';
 import { placeGapFields } from '../src/places.mjs';
 
 const $ = id => document.getElementById(id);
-const number = new Intl.NumberFormat('tr');
+const number = new Intl.NumberFormat(uiLocale);
 let tab;
 let captureStatus;
 let sending = false;
@@ -12,20 +13,20 @@ let choosingStop = false;
 const amount = value => number.format(value);
 const settledPhases = ['done', 'partial', 'cancelled', 'error'];
 // A short state label beside the list name, so the card says how the capture went before its numbers do.
-const phaseBadges = { paused: 'Duraklatıldı', done: 'Tamamlandı', partial: 'Kısmi', cancelled: 'Durduruldu', error: 'Tamamlanamadı' };
+const phaseBadges = { paused: msg('Duraklatıldı'), done: msg('Tamamlandı'), partial: msg('Kısmi'), cancelled: msg('Durduruldu'), error: msg('Tamamlanamadı') };
 
 function showReceipt(receipt) {
   const { found, expected, added, merged, duplicates, pending, unseen, closed, rejected, suggested, forgotten, repeat } = receipt;
-  const rows = [['Listeden okunan', expected === null || expected === undefined ? amount(found) : `${amount(found)} / ${amount(expected)}`]];
-  if (!rejected) rows.push(['Arşive eklenen', amount(added ?? 0)]);
-  if (!rejected && merged) rows.push(['Zaten arşivde olan', amount(merged)]);
-  if (expected > found) rows.push(['Henüz okunamayan', amount(expected - found)]);
-  if (duplicates) rows.push(['Atlanan tekrar satırları', amount(duplicates)]);
-  if (suggested) rows.push(['Kategorisi önerilebilecek', amount(suggested)]);
-  if (pending) rows.push(['Eşleşmesi belirsiz olan', amount(pending)]);
-  if (forgotten) rows.push(['Daha önce sildiğin için eklenmeyen', amount(forgotten)]);
-  if (unseen) rows.push(['Listede artık görünmeyen', amount(unseen)]);
-  if (closed) rows.push(['Haritalar’da kapanmış', amount(closed)]);
+  const rows = [[msg('Listeden okunan'), expected === null || expected === undefined ? amount(found) : `${amount(found)} / ${amount(expected)}`]];
+  if (!rejected) rows.push([msg('Arşive eklenen'), amount(added ?? 0)]);
+  if (!rejected && merged) rows.push([msg('Zaten arşivde olan'), amount(merged)]);
+  if (expected > found) rows.push([msg('Henüz okunamayan'), amount(expected - found)]);
+  if (duplicates) rows.push([msg('Atlanan tekrar satırları'), amount(duplicates)]);
+  if (suggested) rows.push([msg('Kategorisi önerilebilecek'), amount(suggested)]);
+  if (pending) rows.push([msg('Eşleşmesi belirsiz olan'), amount(pending)]);
+  if (forgotten) rows.push([msg('Daha önce sildiğin için eklenmeyen'), amount(forgotten)]);
+  if (unseen) rows.push([msg('Listede artık görünmeyen'), amount(unseen)]);
+  if (closed) rows.push([msg('Haritalar’da kapanmış'), amount(closed)]);
   $('status-summary').replaceChildren(...rows.map(([label, count]) => {
     const row = document.createElement('div');
     const term = document.createElement('dt');
@@ -45,19 +46,19 @@ function showCoverage(coverage) {
     return;
   }
   $('status-coverage-title').textContent = coverage.incomplete ?
-    `Eksik bilgi: ${amount(coverage.incomplete)} yer` : 'Tüm yerlerin bilgileri tam';
+    msg`Eksik bilgi: ${amount(coverage.incomplete)} yer` : msg('Tüm yerlerin bilgileri tam');
   const rows = Object.entries(placeGapFields).flatMap(([key, { label }]) => {
     if (!coverage.missing[key]) return [];
     const row = document.createElement('div');
     const term = document.createElement('dt');
     const value = document.createElement('dd');
     term.textContent = label;
-    value.textContent = `${amount(coverage.missing[key])} yerde yok`;
+    value.textContent = msg`${amount(coverage.missing[key])} yerde yok`;
     row.append(term, value);
     return [row];
   });
   $('status-coverage-summary').replaceChildren(...rows);
-  $('status-coverage-detail').textContent = coverage.incomplete ? 'Arşivin kenar çubuğundaki Arşiv sağlığı bu yerleri listeler.' : '';
+  $('status-coverage-detail').textContent = coverage.incomplete ? msg('Arşivin kenar çubuğundaki Arşiv sağlığı bu yerleri listeler.') : '';
 }
 
 function renderSteps(maps) {
@@ -93,8 +94,8 @@ function render() {
   $('stop-choices').hidden = !stopping || !choosingStop;
   $('cancel').disabled = sending;
   $('finish').disabled = sending || captureStatus?.resuming || !captureStatus?.found;
-  $('finish').textContent = captureStatus?.stage === 'details' ? 'Konum okumayı atla, kaydet' :
-    captureStatus?.found ? `Okunan ${amount(captureStatus.found)} yeri kaydet` : 'Okunanları kaydet';
+  $('finish').textContent = captureStatus?.stage === 'details' ? msg('Konum okumayı atla, kaydet') :
+    captureStatus?.found ? msg`Okunan ${amount(captureStatus.found)} yeri kaydet` : msg('Okunanları kaydet');
   $('pause').hidden = !captureStatus?.canPause;
   $('pause').disabled = sending;
   $('archive').hidden = active;
@@ -105,10 +106,10 @@ function render() {
   $('archive').className = settled ? 'primary' : 'secondary';
   $('capture').className = settled ? 'secondary' : 'primary';
   $('open-maps').className = settled ? 'secondary' : 'primary';
-  $('capture').textContent = settled ? 'Başka liste aktar' : 'Listeyi aktar';
+  $('capture').textContent = settled ? msg('Başka liste aktar') : msg('Listeyi aktar');
   // The steps teach the first capture; once there is a result, the card takes their place.
   $('steps').hidden = Boolean(captureStatus);
-  const guide = actionError || (canResume && !maps ? 'Devam etmek için Haritalar’da aynı listeyi aç.' : '');
+  const guide = actionError || (canResume && !maps ? msg('Devam etmek için Haritalar’da aynı listeyi aç.') : '');
   $('guide').textContent = guide;
   $('guide').hidden = !guide;
   $('guide').classList.toggle('is-error', Boolean(actionError));
@@ -116,7 +117,8 @@ function render() {
   status.hidden = !captureStatus;
   if (!captureStatus) return;
 
-  const { phase, found, expected, name, message, rejected, waiting, stage, detailAttempted, detailTotal, keyless } = captureStatus;
+  const message = captureStatus.notes?.map(note => msg(note)).join(' ') || msg(captureStatus.message || '');
+  const { phase, found, expected, name, rejected, waiting, stage, detailAttempted, detailTotal, keyless } = captureStatus;
   const progress = $('progress');
   const hasReceipt = phase === 'done' || phase === 'partial';
   status.dataset.phase = phase;
@@ -126,7 +128,7 @@ function render() {
   $('status-hint').hidden = !active || finishing || pausing;
   // A finished result can be put away; a draft that can still continue stays until it is resumed or deleted.
   $('clear-status').hidden = !settledPhases.includes(phase) || Boolean(captureStatus.canResume);
-  const badge = active ? (finishing ? 'Kaydediliyor' : pausing ? 'Duraklatılıyor' : 'Aktarılıyor') : phaseBadges[phase];
+  const badge = active ? (finishing ? msg('Kaydediliyor') : pausing ? msg('Duraklatılıyor') : msg('Aktarılıyor')) : phaseBadges[phase];
   $('status-badge').textContent = badge;
   $('status-badge').hidden = !name || !badge || Boolean(rejected);
   $('status-summary').hidden = !hasReceipt;
@@ -138,28 +140,28 @@ function render() {
   } else {
     progress.removeAttribute('value');
   }
-  const count = expected ? `${amount(found || 0)} / ${amount(expected)} yer okundu` : `${amount(found || 0)} yer okundu`;
+  const count = expected ? msg`${amount(found || 0)} / ${amount(expected)} yer okundu` : msg`${amount(found || 0)} yer okundu`;
   if (active) {
-    $('status-title').textContent = name || 'Liste hazırlanıyor…';
-    const activity = finishing ? 'Okunan yerler arşive kaydediliyor.' :
-      pausing ? 'Taslak bu cihaza kaydediliyor.' :
-      captureStatus.resuming ? 'Kaldığın yer bulunuyor.' :
-      stage === 'locations' ? `${amount(found || 0)} yer okundu. Konumlar ve harita bağlantıları alınıyor.` :
-      stage === 'details' ? `${amount(found || 0)} yer okundu. ${keyless ? 'Google bu listenin konumlarını toplu vermiyor; yerler' : 'Kalan yerler'} ` +
-        `tek tek açılıyor: ${amount(detailAttempted || 0)} / ${amount(detailTotal || 0)}.` :
-      stage === 'reading' ? `Liste kontrol ediliyor: ${amount(found || 0)} yer.` :
-      waiting ? 'Google Haritalar kalan yerleri yüklüyor.' :
-      captureStatus.restarted ? 'Liste baştan okunuyor.' : `${count}. Sekmeyi açık tut.`;
+    $('status-title').textContent = name || msg('Liste hazırlanıyor…');
+    const activity = finishing ? msg('Okunan yerler arşive kaydediliyor.') :
+      pausing ? msg('Taslak bu cihaza kaydediliyor.') :
+      captureStatus.resuming ? msg('Kaldığın yer bulunuyor.') :
+      stage === 'locations' ? msg`${amount(found || 0)} yer okundu. Konumlar ve harita bağlantıları alınıyor.` :
+      stage === 'details' ? msg`${amount(found || 0)} yer okundu. ${keyless ? msg('Google bu listenin konumlarını toplu vermiyor; yerler') : msg('Kalan yerler')} ` +
+        msg`tek tek açılıyor: ${amount(detailAttempted || 0)} / ${amount(detailTotal || 0)}.` :
+      stage === 'reading' ? msg`Liste kontrol ediliyor: ${amount(found || 0)} yer.` :
+      waiting ? msg('Google Haritalar kalan yerleri yüklüyor.') :
+      captureStatus.restarted ? msg('Liste baştan okunuyor.') : msg`${count}. Sekmeyi açık tut.`;
     $('status-detail').textContent = activity;
   } else if (phase === 'paused') {
-    $('status-title').textContent = name || 'Aktarma duraklatıldı';
-    $('status-detail').textContent = `${count}. ${message || 'Taslak bu cihazda saklanıyor.'}`;
+    $('status-title').textContent = name || msg('Aktarma duraklatıldı');
+    $('status-detail').textContent = `${count}. ${message || msg('Taslak bu cihazda saklanıyor.')}`;
   } else if (hasReceipt) {
-    $('status-title').textContent = rejected ? 'Sayı uyuşmadı' : name || (phase === 'done' ? 'Liste okundu' : 'Kısmi aktarma');
+    $('status-title').textContent = rejected ? msg('Sayı uyuşmadı') : name || (phase === 'done' ? msg('Liste okundu') : msg('Kısmi aktarma'));
     showReceipt(captureStatus);
     $('status-detail').textContent = message || '';
   } else {
-    $('status-title').textContent = name || (phase === 'cancelled' ? 'Aktarma durduruldu' : 'Aktarma tamamlanamadı');
+    $('status-title').textContent = name || (phase === 'cancelled' ? msg('Aktarma durduruldu') : msg('Aktarma tamamlanamadı'));
     $('status-detail').textContent = message || '';
   }
 }
@@ -171,11 +173,11 @@ async function send(type) {
   render();
   try {
     const result = await chrome.runtime.sendMessage({ type, tabId: tab?.id });
-    if (!result?.ok) throw new Error(result?.message || 'İşlem tamamlanamadı. Yeniden dene.');
+    if (!result?.ok) throw new Error(result?.message || msg('İşlem tamamlanamadı. Yeniden dene.'));
     if (type === 'open-archive' || type === 'open-history') window.close();
     if (type === 'clear-status') captureStatus = undefined;
   } catch (error) {
-    actionError = error.message;
+    actionError = msg(error.message);
   } finally {
     sending = false;
     render();
@@ -226,6 +228,7 @@ chrome.storage.session.onChanged.addListener(changes => {
   actionError = '';
   captureStatus = changes[captureKey].newValue;
   if (captureStatus?.phase !== 'running') choosingStop = false;
+  if (!captureStatus?.canResume) confirmingDiscard = false;
   render();
 });
 
@@ -238,9 +241,10 @@ async function startPopup() {
     [tab] = tabs;
     captureStatus ||= response?.status;
   } catch {
-    captureStatus = { phase: 'error', message: 'Eklentiyi kapatıp tekrar aç.' };
+    captureStatus = { phase: 'error', message: msg('Eklentiyi kapatıp tekrar aç.') };
   }
   render();
 }
 
+mountLanguage(document, () => !sending, error => { actionError = error; render(); });
 void startPopup();

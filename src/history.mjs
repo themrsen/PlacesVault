@@ -1,3 +1,4 @@
+import { msg } from './i18n.mjs';
 import { fold, newId, placeGapFields } from './places.mjs';
 
 export const historyHash = '#aktarma-gecmisi';
@@ -112,12 +113,12 @@ export function recordImport(vault, planned, result, restoredHistory = []) {
 }
 
 export function importStatus(entry) {
-  if (entry.rejected || (entry.source === 'maps' && entry.expected !== null && entry.read > entry.expected)) return 'Sayı uyuşmadı';
+  if (entry.rejected || (entry.source === 'maps' && entry.expected !== null && entry.read > entry.expected)) return msg('Sayı uyuşmadı');
   if (entry.limited || entry.issues || entry.skipped ||
-    (entry.expected !== null && entry.read < entry.expected)) return 'Kısmi aktarma';
-  if (entry.pending) return 'Kontrol bekliyor';
-  if (entry.source === 'maps' && entry.expected === null) return 'Okuma bitti';
-  return 'Tamamlandı';
+    (entry.expected !== null && entry.read < entry.expected)) return msg('Kısmi aktarma');
+  if (entry.pending) return msg('Kontrol bekliyor');
+  if (entry.source === 'maps' && entry.expected === null) return msg('Okuma bitti');
+  return msg('Tamamlandı');
 }
 
 export function fileImportInfo(files, batch) {
@@ -131,7 +132,7 @@ export function fileImportInfo(files, batch) {
   }
   return {
     id: newId(), source: batch.googleSaved ? 'google-saved' : takeoutPlaces.length || batch.takeout?.reviews.length ? 'takeout' : 'file',
-    title: files.length === 1 ? files[0].name : `${files.length} dosya`,
+    title: files.length === 1 ? files[0].name : msg`${files.length} dosya`,
     read: places.length, skipped: batch.skipped, filtered: batch.filtered, issues: batch.issues.length, lists: [...lists.values()],
   };
 }
