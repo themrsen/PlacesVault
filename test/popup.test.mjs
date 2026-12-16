@@ -240,7 +240,7 @@ test('a running capture shows one stop button and asks how to stop only when pre
   update({ phase: 'running', found: 0 });
   $('stop').click();
   assert.deepEqual([$('finish').textContent, $('finish').disabled, $('pause').hidden], ['Okunanları kaydet', true, true]);
-  assert.equal(focused(), $('cancel'), 'With nothing to save, focus lands on leaving without saving');
+  assert.equal(focused(), $('stop-keep'), 'Enter must not throw away a capture by default');
   update({ phase: 'running', stage: 'details', found: 3, detailTotal: 3 });
   assert.equal($('stop-choices').hidden, false, 'Progress updates keep an open choice open');
   assert.equal($('finish').textContent, 'Konum okumayı atla, kaydet');
@@ -262,4 +262,30 @@ test('popup shows individual capture notes and explains blocked language storage
   selector.dispatchEvent(new selector.ownerDocument.defaultView.Event('change'));
   assert.equal(selector.value, 'tr');
   assert.match($('guide').textContent, /Dil tercihi/);
+});
+
+test('Escape backs out of inline choices and a rejected import prioritizes retry', async t => {
+  const { $, update, requests } = await popup(t);
+  const doc = $('stop').ownerDocument;
+  const key = value => doc.dispatchEvent(new doc.defaultView.KeyboardEvent('keydown', { key: value, cancelable: true }));
+  assert.ok(key('Escape'));
+  assert.ok(key('Enter'));
+  update({ phase: 'running' });
+  $('stop').click();
+  assert.equal(key('Escape'), false);
+  assert.equal(doc.activeElement, $('stop'));
+  $('stop').click();
+  update({ phase: 'running', pausing: true });
+  update({ phase: 'running', finishing: true });
+  update({ phase: 'running' });
+  assert.ok($('stop-choices').hidden);
+  update({ phase: 'paused', canResume: true });
+  $('discard').click();
+  assert.equal(key('Escape'), false);
+  assert.equal(doc.activeElement, $('discard'));
+  assert.equal(requests.length, 1);
+  update({ phase: 'partial', rejected: true, found: 5, expected: 4 });
+  assert.equal($('capture').className, 'primary');
+  assert.equal($('capture').textContent, 'Yeniden dene');
+  assert.equal($('archive').className, 'secondary');
 });

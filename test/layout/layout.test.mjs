@@ -143,7 +143,7 @@ function problems(tab) {
 // Every button that can be pressed, hovered in turn: its text must stay readable on the colour hovering gives it.
 async function hoverProblems(tab) {
   const found = [];
-  const buttons = await tab.$$('button:not(:disabled):visible, a.button:visible');
+  const buttons = await tab.$$('button:not(:disabled):visible, a.button:visible, .actions a:visible, summary:visible, select:visible');
   for (const button of buttons) {
     await button.hover({ timeout: 2000 }).catch(() => {});
     const result = await button.evaluate(element => {
@@ -161,7 +161,7 @@ async function hoverProblems(tab) {
       const [light, dark] = [luminance(text), luminance(background || [255, 255, 255])].sort((a, b) => b - a);
       const ratio = (light + 0.05) / (dark + 0.05);
       const name = (element.getAttribute('aria-label') || element.textContent).trim().replace(/\s+/g, ' ').slice(0, 32);
-      return ratio < 3 && element.textContent.trim() ? `“${name}” is hard to read on hover (${ratio.toFixed(1)}:1)` : '';
+      return ratio < 4.5 && element.textContent.trim() ? `“${name}” is hard to read on hover (${ratio.toFixed(1)}:1)` : '';
     });
     if (result) found.push(result);
   }
@@ -354,4 +354,81 @@ test('English popup fits and shares the archive language', async () => {
   await popup.waitForSelector('#welcome:not([hidden])');
   assert.equal(await popup.locator('#language').inputValue(), 'tr');
   await context.close();
+});
+
+test('both popup languages stay usable across capture, stop, draft, error and receipt states', async () => {
+  for (const locale of ['tr-TR', 'en-US']) {
+    const context = await browser.newContext({ viewport: { width: 340, height: 480 }, locale, reducedMotion: 'reduce' });
+    await context.addInitScript(() => {
+      globalThis.chrome = {
+        tabs: { query: async () => [{ id: 1, url: 'https://www.google.com/maps/' }] },
+        runtime: { sendMessage: async () => ({}) },
+        storage: { session: { onChanged: { addListener(callback) { globalThis.emitStatus = callback; } } } },
+      };
+    });
+    const popup = await context.newPage();
+    const errors = [];
+    popup.on('pageerror', error => errors.push(error.message));
+    await popup.goto(url + 'extension/popup.html');
+    await popup.waitForSelector('body[data-context="maps"]');
+    const { captureKey } = await import('../../extension/context.mjs');
+    const state = status => popup.evaluate(([key, newValue]) => globalThis.emitStatus({ [key]: { newValue } }), [captureKey, status]);
+    const check = async name => {
+      assert.deepEqual(await problems(popup), [], locale + name);
+      assert.deepEqual(await hoverProblems(popup), [], locale + name);
+      await popup.screenshot({ path: output + 'popup-' + locale + '-' + name + '.png', fullPage: true });
+    };
+    await state({ phase: 'running', found: 0 });
+    await popup.click('#stop');
+    assert.equal(await popup.evaluate(() => document.activeElement.id), 'stop-keep');
+    await popup.keyboard.press('Escape');
+    assert.equal(await popup.evaluate(() => document.activeElement.id), 'stop');
+    await state({ phase: 'running', name: 'Sample list', found: 15, expected: 71, canPause: true });
+    await popup.click('#stop');
+    await check('stop');
+    await popup.click('#stop-keep');
+    await state({ phase: 'paused', canResume: true, found: 15, expected: 71 });
+    await popup.click('#discard');
+    await check('discard');
+    await popup.keyboard.press('Escape');
+    assert.equal(await popup.evaluate(() => document.activeElement.id), 'discard');
+    await state({ phase: 'error', message: 'Liste sekmesine erişilemedi.' });
+    await check('error');
+    await state({ phase: 'partial', name: 'Sample list', rejected: true, expected: 20, found: 29 });
+    assert.equal(await popup.innerText('#capture'), locale === 'tr-TR' ? 'Yeniden dene' : 'Try again');
+    await check('retry');
+    await state({ phase: 'partial', name: 'LongList'.repeat(10), found: 29, expected: 40, added: 11,
+      duplicates: 2, merged: 16, pending: 2, suggested: 12, attention: true,
+      coverage: { total: 29, incomplete: 7, missing: { coordinates: 6, rating: 1 } } });
+    await popup.click('#status-coverage-title');
+    await check('receipt');
+    await popup.locator('#archive').scrollIntoViewIfNeeded();
+    assert.ok(await popup.locator('#archive').evaluate(button => button.getBoundingClientRect().bottom <= innerHeight));
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test('compact sidebar, keyboard navigation and a small viewport preserve category context', async () => {
+  for (const [width, height] of [[640, 560], [1024, 540]]) {
+    const { tab, context, errors } = await open(width, height, archive(), 'en-US');
+    assert.equal(await tab.locator('#category-nav button').count(), 8);
+    await tab.focus('#category-toggle');
+    await tab.keyboard.press('Enter');
+    assert.equal(await tab.locator('#category-nav button').count(), categories.length);
+    await tab.click('#category-nav [data-name="' + longCategory + '"]');
+    await tab.click('#category-toggle');
+    assert.equal(await tab.locator('#category-nav [aria-current]').getAttribute('data-name'), longCategory);
+    await tab.click('#show-map');
+    await tab.waitForSelector('#map-consent');
+    await tab.click('#show-list');
+    await tab.click('[data-view="uncategorized"]');
+    await tab.goBack();
+    await tab.waitForSelector('#category-nav [aria-current]');
+    await look(tab, 'compact-' + width);
+    await tab.goForward();
+    await tab.waitForSelector('#categorize-bar:not([hidden])');
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
 });

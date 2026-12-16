@@ -1,6 +1,6 @@
 import { msg, uiLocale, mountLanguage, followLanguage } from './i18n.mjs';
 import { appleMapsLink, categoryIconValue, compatiblePlaceKeys, deletedPlaces, directMapLink, distanceInKilometers, emptyVault, exportCsv, exportGeoJson, exportGpx, exportKml, fold, googlePlaceKeys, hasCoordinates, makePlace, mapsLink, mapTarget, matchesSearch, mergeImport, parseCsv, parseJson, parseRatingLine, personalTagsValue, placeGapFields, ratingValue, reviewCountValue, safeLink, sourceStatusLabels, uniqueLabels, visitStatusLabels, visitStatusValue } from './places.mjs';
-import { applyCategoryPlan, categoryEmoji, categoryPlan, clearCategory, guessCount, planCount, setManualCategory, undoCategoryPlan } from './categorize.mjs';
+import { builtInCategories, applyCategoryPlan, categoryEmoji, categoryPlan, clearCategory, guessCount, planCount, setManualCategory, undoCategoryPlan } from './categorize.mjs';
 import { backupAge, backupContent, backupFileName, backupFolder, backupState, recordBackup, replaceWithBackup, setAutoBackup } from './backup.mjs';
 import { deletePlaces, forgetDeletion, restoreDeleted, restorePlaces } from './deleted.mjs';
 import { duplicateGroups, mergeDuplicates, restoreDuplicates } from './duplicates.mjs';
@@ -67,6 +67,8 @@ let changes;
 // The sidebar remembers a folded "Kaynak listeler" section between visits.
 const listsCollapsedKey = 'placesvault:lists-collapsed';
 let listsCollapsed = false;
+let categoriesExpanded = false;
+const compactCategoryCount = 8;
 // The filter panel stays as the person left it; a view that opens with filters on shows them.
 const filtersOpenKey = 'placesvault:filters-open';
 let filtersOpen = false;
@@ -238,7 +240,19 @@ function renderNavigation(vault) {
   const categories = [...vault.categories].sort(collator.compare);
   const counts = namedCounts(vault.places.map(place => place.category));
   const newCounts = namedCounts(vault.places.filter(place => place.categoryNew).map(place => place.category));
-  $('category-nav').replaceChildren(...categories.map(name => {
+  const toggle = $('category-toggle');
+  toggle.hidden = categories.length <= compactCategoryCount;
+  toggle.setAttribute('aria-expanded', String(categoriesExpanded));
+  toggle.textContent = categoriesExpanded ? msg('Daha az göster') : msg`Tüm kategorileri göster (${amount(categories.length)})`;
+  // Keep the familiar alphabetical order. Pin the active category in a compact list.
+  let visible = categories;
+  if (!toggle.hidden && !categoriesExpanded) {
+    const rank = name => state.view.type === 'category' && sameLabel(name, state.view.name) ?
+      placesTotal : counts.get(fold(name))?.count || 0;
+    const placesTotal = vault.places.length + 1;
+    visible = categories.sort((a, b) => rank(b) - rank(a)).slice(0, compactCategoryCount).sort(collator.compare);
+  }
+  $('category-nav').replaceChildren(...visible.map(name => {
     const key = fold(name);
     return navItem('category', name, name, counts.get(key)?.count || 0, 'tag', newCounts.get(key)?.count || 0);
   }));
@@ -497,6 +511,11 @@ function renderHealth(vault) {
   $('health-auto').hidden = !automatic;
   $('health-auto').classList.toggle('attention', Boolean(automatic));
   $('health-auto-title').textContent = msg`${amount(automatic)} otomatik kategori onay bekliyor`;
+  const reviewed = places.filter(place => place.categoryReview);
+  $('health-reviews').hidden = !reviewed.length;
+  const kept = reviewed.filter(place => place.categoryReview === 'kept').length;
+  const edited = reviewed.filter(place => place.categoryReview === 'changed').length;
+  $('health-review-counts').textContent = msg`Aynen kabul edilen ${amount(kept)} · Değiştirilen ${amount(edited)} · Kaldırılan ${amount(reviewed.length - kept - edited)}`;
   $('health-uncategorized').hidden = !uncategorized;
   $('health-uncategorized').classList.toggle('attention', Boolean(suggested));
   $('health-uncategorized-title').textContent = msg`${amount(uncategorized)} yer kategorisiz`;
@@ -2200,7 +2219,11 @@ function openSuggestions(ids = null, ai = null) {
   $('suggestions-error').hidden = true;
   $('suggestions-save').hidden = !suggested;
   const named = new Set(groups.map(group => group.key));
-  $('suggestions-list').replaceChildren(...groups.map(group => suggestionRow(group, false, true)));
+  // A large pasted answer or a crowded archive must not create dozens of categories in one click.
+  const available = Math.max(0, builtInCategories.length - vault.categories.length);
+  const extra = new Set(groups.filter(group => group.isNew).slice(available));
+  $('category-limit-hint').hidden = !extra.size;
+  $('suggestions-list').replaceChildren(...groups.map(group => suggestionRow(group, false, true, false, !extra.has(group))));
   $('suggestions-unsure').hidden = !guesses.length;
   $('unsure-count').textContent = amount(guessCount(suggestionDraft));
   $('unsure-list').replaceChildren(...guesses.map(group => suggestionRow(group, true, !named.has(group.key), Boolean(ai))));
@@ -2212,7 +2235,7 @@ function openSuggestions(ids = null, ai = null) {
 // One category row. Its checkbox stands for all of its places: ticked when every place is chosen,
 // mixed when only some are, empty when none are. A group with several places lists them with their own checkboxes.
 // A row of places an AI answer would move says where each one is now.
-function suggestionRow(group, guess, editable, moving = false) {
+function suggestionRow(group, guess, editable, moving = false, checked = !guess) {
   const detail = place => moving ? msg`Şu an: ${place.category}` : place.sourceCategory;
   const row = node('li', 'suggestion-group');
   const section = guess ? 'guess' : 'plan';
@@ -2220,7 +2243,7 @@ function suggestionRow(group, guess, editable, moving = false) {
   const heading = node('div', 'suggestion-choice');
   const checkbox = node('input');
   checkbox.type = 'checkbox';
-  checkbox.checked = !guess;
+  checkbox.checked = checked;
   checkbox.dataset.groupCheck = section;
   checkbox.setAttribute('aria-label', msg`${group.name} kategorisini uygula`);
   heading.append(checkbox, categoryMark(group.name));
@@ -2230,7 +2253,7 @@ function suggestionRow(group, guess, editable, moving = false) {
     name.value = group.name;
     name.maxLength = 60;
     name.dataset.planName = group.key;
-    name.setAttribute('aria-label', msg('Kategori adı'));
+    name.setAttribute('aria-label', msg`${group.name} için kategori adı`);
     heading.append(name);
   } else {
     const name = node('strong', 'suggestion-label', group.name);
@@ -2250,7 +2273,7 @@ function suggestionRow(group, guess, editable, moving = false) {
     const item = node('li');
     const pick = node('input');
     pick.type = 'checkbox';
-    pick.checked = !guess;
+    pick.checked = checked;
     pick.dataset.placeCheck = place.id;
     const label = node('label', 'check-label');
     label.append(pick, document.createTextNode(place.name));
@@ -2321,7 +2344,11 @@ function saveSuggestions() {
     return;
   }
   let result;
-  void submitChange('suggestions', vault => (result = applyCategoryPlan(vault, assignments)).vault, () => {
+  const proposed = new Map();
+  for (const group of [...suggestionDraft.groups, ...suggestionDraft.guesses]) {
+    for (const place of group.places) proposed.set(place.id, group.name);
+  }
+  void submitChange('suggestions', vault => (result = applyCategoryPlan(vault, assignments, proposed)).vault, () => {
     const { applied, created } = result;
     if (!applied.size) {
       notice(msg('Seçtiğin yerler bu arada kategorilendiği için bir şey değişmedi.'));
@@ -3097,6 +3124,11 @@ function handleClick(event) {
     case 'bulk-category': showCategory('bulk'); break;
     case 'row-category': showCategory('row', button.dataset.id); break;
     case 'unselect': state.selected.clear(); renderSelection(); break;
+    case 'toggle-categories':
+      categoriesExpanded = !categoriesExpanded;
+      renderNavigation(visibleVault());
+      $('category-toggle').scrollIntoView({ block: 'nearest' });
+      break;
     case 'toggle-lists': {
       listsCollapsed = !listsCollapsed;
       try { localStorage.setItem(listsCollapsedKey, listsCollapsed ? '1' : ''); } catch { /* The choice then lasts until the page closes. */ }

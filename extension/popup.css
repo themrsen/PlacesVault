@@ -85,3 +85,7 @@ progress { width: 100%; height: 6px; margin: var(--space-1) 0 0; accent-color: v
 
 .brand #language { margin-left: auto; }
 .status-head strong, #status-detail, #guide { overflow-wrap: anywhere; }
+.status-coverage summary { min-height: 28px; padding-block: 5px; }
+.status .status-hint, .status-badge { font-size: var(--text-sm); }
+.actions :is(button, a), .stop-choices button:not(.history-link) { border-color: var(--line-control); }
+.actions .primary { border-color: var(--brand); }

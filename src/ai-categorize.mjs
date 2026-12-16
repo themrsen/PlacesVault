@@ -209,9 +209,11 @@ export function applyAiAnswers(vault, assignments, from) {
     if (!chosen || !from.has(place.id) || fold(place.category) !== fold(from.get(place.id))) return place;
     const category = existing.get(fold(chosen)) || chosen;
     applied.set(place.id, category);
-    previous.set(place.id, { category: place.category || '', dismissed: Boolean(place.categorySuggestionDismissed), categoryNew: place.categoryNew });
+    previous.set(place.id, { category: place.category || '', dismissed: Boolean(place.categorySuggestionDismissed), categoryNew: place.categoryNew,
+      ...(place.categoryReview ? { categoryReview: place.categoryReview } : {}) });
     const updated = { ...place, category };
     delete updated.categoryNew;
+    delete updated.categoryReview;
     delete updated.categorySuggestionDismissed;
     return updated;
   });
@@ -227,6 +229,7 @@ export function undoAiAnswers(vault, { applied, created, previous }) {
     const before = previous.get(place.id);
     const restored = { ...place, category: before.category };
     if (before.dismissed) restored.categorySuggestionDismissed = true;
+    if (before.categoryReview) restored.categoryReview = before.categoryReview;
     if (before.categoryNew) restored.categoryNew = before.categoryNew;
     return restored;
   });

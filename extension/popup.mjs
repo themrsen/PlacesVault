@@ -100,13 +100,15 @@ function render() {
   $('pause').disabled = sending;
   $('archive').hidden = active;
   $('history').hidden = active;
-  const settled = ['done', 'partial'].includes(captureStatus?.phase);
+  $('language').disabled = $('archive').disabled = $('history').disabled = $('clear-status').disabled = sending;
+  const settled = ['done', 'partial'].includes(captureStatus?.phase) && !captureStatus.rejected;
   // After a capture the archive is the natural next step; another capture stays one click away.
   // Only one button is filled at a time, so the next step is never in doubt.
   $('archive').className = settled ? 'primary' : 'secondary';
   $('capture').className = settled ? 'secondary' : 'primary';
   $('open-maps').className = settled ? 'secondary' : 'primary';
-  $('capture').textContent = settled ? msg('Başka liste aktar') : msg('Listeyi aktar');
+  $('capture').textContent = captureStatus?.rejected ? msg('Yeniden dene') :
+    settled ? msg('Başka liste aktar') : msg('Listeyi aktar');
   // The steps teach the first capture; once there is a result, the card takes their place.
   $('steps').hidden = Boolean(captureStatus);
   const guide = actionError || (canResume && !maps ? msg('Devam etmek için Haritalar’da aynı listeyi aç.') : '');
@@ -204,7 +206,14 @@ $('discard-accept').addEventListener('click', () => {
 $('stop').addEventListener('click', () => {
   choosingStop = true;
   render();
-  [$('finish'), $('cancel')].find(button => !button.disabled).focus();
+  [$('finish'), $('stop-keep')].find(button => !button.disabled).focus();
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  if (!$('stop-choices').hidden) $('stop-keep').click();
+  else if (!$('discard-confirm').hidden) $('discard-keep').click();
+  else return;
+  event.preventDefault();
 });
 $('stop-keep').addEventListener('click', () => {
   choosingStop = false;
@@ -227,7 +236,7 @@ chrome.storage.session.onChanged.addListener(changes => {
   if (!changes[captureKey]) return;
   actionError = '';
   captureStatus = changes[captureKey].newValue;
-  if (captureStatus?.phase !== 'running') choosingStop = false;
+  if (captureStatus?.phase !== 'running' || captureStatus.pausing || captureStatus.finishing) choosingStop = false;
   if (!captureStatus?.canResume) confirmingDiscard = false;
   render();
 });

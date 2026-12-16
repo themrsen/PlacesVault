@@ -794,6 +794,13 @@ export const english = Object.freeze({
   "Adsız yer": "Unnamed place",
   "Yıldızlı yerler": "Starred places",
   "Kaydedilen yerler": "Saved places",
+  "Daha az göster": "Show fewer",
+  "Tüm kategorileri göster ({0})": "Show all categories ({0})",
+  "{0} için kategori adı": "Category name for {0}",
+  "Yerel kategori önerileri": "Local category suggestions",
+  "Aynen kabul edilen {0} · Değiştirilen {1} · Kaldırılan {2}": "Accepted unchanged {0} · Edited {1} · Removed {2}",
+  "Yalnızca arşivdeki yerler için onayladığın önerileri kapsar. Doğruluk ölçümü değildir.": "Counts only suggestions you confirmed for places still in your archive. These counts don’t measure accuracy.",
+  "Arşivinde 19 kategoriyi aşacak yeni gruplar işaretlenmedi. İstersen bunları tek tek seçebilir veya mevcut bir kategorinin adını yazabilirsin.": "New groups that would take your archive past 19 categories start unchecked. Select any you want to add, or enter an existing category name.",
   "Dil": "Language",
   "Dil tercihi kaydedilemedi.": "Couldn’t save your language preference.",
   "Bu harita alanında yer yok. Alanı kaldır veya haritada başka bir bölge seç.": "No places in this area. Clear the area or choose another part of the map."

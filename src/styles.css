@@ -733,3 +733,6 @@ details[open] > summary::before { transform: rotate(45deg); }
   .sidebar-tools { position: static; }
   .sidebar { padding-inline: 10px; }
 }
+.category-toggle { border: 0; background: transparent; padding: 6px 12px; min-height: 34px; color: var(--brand-text); font-size: var(--text-md); font-weight: var(--weight-semibold); text-align: left; }
+.category-toggle:hover { text-decoration: underline; }
+#category-limit-hint { padding: 10px 12px; background: var(--info-tint); color: var(--info-text); border-radius: var(--radius); }

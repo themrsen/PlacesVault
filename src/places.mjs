@@ -212,6 +212,7 @@ export function makePlace(fields) {
     ...(personalTags.length ? { personalTags } : {}),
     ...(visitStatus ? { visitStatus } : {}),
     ...(sourceStatus ? { sourceStatus } : {}),
+    ...((category ? ['kept', 'changed'] : ['removed']).includes(fields.categoryReview) ? { categoryReview: fields.categoryReview } : {}),
     ...(category && fields.categoryNew === true ? { categoryNew: true } : {}),
     ...(!category && fields.categorySuggestionDismissed === true ? { categorySuggestionDismissed: true } : {}),
     ...(myReview.rating !== null || myReview.text ? { myReview } : {}),
@@ -542,6 +543,7 @@ export function mergePlace(existing, incoming, { keys, refreshGoogleDetails = fa
   if (!merged.category && !merged.categorySuggestionDismissed && incoming.category) {
     merged.category = incoming.category;
     if (incoming.categoryNew) merged.categoryNew = true;
+    if (incoming.categoryReview) merged.categoryReview = incoming.categoryReview;
   }
   if (!merged.category && incoming.categorySuggestionDismissed) merged.categorySuggestionDismissed = true;
   if (!mapsLink(existing.mapsUrl)) {
