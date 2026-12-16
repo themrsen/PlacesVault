@@ -1,5 +1,11 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Bir fikrin mi var?
+    url: https://github.com/themrsen/PlacesVault/discussions/categories/fikirler
+    about: Yeni özellik fikirlerini Tartışmalar'daki Fikirler bölümünde paylaş; başkalarının fikirlerine oy verebilirsin.
+  - name: Kurulum ya da kullanım sorusu
+    url: https://github.com/themrsen/PlacesVault/discussions/categories/sorular
+    about: Takıldığın yeri Tartışmalar'daki Sorular bölümüne yaz.
   - name: Güvenlik açığı bildir
     url: https://github.com/themrsen/PlacesVault/security/advisories/new
     about: Güvenlik açıklarını herkese açık bir konuda yazma; bu bağlantıdaki bildirim yalnız proje sahibine görünür.
