@@ -55,8 +55,23 @@ test('places being decided now do not teach themselves, and the whole-archive pr
   const { guesses } = categoryPlan({ places: [...habit, makePlace({ name: 'Trattoria Tre' })], categories: ['Yeme içme'] });
   assert.deepEqual(guesses.map(group => [group.key, group.name, group.places.length]), [['restaurants', 'Yeme içme', 1]]);
 
-  // A list the person sorted consistently is their own answer, so it comes ticked rather than as a guess.
-  const sorted = ['Ada', 'Bora', 'Cem'].map(name => settled(name, 'Kültür', { lists: trip }));
-  const plan = categoryPlan({ places: [...sorted, makePlace({ name: 'Zeytin', lists: trip })], categories: ['Kültür'] });
+  // A list the person sorted consistently is their own answer for places of the kinds it holds, so those come ticked.
+  const kind = { lists: trip, sourceCategory: 'Kültür derneği' };
+  const sorted = ['Ada', 'Bora', 'Cem'].map(name => settled(name, 'Kültür', kind));
+  const plan = categoryPlan({ places: [...sorted, makePlace({ name: 'Zeytin', ...kind })], categories: ['Kültür'] });
   assert.deepEqual(plan.groups.map(group => [group.key, group.name, group.isNew, group.places.length]), [['list:kultur', 'Kültür', false, 1]]);
+  // With no Google type, or only a general one, the list's answer is a guess to check.
+  for (const sourceCategory of ['', 'Yemek ve içecek']) {
+    const guessed = categoryPlan({ places: [...sorted, makePlace({ name: 'Zeytin', lists: trip, sourceCategory })], categories: ['Kültür'] });
+    assert.deepEqual([guessed.groups.length, guessed.guesses.map(group => group.name)], [0, ['Kültür']], sourceCategory);
+  }
+  // A different kind of place saved in the same list, here a hospital in a list of pizzerias, takes nothing from it.
+  const pizza = ['Madrid - Pizza'];
+  const pizzerias = ['Uno', 'Due', 'Tre'].map(name => settled(name, 'Pizzacılar', { lists: pizza, sourceCategory: 'Pizza Teslimatı' }));
+  const hospital = makePlace({ name: 'Infant Cristina', lists: pizza, sourceCategory: 'Tam Teşekküllü Hastane' });
+  const stray = makePlace({ name: 'Yeni Yer', lists: pizza, sourceCategory: 'Oyuncakçı' });
+  const mixed = categoryPlan({ places: [...pizzerias, hospital, stray], categories: ['Pizzacılar'] });
+  assert.deepEqual([...mixed.groups, ...mixed.guesses].map(group => [group.name, group.places.map(place => place.name)]),
+    [['Sağlık Hizmetleri', ['Infant Cristina']]], 'The toy shop, a kind the list never held, gets no proposal');
+  assert.equal(categoryPlan({ places: [makePlace({ name: 'Yer', sourceCategory: 'Ortopedi kliniği' })], categories: [] }).groups[0].key, 'health');
 });

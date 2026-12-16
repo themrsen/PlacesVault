@@ -57,8 +57,6 @@
               <button type="button" class="icon-button" data-action="add-category" aria-label="Kategori ekle" title="Kategori ekle"><svg class="icon"><use href="#i-plus"/></svg></button>
             </div>
             <div class="nav-group" id="category-nav"></div>
-            <button type="button" class="nav-item nav-suggest" id="categorize-button" data-action="suggest-categories" hidden><svg class="icon"><use href="#i-sparkle"/></svg><span class="nav-text">Kategorilere ayır</span><span class="count-badge" id="categorize-count"></span></button>
-            <button type="button" class="nav-item nav-suggest" id="ai-button" data-action="ai-categorize" hidden><svg class="icon"><use href="#i-chat"/></svg><span class="nav-text">Yapay zekayla ayır</span></button>
           </section>
           <section class="nav-section" id="list-section" hidden>
             <div class="section-label"><h2><button type="button" class="section-toggle" id="list-toggle" data-action="toggle-lists" aria-expanded="true" aria-controls="list-nav">Kaynak listeler<svg class="icon"><use href="#i-chevron"/></svg></button></h2></div>
@@ -86,6 +84,7 @@
           <div class="heading-line">
             <span id="view-mark" class="view-mark" hidden></span>
             <h1 id="view-title" tabindex="-1">Tüm yerler</h1>
+            <button type="button" id="remove-list" class="icon-button category-edit list-remove" data-action="remove-list" aria-label="Listeyi kaldır" title="Listeyi kaldır" hidden><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
             <button type="button" id="edit-category" class="icon-button category-edit" data-action="edit-category" aria-label="Kategoriyi düzenle" title="Kategoriyi düzenle" hidden><svg class="icon"><use href="#i-edit"/></svg></button>
           </div>
           <p id="view-caption">Google Haritalar’da kaydettiğin yerlerin kişisel arşivi.</p>
@@ -105,6 +104,11 @@
           <label class="segment"><input type="radio" name="nearby-radius" value="20"><span>20 km</span></label>
           <label class="segment"><input type="radio" name="nearby-radius" value="50"><span>50 km</span></label>
         </div>
+      </div>
+      <div id="categorize-bar" class="category-activity categorize-bar" hidden>
+        <span class="area-bar-text"><svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg> <span id="categorize-bar-text"></span></span>
+        <button type="button" class="button small secondary" id="categorize-ai" data-action="ai-categorize"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Yapay zekaya sor</button>
+        <button type="button" class="button small primary" id="categorize-page" data-action="suggest-categories" aria-describedby="categorize-bar-text"><svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg> Kategorilere ayır</button>
       </div>
       <div id="category-activity" class="category-activity" hidden>
         <strong id="category-new-count"></strong>
@@ -186,7 +190,7 @@
           <p class="filter-error" id="minimum-reviews-error" role="status" hidden>Yorum sayısı için 0 veya daha büyük bir tam sayı gir.</p>
         </div>
         <div id="area-bar" class="category-activity area-bar" role="status" hidden>
-          <span class="area-bar-text"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg> Yalnız haritada seçtiğin alandaki yerler gösteriliyor.</span>
+          <span class="area-bar-text"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg> Liste ve harita yalnızca haritada seçtiğin alandaki yerleri gösteriyor.</span>
           <button type="button" class="button small secondary" data-action="clear-area">Alanı kaldır</button>
         </div>
         <div id="rows-area" class="table-card" hidden>
@@ -355,7 +359,6 @@
           <span class="health-text"><strong id="health-uncategorized-title"></strong><small id="health-uncategorized-detail"></small></span>
           <button type="button" class="button small secondary" id="suggest-categories" data-action="suggest-categories" hidden>Kategorilere ayır</button>
           <button type="button" class="button small secondary" id="health-ai" data-action="ai-categorize" hidden>Yapay zekaya sor</button>
-          <button type="button" class="button small secondary" id="view-uncategorized" data-action="view" data-view="uncategorized" data-name="" hidden>Yerleri gör</button>
         </li>
       </ul>
       <ul class="health-list" id="health-status" hidden></ul>
@@ -468,14 +471,13 @@
       <p class="muted" id="suggestions-caption"></p>
       <ul class="suggestion-groups" id="suggestions-list"></ul>
       <section class="unsure" id="suggestions-unsure" aria-labelledby="unsure-title" hidden>
-        <h3 id="unsure-title"><span id="unsure-title-text">Emin olmadıklarım</span> <span class="count-badge" id="unsure-count"></span></h3>
+        <h3 id="unsure-title"><span id="unsure-title-text">Kontrol etmen gerekenler</span> <span class="count-badge" id="unsure-count"></span></h3>
         <p class="muted field-hint" id="unsure-hint">Google türü olmayan yerlerin kategorisi adlarından ya da liste adlarından tahmin edildi. Doğru bulduğun kategorileri işaretle.</p>
         <ul class="suggestion-groups" id="unsure-list"></ul>
       </section>
-      <p class="ai-offer" id="suggestions-ai" hidden><button type="button" class="button small secondary" data-action="ai-categorize"><svg class="icon"><use href="#i-chat"/></svg> <span id="suggestions-ai-text"></span></button></p>
       <p class="form-error" id="suggestions-error" role="status" hidden></p>
     </div>
-    <div class="dialog-footer"><button type="button" id="suggestions-skip" class="button quiet footer-start" data-action="skip-suggestions" hidden></button><button type="button" id="suggestions-close" class="button secondary" data-action="close">Vazgeç</button><button type="button" class="button primary" id="suggestions-save" data-action="apply-suggestions">Kategorilere ayır</button></div>
+    <div class="dialog-footer"><button type="button" id="suggestions-close" class="button secondary" data-action="close">Vazgeç</button><button type="button" class="button primary" id="suggestions-save" data-action="apply-suggestions">Seçilenleri onayla</button></div>
   </dialog>
 
   <dialog id="ai-dialog" class="suggestions-dialog" aria-labelledby="ai-title">
@@ -517,6 +519,24 @@
     <div class="dialog-footer"><button type="button" id="duplicates-close" class="button secondary" data-action="close">Vazgeç</button><button type="button" class="button primary" id="duplicates-save" data-action="merge-duplicates">Seçilenleri birleştir</button></div>
   </dialog>
 
+  <dialog id="list-dialog" aria-labelledby="list-title">
+    <div class="dialog-header"><h2 id="list-title" tabindex="-1">Listeyi kaldır</h2><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <form id="list-form">
+      <div class="dialog-body">
+        <p class="dialog-caption" id="list-caption"></p>
+        <fieldset class="restore-choices">
+          <legend class="sr-only">Yerlere ne olsun?</legend>
+          <label class="restore-choice"><input type="radio" name="list-mode" value="keep" id="list-keep" checked><span><strong>Yalnız listeyi kaldır</strong><small id="list-keep-detail"></small></span></label>
+          <label class="restore-choice"><input type="radio" name="list-mode" value="delete" id="list-delete"><span><strong>Listeyi ve yerlerini sil</strong><small id="list-delete-detail"></small></span></label>
+        </fieldset>
+        <div id="list-error" class="form-error" role="alert" hidden></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="button secondary" data-action="close">Vazgeç</button>
+        <button type="submit" class="button primary" id="list-save">Listeyi kaldır</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="category-dialog" aria-labelledby="category-title">
     <div class="dialog-header"><h2 id="category-title">Kategori ekle</h2><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <form id="category-form">
@@ -529,6 +549,11 @@
         <fieldset class="emoji-field" id="category-emoji-field">
           <legend>Simge</legend>
           <div class="emoji-grid" id="category-emojis"></div>
+          <div class="emoji-own">
+            <label for="category-own-emoji">Başka bir emoji</label>
+            <input id="category-own-emoji" type="text" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="category-own-emoji-hint">
+            <p class="muted field-hint" id="category-own-emoji-hint" role="status">Emoji listesini Windows’ta Windows + nokta (.), Mac’te Control + Command + Boşluk açar.</p>
+          </div>
         </fieldset>
         <div id="category-error" class="form-error" role="alert" hidden></div>
       </div>

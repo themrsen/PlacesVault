@@ -222,3 +222,12 @@ test('dropped pins with coordinate links do not count as missing a map link', ()
   assert.equal(missing(makePlace({ name: 'Coordinates only', latitude: 40.1, longitude: -3.2 })), true);
   assert.equal(missing(makePlace({ name: 'Linked', mapsUrl: 'https://maps.google.com/?cid=9' })), false);
 });
+
+test('bird’s-eye distances match known great-circle distances between cities', () => {
+  const at = (latitude, longitude) => ({ latitude, longitude });
+  const close = (actual, expected, tolerance) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not about ${expected}`);
+  close(distanceInKilometers(at(51.5074, -0.1278), at(48.8566, 2.3522)), 343.6, 1);
+  close(distanceInKilometers(at(40.4168, -3.7038), at(41.3874, 2.1686)), 505, 2);
+  close(distanceInKilometers(at(40.6413, -73.7781), at(51.47, -0.4543)), 5540, 10);
+  close(distanceInKilometers(at(-18.1416, 178.4419), at(-13.8333, -171.7667)), 1150, 10);
+});

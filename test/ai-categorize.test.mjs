@@ -188,7 +188,7 @@ test('the preview keeps new categories for uncategorized places apart from chang
   assert.deepEqual(undone.categories, ['Kafeler', 'Plajlar']);
 });
 
-test('the sidebar opens the AI prompt, its answer opens the preview, and the result can be taken back', async t => {
+test('the Kategorisiz page opens the AI prompt, its answer opens the preview, and the result can be taken back', async t => {
   const places = [
     place('Mavi Fincan', { sourceCategory: 'Kafe', address: 'Calle Mayor 1, 28013 Madrid, İspanya' }),
     place('Eski Değirmen'),
@@ -199,8 +199,9 @@ test('the sidebar opens the AI prompt, its answer opens the preview, and the res
   ];
   const app = await archive(t, { vault: { places, categories: ['Kafeler'] } });
   const { $, action, document, fire } = app;
-  // The rules have a proposal, so the sidebar offers their preview, which itself leads on to the AI.
-  assert.deepEqual([$('suggest-categories').hidden, $('ai-button').hidden], [false, true]);
+  // The Kategorisiz page offers both: the rules' preview for what they can read, and the AI for the rest.
+  document.querySelector('[data-view="uncategorized"]').click();
+  assert.deepEqual([$('categorize-page').disabled, $('categorize-ai').hidden], [false, false]);
   action('ai-categorize');
   assert.equal($('ai-dialog').open, true);
   assert.equal(document.activeElement, $('ai-title'));
@@ -264,9 +265,8 @@ test('the sidebar opens the AI prompt, its answer opens the preview, and the res
   assert.equal($('suggestions-dialog').open, true);
   assert.equal($('suggestions-title').textContent, 'Yapay zekanın önerileri');
   assert.equal($('suggestions-caption').textContent, 'Cevaptan 5 yerin kategorisi okundu (1 yer zaten aynı kategoride; 1 kod bu arşivde yok; ' +
-    '1 yer için ikinci bir cevap var, ilki alındı). Kategorinin adını değiştirmek için üzerine yaz.');
+    '1 yer için ikinci bir cevap var, ilki alındı). Düzenlemek için kategori adına tıkla.');
   assert.equal($('suggestions-ai-back').hidden, false);
-  assert.equal($('suggestions-ai').hidden, true);
   assert.equal($('unsure-title-text').textContent, 'Kategorisi değişecekler');
   assert.match($('unsure-hint').textContent, /zaten bir kategorisi var/);
   assert.deepEqual([...$('suggestions-list').querySelectorAll('[data-plan-name]')].map(input => input.value), ['Kafeler', 'Müzeler', 'Plajlar']);
@@ -275,8 +275,7 @@ test('the sidebar opens the AI prompt, its answer opens the preview, and the res
   assert.equal(change.querySelector('small').textContent, 'Şu an: Kafeler');
   assert.equal(change.querySelector('.suggestion-sample').textContent, 'Pazar (şu an Kafeler)');
   assert.equal(change.querySelector('[data-group-check]').checked, false);
-  assert.equal($('suggestions-skip').hidden, true, 'places the answer would move are left as they are, not turned down');
-  assert.equal($('suggestions-save').textContent, '3 yeri ayır');
+  assert.equal($('suggestions-save').textContent, 'Seçilenleri onayla (3)');
 
   // Back to the answer, which is still there.
   action('back-to-ai', $('suggestions-dialog'));
@@ -288,7 +287,7 @@ test('the sidebar opens the AI prompt, its answer opens the preview, and the res
   const tick = $('unsure-list').querySelector('[data-group-check]');
   tick.checked = true;
   fire(tick, 'input');
-  assert.equal($('suggestions-save').textContent, '4 yeri ayır');
+  assert.equal($('suggestions-save').textContent, 'Seçilenleri onayla (4)');
   action('apply-suggestions', $('suggestions-dialog'));
   await until(() => said(app) === '4 yer 3 kategoriye ayrıldı. 2 yeni kategori açıldı. 1 yerin kategorisi değişti.', 'The answer was not applied');
   assert.equal($('ai-answer').value, '', 'the next answer goes into an empty box');
@@ -298,7 +297,7 @@ test('the sidebar opens the AI prompt, its answer opens the preview, and the res
     'Mavi Fincan': ['Kafeler', false], 'Eski Değirmen': ['Müzeler', false], Liman: ['Kafeler', false], Kumsal: ['Plajlar', false],
     Pazar: ['Müzeler', false], 'Dropped pin': ['', false],
   });
-  assert.equal($('ai-button').hidden, true, 'nothing is left to ask about');
+  assert.equal($('categorize-ai').hidden, true, 'nothing is left to ask about');
 
   action('undo-categorize', $('notice'));
   await until(() => said(app) === 'Kategorilere ayırma geri alındı.', 'The answer was not taken back');
@@ -317,18 +316,18 @@ test('the sidebar opens the AI prompt, its answer opens the preview, and the res
   await until(() => said(app) === 'Seçtiğin yerlerin kategorisi bu arada değiştiği için bir şey değişmedi.', 'A changed place was overwritten');
 });
 
-test('long lists go in parts, and the AI prompt opens from the preview and the health check', async t => {
+test('long lists go in parts, and the AI prompt opens from the Kategorisiz page and the health check', async t => {
   const places = [place('Mavi Fincan', { sourceCategory: 'Kafe' }), ...Array.from({ length: 160 }, (_, index) => place(`Yer ${index}`))];
   const app = await archive(t, { vault: { places, categories: [] } });
   const { $, action } = app;
+  app.document.querySelector('[data-view="uncategorized"]').click();
   action('suggest-categories');
   assert.equal($('suggestions-dialog').open, true);
   assert.equal($('suggestions-title').textContent, 'Kategorilere ayır');
   assert.equal($('suggestions-ai-back').hidden, true);
-  assert.equal($('suggestions-ai').hidden, false);
-  assert.equal($('suggestions-ai-text').textContent, 'Önerim olmayan 160 yer için yapay zekaya sor');
-  action('ai-categorize', $('suggestions-dialog'));
-  assert.equal($('suggestions-dialog').open, false);
+  assert.equal($('suggestions-dialog').querySelector('[data-action="ai-categorize"]'), null, 'The preview keeps to its own proposals');
+  action('close', $('suggestions-dialog'));
+  action('ai-categorize');
   assert.equal($('ai-dialog').open, true);
   assert.deepEqual([...$('ai-parts').children].map(button => button.textContent), [' Bölüm 1 · 81 yer', ' Bölüm 2 · 80 yer']);
   assert.equal($('ai-copy-status').textContent, '161 yer 2 bölüme ayrıldı; her bölümü ayrı bir mesajla gönder.');
@@ -349,10 +348,8 @@ test('long lists go in parts, and the AI prompt opens from the preview and the h
   assert.equal($('health-ai').hidden, true, 'with proposals ready the health check offers those');
   action('close', $('health-dialog'));
   const empty = await archive(t, { vault: { places: [place('Eski Değirmen')], categories: [] } });
-  empty.action('suggest-categories');
-  assert.equal(empty.$('suggestions-caption').textContent, 'Şu an önerilecek bir kategori yok.');
-  assert.equal(empty.$('suggestions-ai-text').textContent, '1 kategorisiz yeri yapay zekaya sor');
-  empty.action('close', empty.$('suggestions-dialog'));
+  empty.document.querySelector('[data-view="uncategorized"]').click();
+  assert.deepEqual([empty.$('categorize-page').disabled, empty.$('categorize-ai').hidden], [true, false]);
   empty.action('open-health');
   empty.$('health-ai').click();
   assert.equal(empty.$('health-dialog').open, false);
@@ -366,12 +363,11 @@ test('places no assistant could place are not offered, and an archive of only th
   const pins = [place('Dropped pin', { mapsUrl: 'https://maps.google.com/?q=40.4168,-3.7038' }), place('Liman', { category: 'Kafeler' })];
   const app = await archive(t, { vault: { places: pins, categories: ['Kafeler'] } });
   const { $ } = app;
-  assert.equal($('ai-button').hidden, true);
+  app.document.querySelector('[data-view="uncategorized"]').click();
+  assert.equal($('categorize-ai').hidden, true);
   assert.equal($('health-uncategorized-detail').textContent, 'Şu an öneri yok; kategoriyi elle seçebilirsin.');
   assert.equal($('health-ai').hidden, true);
-  app.action('suggest-categories');
-  assert.equal($('suggestions-ai').hidden, true);
-  app.action('ai-categorize', $('suggestions-dialog'));
+  app.action('ai-categorize');
   assert.equal($('ai-scope-uncategorized').disabled, true);
   assert.equal($('ai-scope-all').checked, true);
   assert.deepEqual([...$('ai-parts').children].map(button => button.textContent), [' İstemi kopyala · 1 yer']);
@@ -387,11 +383,11 @@ test('a clean answer into existing categories says only what it did', async t =>
   const codes = promptCodes($('ai-prompt').value);
   $('ai-answer').value = `${codes.get('Mavi Fincan')} | Kafeler\n${codes.get('Kumsal')} | ?`;
   action('read-ai-answer', $('ai-dialog'));
-  assert.equal($('suggestions-caption').textContent, 'Cevaptan 1 yerin kategorisi okundu (1 yer için emin değil). Kategorinin adını değiştirmek için üzerine yaz.');
+  assert.equal($('suggestions-caption').textContent, 'Cevaptan 1 yerin kategorisi okundu (1 yer için emin değil). Düzenlemek için kategori adına tıkla.');
   action('back-to-ai', $('suggestions-dialog'));
   $('ai-answer').value = `${codes.get('Mavi Fincan')} | Kafeler`;
   action('read-ai-answer', $('ai-dialog'));
-  assert.equal($('suggestions-caption').textContent, 'Cevaptan 1 yerin kategorisi okundu. Kategorinin adını değiştirmek için üzerine yaz.');
+  assert.equal($('suggestions-caption').textContent, 'Cevaptan 1 yerin kategorisi okundu. Düzenlemek için kategori adına tıkla.');
   assert.equal($('suggestions-unsure').hidden, true);
   action('apply-suggestions', $('suggestions-dialog'));
   await until(() => said(app) === '1 yer 1 kategoriye ayrıldı.', 'The answer was not applied');

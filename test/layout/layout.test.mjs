@@ -6,12 +6,15 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdir, readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { makePlace } from '../../src/places.mjs';
 
 const page = await readFile(new URL('../../PlacesVault.html', import.meta.url));
+const root = new URL('../../', import.meta.url);
+const types = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const output = fileURLToPath(new URL('./output/', import.meta.url));
 const widths = [[640, 720], [800, 700], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]];
 const longCategory = 'Çocuklarla gidilebilecek açık hava etkinlikleri ve piknik alanları';
@@ -39,9 +42,22 @@ let browser;
 let url;
 
 before(async () => {
-  server = createServer((request, response) => {
-    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    response.end(page);
+  // The archive is the single file; the extension's popup and the modules it loads come from this checkout.
+  server = createServer(async (request, response) => {
+    const path = new URL(request.url, 'http://local').pathname;
+    if (!/^\/(extension|src)\/[\w./-]+$/.test(path) || path.includes('..')) {
+      response.writeHead(200, { 'content-type': types['.html'] });
+      response.end(page);
+      return;
+    }
+    try {
+      const body = await readFile(new URL(`.${path}`, root));
+      response.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' });
+      response.end(body);
+    } catch {
+      response.writeHead(404);
+      response.end();
+    }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   url = `http://127.0.0.1:${server.address().port}/`;
@@ -124,6 +140,35 @@ function problems(tab) {
   });
 }
 
+// Every button that can be pressed, hovered in turn: its text must stay readable on the colour hovering gives it.
+async function hoverProblems(tab) {
+  const found = [];
+  const buttons = await tab.$$('button:not(:disabled):visible, a.button:visible');
+  for (const button of buttons) {
+    await button.hover({ timeout: 2000 }).catch(() => {});
+    const result = await button.evaluate(element => {
+      const channels = value => (value.match(/[\d.]+/g) || []).map(Number);
+      const luminance = ([red, green, blue]) => [red, green, blue].map(value => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      }).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+      let background = null;
+      for (let node = element; node && !background; node = node.parentElement) {
+        const color = channels(getComputedStyle(node).backgroundColor);
+        if (color.length === 3 || (color.length === 4 && color[3] > 0.5)) background = color;
+      }
+      const text = channels(getComputedStyle(element).color);
+      const [light, dark] = [luminance(text), luminance(background || [255, 255, 255])].sort((a, b) => b - a);
+      const ratio = (light + 0.05) / (dark + 0.05);
+      const name = (element.getAttribute('aria-label') || element.textContent).trim().replace(/\s+/g, ' ').slice(0, 32);
+      return ratio < 3 && element.textContent.trim() ? `“${name}” is hard to read on hover (${ratio.toFixed(1)}:1)` : '';
+    });
+    if (result) found.push(result);
+  }
+  await tab.mouse.move(0, 0);
+  return found;
+}
+
 async function look(tab, name) {
   await tab.screenshot({ path: `${output}${name}.png` });
   assert.deepEqual(await problems(tab), [], name);
@@ -151,7 +196,7 @@ test('every page fits each window width, with long names and the filters open', 
 });
 
 test('every window fits a small and a usual screen', async () => {
-  const windows = ['import', 'export', 'open-backup', 'open-health', 'open-history', 'help', 'add-category', 'ai-categorize', 'suggest-categories'];
+  const windows = ['import', 'export', 'open-backup', 'open-health', 'open-history', 'help', 'add-category', 'ai-categorize'];
   for (const [width, height] of [[800, 600], [1280, 800]]) {
     const { tab, context, errors } = await open(width, height);
     for (const name of windows) {
@@ -169,6 +214,24 @@ test('every window fits a small and a usual screen', async () => {
     await tab.click('#places-body tr:first-child .category-pick');
     await tab.waitForSelector('dialog[open]');
     await look(tab, `window-row-category-${width}`);
+    // The picker's list takes the first Escape, the window the second.
+    await tab.keyboard.press('Escape');
+    await tab.keyboard.press('Escape');
+    await tab.waitForFunction(() => !document.querySelector('dialog[open]'));
+    // The Kategorisiz page carries the preview; a list page carries the way to remove the list.
+    await tab.goto(`${url}#/kategorisiz`);
+    await tab.waitForSelector('#categorize-bar:not([hidden])');
+    await look(tab, `uncategorized-${width}`);
+    await tab.click('#categorize-page');
+    await tab.waitForSelector('dialog[open]');
+    await look(tab, `window-suggestions-${width}`);
+    await tab.keyboard.press('Escape');
+    await tab.waitForFunction(() => !document.querySelector('dialog[open]'));
+    await tab.goto(`${url}#/liste/${encodeURIComponent(lists[3])}`);
+    await tab.waitForSelector('#remove-list:not([hidden])');
+    await tab.click('#remove-list');
+    await tab.waitForSelector('dialog[open]');
+    await look(tab, `window-remove-list-${width}`);
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -179,5 +242,33 @@ test('an empty archive fits each window width', async () => {
     const { tab, context } = await open(width, height, { places: [], categories: [], importHistory: [] });
     await look(tab, `empty-${width}`);
     await context.close();
+  }
+});
+
+test('buttons stay readable while the pointer is on them, in the archive and in the extension window', async () => {
+  const { tab, context } = await open(1280, 800);
+  assert.deepEqual(await hoverProblems(tab), [], 'archive');
+  await context.close();
+  // The extension window, in the states that show its buttons: on a Maps tab, elsewhere, and with a result.
+  const states = {
+    maps: { tab: 'https://www.google.com/maps/@40.4,-3.7,12z' },
+    elsewhere: { tab: 'https://example.com/' },
+    result: { tab: 'https://www.google.com/maps/@40.4,-3.7,12z', status: { phase: 'done', name: 'Madrid - Pizza', found: 41, expected: 41, added: 1, merged: 40, message: '' } },
+  };
+  for (const [name, state] of Object.entries(states)) {
+    const popup = await browser.newContext({ viewport: { width: 360, height: 640 }, locale: 'tr-TR', reducedMotion: 'reduce' });
+    await popup.addInitScript(({ tab: address, status }) => {
+      globalThis.chrome = {
+        tabs: { query: async () => [{ id: 1, url: address }], create: async () => {} },
+        runtime: { sendMessage: async message => message.type === 'capture-status' ? { status } : { ok: true }, getURL: path => path },
+        storage: { session: { onChanged: { addListener() {} } } },
+      };
+    }, state);
+    const window = await popup.newPage();
+    await window.goto(`${url}extension/popup.html`);
+    await window.waitForFunction(() => document.body.dataset.context);
+    await window.screenshot({ path: `${output}popup-${name}.png` });
+    assert.deepEqual(await hoverProblems(window), [], `popup ${name}`);
+    await popup.close();
   }
 });

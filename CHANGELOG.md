@@ -8,6 +8,19 @@
 - **Gizlilik politikası:** Taslak olmaktan çıktı. Yürürlük tarihi var; iletişim GitHub üzerinden. Web Store'a özgü bölüm kaldırıldı.
 - **Güvenlik:** Açıkların nasıl bildirileceği `SECURITY.md` dosyasında. Yedeklerin, dışa aktarılan dosyaların, Takeout arşivlerinin ve Google giriş dosyalarının repoya yanlışlıkla eklenmesini `.gitignore` engelliyor.
 
+### Kullanım geri bildirimleri
+
+- **Liste pizza dese de hastane hastanedir:** Bir listeyi hep aynı kategoriye ayırdıysan, o listeye gelen yeni yerler o kategoriyi alıyordu; “Madrid - Pizza” listesine kaydedilen bir hastane bu yüzden **Restoranlar**’a önerildi. Liste alışkanlığı artık yalnız listede zaten olan türden yerlere geçiyor. Türü bilinmeyen yerler için bir tahmin olarak işaretsiz geliyor, farklı türden bir yer ise listeden hiçbir şey almıyor. Hastane, klinik, eczane, diş hekimi ve veteriner için **Sağlık Hizmetleri** kategorisi eklendi. Bu yerlerin adı, kaydedildikleri listeden önce geliyor.
+- **Kategoriyi silmek önerileri kapatmıyor:** Silinen bir kategorinin yerleri “bir daha önerme” diye işaretleniyordu; bu yüzden **Kategorilere ayır** onlar için görünmüyordu. Artık yeniden önerilebiliyorlar.
+- **Kategorilere ayır, Kategorisiz sayfasında:** Düğme kenar çubuğundan Kategorisiz sayfasının üstüne taşındı; yanında **Yapay zekaya sor** var. Kurallarla önerilecek yer yoksa düğme pasif kalıyor ve nedenini yazıyor.
+- **Önizleme sadeleşti:** “Önerim olmayan N yer için yapay zekaya sor” ve “Ayır, kalan N yeri bir daha önerme” düğmeleri kaldırıldı. Metinler: “Kategorisiz 40 yerin 39 tanesi için öneri bulundu. Düzenlemek için kategori adına tıkla.”, **Kontrol etmen gerekenler**, **Seçilenleri onayla (38)**. İşaretlenmeyen yerler bir sonraki sefer yine öneriliyor.
+- **Kaynak listeyi kaldırma:** Liste sayfasındaki çöp kutusu iki seçenek sunuyor: yalnız listeyi kaldırmak ya da listeyi ve yalnız o listede olan yerleri silmek. Başka listelerde de olan yerler her durumda kalıyor; ikisi de geri alınabiliyor.
+- **Kendi emojin:** Kategori penceresinde **Başka bir emoji** alanına sistemin emoji listesinden herhangi bir emoji yazılabiliyor. **Otomatik** kutusunun içindeki simge ikinci bir kutu gibi çiziliyordu; düzeltildi.
+- **Aktarma geçmişi:** Her aktarma artık üç düzeyde okunuyor: ad ve tarih; okunan ve yeni eklenen yerleri söyleyen tek satır; yalnız bakılacak bir şey varsa turuncu bir uyarı satırı. Yan yana duran çok sayıda benzer etiket kaldırıldı, “Tamamlandı” etiketi yalnız sorun olduğunda yerini bir uyarıya bırakıyor.
+- **Eklentide düğme üzerine gelince:** Dolu düğmenin (**Listeyi aktar**, **Haritalar’ı aç**) üzerine gelince yazısı neredeyse görünmez oluyordu. Düzeltildi; görünüm testi artık her düğmenin üzerine gelip yazının okunur kaldığını ölçüyor.
+- Arşiv sağlığındaki **Yerleri gör** düğmesi kaldırıldı. Haritadaki alan çubuğunun metni: “Liste ve harita yalnızca haritada seçtiğin alandaki yerleri gösteriyor.”
+- Kuş uçuşu mesafeler bilinen şehir arası uzaklıklarla (Londra–Paris 343,6 km, Madrid–Barselona 505 km) sınanıyor.
+
 ### Kasa ve gezi defteri
 
 - **Arşiv silinmeye karşı korunuyor:** Disk dolduğunda Chrome bazı sitelerin verilerini kendiliğinden silebilir. Eklenti artık `unlimitedStorage` iznini kullanıyor; tek dosyalık sayfa da tarayıcıdan verisini saklamasını istiyor. Gizlilik politikasının izin listesine eklendi.

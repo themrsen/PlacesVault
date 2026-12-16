@@ -30,7 +30,6 @@ test('archive health counts what needs attention and each row opens its fix', as
   assert.equal($('health-uncategorized-title').textContent, '2 yer kategorisiz');
   assert.equal($('health-uncategorized-detail').textContent, '1 yer için öneri var');
   assert.equal($('suggest-categories').hidden, false);
-  assert.equal($('view-uncategorized').hidden, true);
   // Places Google reports as closed come first, each as a sentence with its own filter.
   const statuses = [...$('health-status').children];
   assert.deepEqual(statuses.map(row => row.querySelector('strong').textContent),
@@ -101,13 +100,10 @@ test('a tidy archive reports nothing to fix, and the demo hides the backup row',
   empty.action('demo');
   assert.equal(empty.$('health-backup').hidden, true);
   assert.equal(empty.$('health-uncategorized-detail').textContent, 'Şu an öneri yok; yapay zekaya sorabilir ya da kategoriyi elle seçebilirsin.');
-  // With nothing to propose, the row leads to the places or to an AI assistant instead of an empty preview.
+  // With nothing to propose, the row offers an AI assistant instead of an empty preview.
   assert.equal(empty.$('suggest-categories').hidden, true);
   assert.equal(empty.$('health-ai').hidden, false);
-  empty.action('open-health');
-  empty.$('view-uncategorized').click();
-  assert.equal(empty.$('health-dialog').open, false);
-  assert.equal(empty.$('view-title').textContent, 'Kategorisiz');
+  assert.equal(empty.$('health-uncategorized').querySelectorAll('button').length, 2, 'No way to the bare list of places');
 });
 
 test('in the extension, missing details are filled from Maps', async t => {

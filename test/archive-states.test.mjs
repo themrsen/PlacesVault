@@ -115,9 +115,9 @@ test('import history shows rejected and open-ended reads, follows the address ba
   window.location.hash = '#aktarma-gecmisi';
   await until(() => $('history-dialog').open, 'The history link did not open the dialog');
   const [rejected, openEnded] = [...$('history-list').querySelectorAll('.history-item')].map(item => item.textContent);
-  assert.match(rejected, /Bu denemede yer kaydedilmedi/);
+  assert.match(rejected, /3 \/ 2 yer okundu · bu denemede yer kaydedilmediSayı uyuşmadı$/);
   assert.doesNotMatch(rejected, /Arşivde zaten vardı/);
-  assert.match(openEnded, /Toplam bilinmiyor/);
+  assert.match(openEnded, /yer okundu \(toplam bilinmiyor\)/);
   assert.match(openEnded, /temel alanları doluydu/);
   const summary = $('history-list').querySelectorAll('summary')[1];
   summary.focus();
@@ -149,7 +149,7 @@ test('file imports report ZIP progress, skipped rows and category-only backups, 
   const observer = new window.MutationObserver(() => progress.push($('import-feedback').textContent));
   observer.observe($('import-feedback'), { childList: true, subtree: true, characterData: true });
   upload([zipFile([['First.csv', 'Name,Rating\nPark,4.7'], ['Second.csv', 'Name,Rating\nGarden,4.6\n,4.1']], 'Places.zip')]);
-  await until(() => /2 yeni yer eklendi, 1 satır atlandı\. 1 yer için kategori tahminim var\./.test(notice(app)), 'The ZIP import did not finish');
+  await until(() => /2 yeni yer eklendi, 1 satır atlandı\. 1 yer için kategori tahmini var\./.test(notice(app)), 'The ZIP import did not finish');
   observer.disconnect();
   assert.ok(progress.some(text => /Arşivdeki dosya 2 \/ 2/.test(text)), progress.join('\n'));
   upload([csv(JSON.stringify({ format: 'placesvault-v1', places: [], categories: ['Extra'] }), 'Backup.json')]);
@@ -206,7 +206,7 @@ test('Takeout previews without new rows explain themselves and stale controls do
   await until(() => $('takeout-dialog').open, 'A history-only preview did not open');
   action('apply-takeout');
   await until(() => !$('takeout-dialog').open, 'The history-only preview was not saved');
-  assert.match($('notice').querySelector('p').textContent, /^Takeout arşivi işlendi\. 1 yer için kategori tahminim var\. 1 yerde eksik alan var\.$/);
+  assert.match($('notice').querySelector('p').textContent, /^Takeout arşivi işlendi\. 1 yer için kategori tahmini var\. 1 yerde eksik alan var\.$/);
 });
 
 test('a temporary session warns after a Takeout save, and exports explain places without coordinates', async t => {

@@ -37,5 +37,5 @@ test('the report lists wrong and empty categories with what was expected', () =>
 
 test('the evaluation runs from the command line', async () => {
   const { stdout } = await promisify(execFile)(process.execPath, ['tools/category-eval.mjs'], { cwd: new URL('../', import.meta.url) });
-  assert.match(stdout, /^144 örnek, 144 doğru/);
+  assert.match(stdout, /^146 örnek, 146 doğru/);
 });

@@ -216,11 +216,11 @@ test('category previews handle empty results, empty names, stale drafts and plac
     const app = await archive(t, { vault: { places: [makePlace({ name: 'Museum', category: 'Culture' })], categories: ['Culture'] } });
     const { $, action } = app;
     synthetic(app, 'apply-suggestions');
-    action('suggest-categories');
+    // Nothing leads here in the interface while nothing can be proposed; the preview still says so if opened.
+    $('suggest-categories').click();
     assert.equal($('suggestions-caption').textContent, 'Şu an önerilecek bir kategori yok.');
     assert.equal($('suggestions-close').textContent, 'Kapat');
     assert.equal($('suggestions-save').hidden, true);
-    assert.equal($('categorize-button').hidden, true);
   });
   await t.test('stale and empty selections', async t => {
     const cafe = makePlace({ name: 'Cafe Luna', sourceCategory: 'Food' });
@@ -228,11 +228,11 @@ test('category previews handle empty results, empty names, stale drafts and plac
     const plain = makePlace({ name: 'Plain Thing' });
     const app = await archive(t, { vault: { places: [cafe, bar, plain], categories: [] } });
     const { $, action, fire } = app;
-    assert.equal($('categorize-button').hidden, false);
-    assert.equal($('categorize-count').textContent, '2');
+    app.document.querySelector('[data-view="uncategorized"]').click();
+    assert.equal($('categorize-bar-text').textContent, '2 yer için kategori önerisi hazır.');
     action('suggest-categories');
     action('suggest-categories');
-    assert.match($('suggestions-caption').textContent, /^Kategorisiz 3 yerden 2 yer için öneri var\./);
+    assert.match($('suggestions-caption').textContent, /^Kategorisiz 3 yerin 2 tanesi için öneri bulundu\./);
     // The guess for the same category follows the ticked row's name and cannot be renamed on its own.
     assert.match($('unsure-list').textContent, /Cafe LunaFood/);
     assert.equal($('unsure-list').querySelector('[data-plan-name]'), null);
@@ -253,12 +253,12 @@ test('category previews handle empty results, empty names, stale drafts and plac
     group.checked = false;
     fire(group, 'input');
     assert.equal($('suggestions-save').disabled, true);
-    assert.equal($('suggestions-save').textContent, 'Kategorilere ayır');
+    assert.equal($('suggestions-save').textContent, 'Seçilenleri onayla');
     action('apply-suggestions', $('suggestions-dialog'));
     assert.equal($('suggestions-dialog').open, true);
     group.checked = true;
     fire(group, 'input');
-    assert.equal($('suggestions-save').textContent, '1 yeri ayır');
+    assert.equal($('suggestions-save').textContent, 'Seçilenleri onayla (1)');
     await app.storage.update(vault => ({ places: vault.places.map(place => place.id === bar.id ? { ...place, category: 'Bars' } : place) }));
     action('apply-suggestions', $('suggestions-dialog'));
     await until(() => message(app) === 'Seçtiğin yerler bu arada kategorilendiği için bir şey değişmedi.', 'A suggestion for a categorized place was applied');

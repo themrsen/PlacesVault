@@ -271,7 +271,8 @@ test('category decisions cover add, duplicate rejection, rename, suggestions, bu
   assert.equal(app.visibleRows().length, 4);
   assert.equal($('category-column').hidden, true, 'Kategorisiz has no category to show');
   assert.equal(app.visibleRows()[0].cells.length, 4);
-  action('home');
+  // Deleting a category does not turn down proposals for its places, so the page can sort them again.
+  assert.equal($('categorize-page').disabled, false);
   action('suggest-categories');
   const candidate = $('unsure-list').querySelector('[data-group="guess:bakeries"] [data-group-check]');
   assert.ok(candidate, 'Pastane should be guessed from its name');
