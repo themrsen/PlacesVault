@@ -187,7 +187,7 @@ export function makePlace(fields) {
   [place.latitude, place.longitude] = exact[0] === null ? coordsInLink(place.mapsUrl) : exact;
   if (!place.name) {
     place.name = place.address || (place.latitude !== null ? `${place.latitude}, ${place.longitude}` : '');
-    if (!place.name && place.mapsUrl) place.name = 'Adsız yer';
+    if (!place.name && place.mapsUrl) place.name = msg('Adsız yer');
   }
   if (!place.name) return null;
 
@@ -456,7 +456,7 @@ export function parseJson(input, name, { starred = false, reviews = false } = {}
   }
   const features = data?.type === 'Feature' ? [data] : data?.features;
   if (!Array.isArray(features)) throw new Error(msg('PlacesVault yedeği veya GeoJSON konum dosyası seç.'));
-  const list = starred ? 'Yıldızlı yerler' : fileLabel(name);
+  const list = starred ? msg('Yıldızlı yerler') : fileLabel(name);
   const places = features.map(feature => geoPlace(feature, list, reviews)).filter(Boolean);
   return { places, categories: [], skipped: features.length - places.length, takeout: starred || reviews };
 }

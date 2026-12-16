@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="Google Haritalar listelerini bilgisayarında sakla, düzenle ve indir.">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t0SR0P//9vaOPoe43ZrgxmHew+CeioWC5a8kSWHcxHg=' blob:; style-src 'sha256-1cdAW6p9yrGDeNiilIMBP5VWpQ0gMaslgP3ykn0cJCU='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7Mlhy/fKw9FCa8FfFu/aFCBL7u0GKbTJZPBMjAz9Irs=' blob:; style-src 'sha256-1cdAW6p9yrGDeNiilIMBP5VWpQ0gMaslgP3ykn0cJCU='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>PlacesVault</title>
   <style>
 /* PlacesVault design tokens: shared by the archive and the extension popup. */
@@ -2224,6 +2224,9 @@ const english = Object.freeze({
   "{0} · Sil": "{0} · Delete",
   "Geçici arşiv açıkken dil değiştirilemez. JSON yedeği indirip arşivi yeni bir sekmede aç.": "Changing languages would clear this temporary archive. Download a JSON backup and open PlacesVault in a new tab.",
   "konumu": "location",
+  "Adsız yer": "Unnamed place",
+  "Yıldızlı yerler": "Starred places",
+  "Kaydedilen yerler": "Saved places",
   "Dil": "Language",
   "Dil tercihi kaydedilemedi.": "Couldn’t save your language preference.",
   "Bu harita alanında yer yok. Alanı kaldır veya haritada başka bir bölge seç.": "No places in this area. Clear the area or choose another part of the map."
@@ -2481,7 +2484,7 @@ function makePlace(fields) {
   [place.latitude, place.longitude] = exact[0] === null ? coordsInLink(place.mapsUrl) : exact;
   if (!place.name) {
     place.name = place.address || (place.latitude !== null ? `${place.latitude}, ${place.longitude}` : '');
-    if (!place.name && place.mapsUrl) place.name = 'Adsız yer';
+    if (!place.name && place.mapsUrl) place.name = msg('Adsız yer');
   }
   if (!place.name) return null;
 
@@ -2750,7 +2753,7 @@ function parseJson(input, name, { starred = false, reviews = false } = {}) {
   }
   const features = data?.type === 'Feature' ? [data] : data?.features;
   if (!Array.isArray(features)) throw new Error(msg('PlacesVault yedeği veya GeoJSON konum dosyası seç.'));
-  const list = starred ? 'Yıldızlı yerler' : fileLabel(name);
+  const list = starred ? msg('Yıldızlı yerler') : fileLabel(name);
   const places = features.map(feature => geoPlace(feature, list, reviews)).filter(Boolean);
   return { places, categories: [], skipped: features.length - places.length, takeout: starred || reviews };
 }
@@ -4302,7 +4305,7 @@ function placeNames(place) {
     const sourceName = /^maps-row:[^|]+\|(.+)\|\d+$/.exec(identity)?.[1];
     if (sourceName) names.push(matchingName(sourceName));
   }
-  return [...new Set(names)].filter(name => name && name !== 'adsiz yer');
+  return [...new Set(names)].filter(name => name && name !== 'adsiz yer' && name !== 'unnamed place');
 }
 
 function preciseKeys(place) {
@@ -4394,7 +4397,7 @@ function useArchiveListNames(place, target, listNames) {
   const targetLists = new Map((target?.lists || []).map(list => [canonicalList(list), list]));
   return {
     ...place,
-    lists: uniqueLabels(place.lists.map(list => targetLists.get(canonicalList(list)) || listNames.get(canonicalList(list)) || canonicalLists.get(fold(list)) || list)),
+    lists: uniqueLabels(place.lists.map(list => targetLists.get(canonicalList(list)) || listNames.get(canonicalList(list)))),
   };
 }
 
@@ -4443,6 +4446,12 @@ function planTakeout(vault, batch, { decisions = new Map(), includeReviews = tru
   const listNames = new Map();
   for (const place of places.values()) for (const list of place.lists) {
     if (!listNames.has(canonicalList(list))) listNames.set(canonicalList(list), list);
+  }
+  // Aliases match the same list across languages. Use its saved spelling or the first incoming
+  // name instead of exposing an internal matching key as the person's list name.
+  for (const place of incoming) for (const list of place.lists) {
+    const key = canonicalList(list);
+    if (!listNames.has(key)) listNames.set(key, /^default list ?\(1\)$/i.test(list) ? msg('Kaydedilen yerler') : list);
   }
   const choices = [];
   const { observed } = baseline;

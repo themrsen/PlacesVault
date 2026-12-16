@@ -6,10 +6,14 @@ import { zipFile } from './helpers/zip.mjs';
 test('US English applies to suggestions, prompts, Takeout warnings and backup names', async t => {
   // Select the app locale before importing any module that uses it.
   setGlobals(t, { window: globalThis, localStorage: { getItem: () => 'en-US' } });
-  const { makePlace } = await import('../src/places.mjs');
+  const { makePlace, parseJson } = await import('../src/places.mjs');
   const { backupFileName } = await import('../src/backup.mjs');
   const { aiPromptParts, readAiAnswer, placeCodes } = await import('../src/ai-categorize.mjs');
   const { archive, map, notice } = await import('./helpers/archive.mjs');
+  assert.equal(makePlace({ mapsUrl: map(2) }).name, 'Unnamed place');
+  const starred = parseJson(JSON.stringify({ type: 'Feature', properties: { Title: 'Central' } }),
+    'Saved Places.json', { starred: true });
+  assert.deepEqual(starred.places[0].lists, ['Starred places']);
   const places = ['North', 'South', 'West', 'East'].map((name, i) =>
     makePlace({ name, sourceCategory: 'Dry cleaner', category: i < 3 ? 'Errands' : '' }));
   const vault = { places, categories: ['Errands'] };

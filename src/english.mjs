@@ -791,6 +791,9 @@ export const english = Object.freeze({
   "{0} · Sil": "{0} · Delete",
   "Geçici arşiv açıkken dil değiştirilemez. JSON yedeği indirip arşivi yeni bir sekmede aç.": "Changing languages would clear this temporary archive. Download a JSON backup and open PlacesVault in a new tab.",
   "konumu": "location",
+  "Adsız yer": "Unnamed place",
+  "Yıldızlı yerler": "Starred places",
+  "Kaydedilen yerler": "Saved places",
   "Dil": "Language",
   "Dil tercihi kaydedilemedi.": "Couldn’t save your language preference.",
   "Bu harita alanında yer yok. Alanı kaldır veya haritada başka bir bölge seç.": "No places in this area. Clear the area or choose another part of the map."
