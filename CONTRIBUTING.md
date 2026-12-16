@@ -2,11 +2,13 @@
 
 PlacesVault’a hata bildirimi, öneri ya da kod ile katkı verebilirsin. Bu sayfa kodla çalışacaklar için.
 
-## Hata ve öneri bildirmek
+## Hata, fikir ve soru
 
-GitHub’da bir [konu (issue)](https://github.com/themrsen/PlacesVault/issues/new/choose) aç. Hata bildiriyorsan ne yaptığını, ne beklediğini ve ne olduğunu yaz; PlacesVault sürümünü (`chrome://extensions` sayfasında görünür) ve Chrome sürümünü ekle.
+Hata bulduysan GitHub’da bir [konu (issue)](https://github.com/themrsen/PlacesVault/issues/new/choose) aç. Ne yaptığını, ne beklediğini ve ne olduğunu yaz; PlacesVault sürümünü (`chrome://extensions` sayfasında görünür) ve Chrome sürümünü ekle.
 
-Konulara kendi yer listelerini, yedeklerini, Takeout dosyalarını ya da adresini gösteren ekran görüntülerini ekleme. Konular herkese açık. Bir örnek gerekiyorsa uydurma yer adları kullan.
+Yeni bir özellik fikrini [Tartışmalar’daki Fikirler](https://github.com/themrsen/PlacesVault/discussions/categories/fikirler) bölümüne yaz; orada başkaları oy verip yorum yapabilir. Yapılmasına karar verilen fikir bir konuya dönüşür ve [yol haritasına](docs/ROADMAP.md) girer. Kurulum ve kullanım soruları [Sorular](https://github.com/themrsen/PlacesVault/discussions/categories/sorular) bölümüne.
+
+Konulara ve tartışmalara kendi yer listelerini, yedeklerini, Takeout dosyalarını ya da adresini gösteren ekran görüntülerini ekleme; hepsi herkese açık. Bir örnek gerekiyorsa uydurma yer adları kullan.
 
 Güvenlik açıkları için konu açma; [SECURITY.md](SECURITY.md)’deki yolu kullan.
 

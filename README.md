@@ -69,7 +69,8 @@ PlacesVault senden hesap, şifre ya da kişisel bilgi istemez. Geliştiriciye hi
 ## Daha fazlası
 
 - [Kullanım kılavuzu](docs/kullanim-kilavuzu.md): filtreler, kategoriler, yapay zekayla kategori önerisi, harita, Takeout ile eksikleri tamamlama, kopya kayıtlar, dışa aktarma ve yazdırma. Arşivdeki **Nasıl çalışır?** penceresi de kısa bir özet verir.
-- Hata ya da öneri için bir [konu (issue)](https://github.com/themrsen/PlacesVault/issues) aç. Kod göndermek istersen [CONTRIBUTING.md](CONTRIBUTING.md)’ye bak.
+- Bir fikrin varsa [Tartışmalar’daki Fikirler](https://github.com/themrsen/PlacesVault/discussions/categories/fikirler) bölümünde paylaş ya da başkalarının fikirlerine oy ver. Kurulum ve kullanım soruları [Sorular](https://github.com/themrsen/PlacesVault/discussions/categories/sorular) bölümüne.
+- Hata bulduysan bir [konu (issue)](https://github.com/themrsen/PlacesVault/issues/new/choose) aç. Kod göndermek istersen [CONTRIBUTING.md](CONTRIBUTING.md)’ye bak.
 - Güvenlik açıklarını herkese açık bir konuda yazma; nasıl bildirileceği [SECURITY.md](SECURITY.md)’de.
 
 ## Lisans

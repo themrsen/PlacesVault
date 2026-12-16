@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## Yayımlanmadı
+
+- **Tartışmalar:** Fikirler, sorular, anketler ve duyurular GitHub Tartışmalar’ında. Fikirler bölümünde yazı açarken durumu, fikri ve bugün nasıl idare edildiğini soran bir form var. Konu açma sayfası fikirleri ve soruları oraya yönlendiriyor; konular (issue) hatalar ve yapılmasına karar verilen işler için kaldı.
+- Yol haritasına sosyal medyada kaydedilen mekanları arşive alma üzerine yapılan araştırmanın özeti eklendi.
+
 ## 0.19.0
 
 ### Belgeler

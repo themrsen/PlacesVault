@@ -75,6 +75,21 @@ Kapananlar:
 
 Başka bir yapay zekayla konuşulan yaklaşık 50 fikir tek tek değerlendirildi. Buraya alınanlar: gezi modu, Apple Maps ve KML paketi, kapanan ve unutulan kayıtlar, Google notlarını içe aktarma, Data Portability API araştırması, "gezinirken ekle" prototipi.
 
+Yeni fikirler herkese açık olarak [Tartışmalar’daki Fikirler](https://github.com/themrsen/PlacesVault/discussions/categories/fikirler) bölümünde toplanıyor; orada oy alıp konuşulur. Yapılmasına karar verilen fikir bir konuya (issue) dönüşür ve bu dosyanın “Sıradaki” bölümüne girer. Aşağıdakiler daha önceki notlar ve araştırmalar.
+
+### Sosyal medyada kaydedilen mekanlar (araştırma, 16 Aralık 2026)
+
+Instagram, TikTok ya da X’te görülen bir mekanın gönderisi kaydediliyor ama Kaydedilenler’e bir daha bakılmıyor; mekan arşive hiç girmiyor. Karar verilmedi; Tartışmalar’da konuşuluyor.
+
+- **Resmi dışa aktarma:** Instagram’ın “Bilgilerini dışa aktar” dosyası (`saved_posts.json`) kaydedilen gönderilerin bağlantısını, hesabını ve kaydetme zamanını veriyor; açıklama metninin de gelip gelmediği kaynaklarda çelişkili. TikTok’un “Verilerini indir” dosyası favori videoları tarih ve bağlantı olarak veriyor. İkisinde de konum etiketi ya da koordinat yok. X arşivinde yer işaretleri hiç yok.
+- **Okuyucu yapılmaz:** Instagram, TikTok ve X’in koşulları sayfalarının otomatik okunmasını yasaklıyor; [Instagram’ınki](https://help.instagram.com/termsofuse) oturum açıkken de. Haritalar’daki gibi bir okuyucu kullanıcının hesabını riske atar.
+- **API’ler kapalı ya da ücretli:** Instagram Basic Display API 4 Aralık 2024’te kapandı. X API’de yer işaretlerini okumak ücretli ve ücretsiz katman yok. TikTok Data Portability API yalnız AEA ve İngiltere kullanıcıları için ve sunucu istiyor. KVKK’da GDPR Madde 20 gibi bir veri taşınabilirliği hakkı yok.
+- **Anahtarsız oEmbed:** Meta, Instagram oEmbed’i 15 Haziran 2026’dan beri anahtar ve uygulama incelemesi olmadan kullanıma açtı (anahtarsız erişimde saatte 1.000 istek). TikTok oEmbed de anahtarsız. Kullanıcının tek tek yapıştırdığı bir gönderinin açıklamasını almak için kullanılabilir; Meta bunu geri alabileceği için isteğe bağlı kalmalı.
+- **Google Haritalar köprüsü:** Gönderiyi görünce mekanı bir Haritalar listesine kaydetmek bugün kodsuz çalışıyor; PlacesVault o listeyi zaten aktarıyor. Google Haritalar’ın [“Ekran görüntüleri” listesi](https://support.google.com/maps/answer/16278054) ekran görüntülerindeki yerleri buluyor, ama yalnız bazı ülkelerde iPhone ve iPad’de; Türkiye’de olup olmadığı belli değil.
+- **Benzer ürünler:** Mapstr, Plotline ve benzerleri gönderiyi paylaş menüsüyle alıp yapay zekayla mekanı çıkarıyor; hepsi hesap ve sunucu istiyor ve hiçbiri eski kayıtları toplu almıyor. Bir gönderide birden çok mekan olabiliyor, mekanın adı yalnız videoda geçebiliyor; bu yüzden otomatik eşleme yerine öneri ve onay akışı gerekiyor.
+- **Olası sıra:** (1) Haritalar listesi köprüsünü kılavuzda anlatmak. (2) Resmi dışa aktarma dosyasını bir gelen kutusuna almak; mekanları kullanıcının kendi yapay zekasıyla önermek, her birini anahtarsız bir [Google Haritalar arama bağlantısıyla](https://developers.google.com/maps/documentation/urls/get-started) onaylatmak. (3) Tek gönderi bağlantısı yapıştırma ve oEmbed ile açıklamayı alma.
+- **Kod yazmadan önce:** Kendi Instagram dışa aktarmanda `saved_posts.json` dosyasına bak, açıklama var mı. Son 30 kaydı kendi yapay zekana ver ve kaçında mekanın doğru çıktığını say. Yarıdan azsa yalnız (1) ve (3) yapılır.
+
 ### Sonra konuşulacak: gezi listesini paylaşma
 
 14 Aralık 2026'da konuşuldu, karar verilmedi.

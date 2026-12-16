@@ -1,0 +1,27 @@
+title: "Fikir: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fikrini yaz; başkalarının fikirlerine de yukarı okla oy verebilirsin. Fikrin hangi işine yarayacağını anlatırsan karar vermek kolaylaşır.
+
+        Burada yazılan her şey herkese açık. Kendi yer listelerini, adresini ya da yedek dosyalarını paylaşma.
+  - type: textarea
+    id: durum
+    attributes:
+      label: Ne yapmaya çalışıyorsun?
+      description: Hangi durumda, hangi adımda zorlanıyorsun?
+    validations:
+      required: true
+  - type: textarea
+    id: fikir
+    attributes:
+      label: Fikrin ne?
+      description: Nasıl çalışsa işine yarar?
+    validations:
+      required: true
+  - type: textarea
+    id: bugun
+    attributes:
+      label: Şimdi nasıl idare ediyorsun?
+      description: Başka bir uygulama, elle bulduğun bir yol ya da hiçbiri.
