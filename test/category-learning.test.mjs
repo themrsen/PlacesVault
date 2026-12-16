@@ -66,12 +66,12 @@ test('places being decided now do not teach themselves, and the whole-archive pr
     assert.deepEqual([guessed.groups.length, guessed.guesses.map(group => group.name)], [0, ['Kültür']], sourceCategory);
   }
   // A different kind of place saved in the same list, here a hospital in a list of pizzerias, takes nothing from it.
-  const pizza = ['Madrid - Pizza'];
+  const pizza = ['Napoli - Pizza'];
   const pizzerias = ['Uno', 'Due', 'Tre'].map(name => settled(name, 'Pizzacılar', { lists: pizza, sourceCategory: 'Pizza Teslimatı' }));
-  const hospital = makePlace({ name: 'Infant Cristina', lists: pizza, sourceCategory: 'Tam Teşekküllü Hastane' });
+  const hospital = makePlace({ name: 'Northgate', lists: pizza, sourceCategory: 'Tam Teşekküllü Hastane' });
   const stray = makePlace({ name: 'Yeni Yer', lists: pizza, sourceCategory: 'Oyuncakçı' });
   const mixed = categoryPlan({ places: [...pizzerias, hospital, stray], categories: ['Pizzacılar'] });
   assert.deepEqual([...mixed.groups, ...mixed.guesses].map(group => [group.name, group.places.map(place => place.name)]),
-    [['Sağlık Hizmetleri', ['Infant Cristina']]], 'The toy shop, a kind the list never held, gets no proposal');
+    [['Sağlık Hizmetleri', ['Northgate']]], 'The toy shop, a kind the list never held, gets no proposal');
   assert.equal(categoryPlan({ places: [makePlace({ name: 'Yer', sourceCategory: 'Ortopedi kliniği' })], categories: [] }).groups[0].key, 'health');
 });

@@ -1,6 +1,13 @@
 # Değişiklikler
 
-## Yayımlanmadı
+## 0.19.0
+
+### Belgeler
+
+- **Kısa README:** README artık PlacesVault’un ne olduğunu, nasıl kurulduğunu, ilk aktarmayı, yedeklemeyi ve gizliliği birkaç ekranda anlatıyor. Özelliklerin ayrıntısı `docs/kullanim-kilavuzu.md` dosyasına, derleme ve test bilgileri `CONTRIBUTING.md` dosyasına taşındı.
+- **Hata ve öneri şablonları:** GitHub’da konu açarken sürüm bilgisini soran ve kişisel yer verisi eklememeyi hatırlatan şablonlar var. Güvenlik açıkları için gizli bildirim bağlantısı da aynı yerde.
+- **Güvenlik:** `SECURITY.md` sürümün nerede görüldüğünü, neyin kapsam dışında olduğunu ve düzeltmelerin nerede duyurulduğunu söylüyor.
+- Test örneklerindeki gerçek yer ve liste adları uydurma adlarla değiştirildi.
 
 ### Açık kaynak
 
@@ -10,7 +17,7 @@
 
 ### Kullanım geri bildirimleri
 
-- **Liste pizza dese de hastane hastanedir:** Bir listeyi hep aynı kategoriye ayırdıysan, o listeye gelen yeni yerler o kategoriyi alıyordu; “Madrid - Pizza” listesine kaydedilen bir hastane bu yüzden **Restoranlar**’a önerildi. Liste alışkanlığı artık yalnız listede zaten olan türden yerlere geçiyor. Türü bilinmeyen yerler için bir tahmin olarak işaretsiz geliyor, farklı türden bir yer ise listeden hiçbir şey almıyor. Hastane, klinik, eczane, diş hekimi ve veteriner için **Sağlık Hizmetleri** kategorisi eklendi. Bu yerlerin adı, kaydedildikleri listeden önce geliyor.
+- **Liste pizza dese de hastane hastanedir:** Bir listeyi hep aynı kategoriye ayırdıysan, o listeye gelen yeni yerler o kategoriyi alıyordu; “Napoli - Pizza” listesine kaydedilen bir hastane bu yüzden **Restoranlar**’a önerildi. Liste alışkanlığı artık yalnız listede zaten olan türden yerlere geçiyor. Türü bilinmeyen yerler için bir tahmin olarak işaretsiz geliyor, farklı türden bir yer ise listeden hiçbir şey almıyor. Hastane, klinik, eczane, diş hekimi ve veteriner için **Sağlık Hizmetleri** kategorisi eklendi. Bu yerlerin adı, kaydedildikleri listeden önce geliyor.
 - **Kategoriyi silmek önerileri kapatmıyor:** Silinen bir kategorinin yerleri “bir daha önerme” diye işaretleniyordu; bu yüzden **Kategorilere ayır** onlar için görünmüyordu. Artık yeniden önerilebiliyorlar.
 - **Kategorilere ayır, Kategorisiz sayfasında:** Düğme kenar çubuğundan Kategorisiz sayfasının üstüne taşındı; yanında **Yapay zekaya sor** var. Kurallarla önerilecek yer yoksa düğme pasif kalıyor ve nedenini yazıyor.
 - **Önizleme sadeleşti:** “Önerim olmayan N yer için yapay zekaya sor” ve “Ayır, kalan N yeri bir daha önerme” düğmeleri kaldırıldı. Metinler: “Kategorisiz 40 yerin 39 tanesi için öneri bulundu. Düzenlemek için kategori adına tıkla.”, **Kontrol etmen gerekenler**, **Seçilenleri onayla (38)**. İşaretlenmeyen yerler bir sonraki sefer yine öneriliyor.
@@ -100,7 +107,7 @@ Bu sürümde iki yeni özellik var: yerleri **haritada görmek** ve kategorisiz 
 - **Doğru çalışan onay kutuları:** **Kategorilere ayır** önizlemesinde her kategori satırının kutusu yerlerini temsil eder: hepsi seçiliyse işaretli, bir kısmı seçiliyse yarım, hiçbiri seçili değilse boş. Önceden tahmin satırları işaretsiz gelirken altındaki yerler işaretli geliyordu; tek bir yeri seçmek bütün satırı uygulayabiliyordu.
 - **Kalanları kategorisiz bırak:** Önizlemenin altındaki yeni düğme ("Ayır, kalan 5 yeri kategorisiz bırak") seçtiklerini uygular, kalanları kategorisiz bırakır ve onlar için öneri göstermeyi bırakır. Hiçbir kategoriye girmeyen ya da sonraya bırakmak istediğin yerler için. **Geri al** ikisini de geri getirir.
 - **Daha çok Google türü:** En sık kategorisiz kalan Türkçe türler tanınıyor: tatlıcı, pastane, kurabiyeci ve şekerci; kafeterya, gastropub ve şarap evi; büfe; bakkal ve küçük dükkanlar; bazilika ve manastır; stadyum ve spor alanları; etkinlik mekânları. "Hamburger", "Helal", "Biftek", "Mantı" gibi kısa mutfak etiketleri ayrı kategori olmak yerine restoran sayılır. Tür diye okunmuş fiyat aralıkları ("L 20–40") temizlendi.
-- **Her kategoride emoji:** Hazır kategoriler dışındaki kategoriler de adlarındaki bir kelimeden emoji alır ("Tatlı Dükkanı", "Hamburger", "Madrid - Pizza").
+- **Her kategoride emoji:** Hazır kategoriler dışındaki kategoriler de adlarındaki bir kelimeden emoji alır ("Tatlı Dükkanı", "Hamburger", "Napoli - Pizza").
 - **Sade önizleme:** "Bu yerler için öneri yok" satırı ve altındaki iki inceleme düğmesi kaldırıldı.
 
 ### Kategori sayfaları
@@ -191,7 +198,7 @@ Bu sürümde iki davranış değişti. **Yer eklemek artık kategori yazmıyor:*
 
 ## 0.15.0
 
-- **Otomatik kategori:** İçe aktarılan yerler (dosya, Takeout ve Haritalar'dan aktarma) otomatik kategorilenir. Önce Google türü kullanılır; tür eksik veya genelse yer adı ve kendi liste adların ("Madrid - Pizza" → Restoranlar). Ad ile liste farklı türleri gösteriyorsa yer kategorisiz kalır. Kişisel kategorine ve sildiğin kategorilere dokunulmaz.
+- **Otomatik kategori:** İçe aktarılan yerler (dosya, Takeout ve Haritalar'dan aktarma) otomatik kategorilenir. Önce Google türü kullanılır; tür eksik veya genelse yer adı ve kendi liste adların ("Napoli - Pizza" → Restoranlar). Ad ile liste farklı türleri gösteriyorsa yer kategorisiz kalır. Kişisel kategorine ve sildiğin kategorilere dokunulmaz.
 - **Otomatik atananlar:** Otomatik kategoriler satırda **Otomatik** etiketiyle görünür; yeni **Otomatik atananlar** görünümünde topluca kontrol edilip **Kategorileri onayla** ile onaylanır. Bu, eski "Yeni" etiketinin yerini aldı.
 - **Arşiv sağlığı:** Yedek durumu, kopyalar, onay bekleyen kategoriler, kategorisiz yerler, kapanan yerler ve eksik Google bilgileri tek pencerede; her satırdan ilgili düzeltmeye gidilir. **Kopyalar** ve **Kategorileri öner** düğmeleri bu pencereye taşındı.
 - **Adres çubuğu:** Görünüm, arama, filtreler, sıralama ve sayfa adreste tutulur. Yenileme ve yer imleri görünümü korur; geri ve ileri tuşları görünümler arasında gezinir.

@@ -23,7 +23,7 @@ const categoryOf = (fields, categories = []) => {
 test('proposals follow the Google type, then the name and the list names, and stay out of conflicts', () => {
   const cases = [
     [{ sourceCategory: 'Pizzacı', lists: ['Müzeler'] }, 'Restoranlar', 'The Google type must win over a list name'],
-    [{ lists: ['Madrid - Pizza'] }, 'Restoranlar', 'A list keyword after a separator'],
+    [{ lists: ['Napoli - Pizza'] }, 'Restoranlar', 'A list keyword after a separator'],
     [{ lists: ['Coffee shop'] }, 'Kafeler', 'A list named exactly like a place type'],
     [{ lists: ['Kahve durakları'] }, 'Kafeler', 'A list keyword inside a longer name'],
     [{ lists: ['Hafta sonu'] }, '', 'A list without a place type'],
@@ -35,7 +35,7 @@ test('proposals follow the Google type, then the name and the list names, and st
     [{ sourceCategory: 'Turistik yer', lists: ['Pizza'] }, 'Gezilecek Yerler', 'A food list for an attraction keeps the Google type'],
     [{ sourceCategory: 'Kuru temizlemeci', lists: ['Pizza'] }, '', 'A specific unknown type is not overridden by a list'],
     [{ sourceCategory: 'Eczane', lists: ['Pizza'] }, 'Sağlık Hizmetleri', 'A pharmacy saved in a pizza list is a pharmacy'],
-    [{ name: 'Hospital La Paz', lists: ['Madrid - Pizza'] }, 'Sağlık Hizmetleri', 'A hospital’s name wins over its list'],
+    [{ name: 'Hospital del Parque', lists: ['Napoli - Pizza'] }, 'Sağlık Hizmetleri', 'A hospital’s name wins over its list'],
     [{ name: 'Park Hyatt', lists: ['Oteller'] }, '', 'A name and a list that point to different types'],
     [{ name: 'Luna Café', lists: ['Kahve'] }, 'Kafeler', 'A name and a list that agree'],
   ];
@@ -68,7 +68,7 @@ test('Takeout plans never write categories', () => {
 test('an import offers a preview, and the preview sorts the chosen places, renames, and can be taken back', async t => {
   const app = await archive(t);
   const { $, action, fire, upload } = app;
-  upload([csv(`Name,Google Maps URL,Lists\nSlice,${map(1)},Madrid - Pizza\nCrust,${map(2)},Madrid - Pizza\nWalk,${map(3)},Hafta sonu`)]);
+  upload([csv(`Name,Google Maps URL,Lists\nSlice,${map(1)},Napoli - Pizza\nCrust,${map(2)},Napoli - Pizza\nWalk,${map(3)},Hafta sonu`)]);
   await until(() => /3 yeni yer eklendi\. 2 yer için kategori tahmini var\./.test(notice(app)), 'The import did not offer categories');
   assert.equal((await app.storage.read()).places.filter(place => place.category).length, 0, 'The import wrote a category');
   $('notice').querySelector('[data-action="preview-categories"]').click();

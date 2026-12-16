@@ -1,6 +1,6 @@
 # PlacesVault gizlilik politikası
 
-Bu politika PlacesVault'un 0.18.0 sürümünü anlatır. / This policy describes PlacesVault 0.18.0.
+Bu politika PlacesVault'un 0.19.0 sürümünü anlatır. / This policy describes PlacesVault 0.19.0.
 
 ## Türkçe
 

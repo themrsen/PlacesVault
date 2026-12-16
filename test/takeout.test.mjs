@@ -164,9 +164,9 @@ test('address equality, an explicit new-place decision and an ID collision prese
 });
 
 test('a Takeout row that matches two archived copies of the same place waits for a decision', () => {
-  const first = makePlace({ name: 'Pizza Bar', lists: ['Madrid - Pizza'], mapsUrl: maps(77) });
-  const copy = makePlace({ name: 'Pizza Bar', lists: ['Madrid - Pizza'], mapsUrl: maps(77) });
-  const incoming = makePlace({ name: 'Pizza Bar', lists: ['Madrid - Pizza'], mapsUrl: maps(77), address: 'Calle 1' });
+  const first = makePlace({ name: 'Pizza Bar', lists: ['Napoli - Pizza'], mapsUrl: maps(77) });
+  const copy = makePlace({ name: 'Pizza Bar', lists: ['Napoli - Pizza'], mapsUrl: maps(77) });
+  const incoming = makePlace({ name: 'Pizza Bar', lists: ['Napoli - Pizza'], mapsUrl: maps(77), address: 'Calle 1' });
   const plan = planTakeout({ ...emptyVault(), places: [first, copy] }, batchWith([incoming]));
   assert.equal(plan.pending, 1);
   assert.equal(plan.matched, 0);

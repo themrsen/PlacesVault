@@ -163,7 +163,7 @@ test('longer Google types are read by their head word, and many places of an unk
 });
 
 test('category names get an emoji: built-in ones their own, others from their words, then from the rules', () => {
-  assert.deepEqual(['Restoranlar', 'Bakeries & Desserts', 'Tatlı Dükkanı', 'Hamburgerciler', 'Madrid - Pizza', 'Ev yemekleri',
+  assert.deepEqual(['Restoranlar', 'Bakeries & Desserts', 'Tatlı Dükkanı', 'Hamburgerciler', 'Napoli - Pizza', 'Ev yemekleri',
     'Burger Bar', 'Akvaryum', 'Bilim akvaryumu', 'Hafta sonu', 'Camino de Santiago'].map(categoryEmoji),
   ['🍽️', '🥐', '🍰', '🍔', '🍕', '🍽️', '🍔', '📷', '📷', '', '']);
 });

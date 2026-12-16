@@ -368,7 +368,7 @@ test('each category gets a mark of its own: a guessed icon another category wear
 });
 
 test('a source list goes on its own or with the places only it holds, and either can be taken back', async t => {
-  const pizza = 'Madrid - Pizza';
+  const pizza = 'Napoli - Pizza';
   const uno = makePlace({ name: 'Uno', lists: [pizza] });
   const due = makePlace({ name: 'Due', lists: [pizza, 'Hafta sonu'] });
   const park = makePlace({ name: 'Park', lists: ['Hafta sonu'] });
@@ -401,7 +401,7 @@ test('a source list goes on its own or with the places only it holds, and either
   openList(pizza);
   assert.equal($('remove-list').hidden, false);
   action('remove-list');
-  assert.equal($('list-caption').textContent, '“Madrid - Pizza” listesinde 2 yer var. Yerlere ne olsun?');
+  assert.equal($('list-caption').textContent, '“Napoli - Pizza” listesinde 2 yer var. Yerlere ne olsun?');
   assert.equal($('list-keep-detail').textContent, '2 yer arşivinde kalır; yalnız bu listede olduklarını gösteren bilgi silinir.');
   assert.equal($('list-delete-detail').textContent,
     'Yalnız bu listede olan 1 yer arşivden silinir; başka listelerde de olan 1 yer kalır. Listeyi yeniden aktarırsan silinen yerler geri gelmez.');
@@ -410,22 +410,22 @@ test('a source list goes on its own or with the places only it holds, and either
   fire($('list-delete'), 'change');
   assert.deepEqual([$('list-save').textContent, $('list-save').classList.contains('danger')], ['Listeyi ve 1 yeri sil', true]);
   submit('list-form');
-  await until(() => said() === '“Madrid - Pizza” listesi ve yalnız bu listede olan 1 yer silindi.', 'The list and its own places were not removed');
+  await until(() => said() === '“Napoli - Pizza” listesi ve yalnız bu listede olan 1 yer silindi.', 'The list and its own places were not removed');
   assert.deepEqual(await lists(), { Due: ['Hafta sonu'], Park: ['Hafta sonu'], Tek: ['Solo'] });
   assert.equal($('view-title').textContent, 'Tüm yerler');
   action('undo-list');
-  await until(() => said() === '“Madrid - Pizza” listesi geri getirildi.', 'The removal was not taken back');
+  await until(() => said() === '“Napoli - Pizza” listesi geri getirildi.', 'The removal was not taken back');
   assert.deepEqual(await lists(), { Uno: [pizza], Due: ['Hafta sonu', pizza], Park: ['Hafta sonu'], Tek: ['Solo'] });
 
   // Only the list: every place stays. A place given the list again before the undo is not given it twice.
   openList(pizza);
   action('remove-list');
   submit('list-form');
-  await until(() => said() === '“Madrid - Pizza” listesi kaldırıldı; 2 yer arşivinde duruyor.', 'The list alone was not removed');
+  await until(() => said() === '“Napoli - Pizza” listesi kaldırıldı; 2 yer arşivinde duruyor.', 'The list alone was not removed');
   assert.deepEqual(await lists(), { Uno: [], Due: ['Hafta sonu'], Park: ['Hafta sonu'], Tek: ['Solo'] });
   await app.storage.update(vault => ({ places: vault.places.map(place => place.name === 'Uno' ? { ...place, lists: [pizza] } : place) }));
   action('undo-list');
-  await until(() => said() === '“Madrid - Pizza” listesi geri getirildi.', 'Taking back the list alone failed');
+  await until(() => said() === '“Napoli - Pizza” listesi geri getirildi.', 'Taking back the list alone failed');
   assert.deepEqual(await lists(), { Uno: [pizza], Due: ['Hafta sonu', pizza], Park: ['Hafta sonu'], Tek: ['Solo'] });
 
   // A list removed elsewhere while the window is open is reported, not saved.
