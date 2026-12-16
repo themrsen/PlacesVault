@@ -21,6 +21,7 @@
       <p id="guide" role="status"></p>
     </div>
     <section id="status" class="status" aria-live="polite" hidden>
+      <p id="batch-progress" hidden></p>
       <div class="status-head">
         <strong id="status-title"></strong>
         <span id="status-badge" class="status-badge" hidden></span>
@@ -38,11 +39,13 @@
     </section>
     <div class="actions">
       <button id="capture" class="primary" type="button" disabled>Listeyi aktar</button>
+      <button id="capture-all" class="secondary" type="button" aria-describedby="batch-guide" hidden>Tüm listeleri aktar</button>
       <button id="resume" class="primary" type="button" hidden>Aktarmaya devam et</button>
       <a id="open-maps" class="primary" href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer" hidden>Haritalar’ı aç</a>
       <button id="stop" class="secondary" type="button" hidden>Durdur</button>
       <button id="archive" class="secondary" type="button">Yerlerimi gör</button>
     </div>
+    <p id="batch-guide" hidden>Tüm listeleri aktar, Kaydedilenler’deki listeleri bu sekmede sırayla açar ve ayrı ayrı kaydeder.</p>
     <div id="stop-choices" class="stop-choices" role="group" aria-labelledby="stop-question" hidden>
       <p id="stop-question">Aktarma sürüyor. Nasıl durduralım?</p>
       <button id="finish" type="button">Okunanları kaydet</button>

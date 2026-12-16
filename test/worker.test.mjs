@@ -437,3 +437,62 @@ test('reading a list again says what changed since the last time: nothing, or pl
   assert.doesNotMatch(receipt.message, /değişiklik yok/);
   assert.match(receipt.message, /Haritalar’da kapanan yerleri Arşiv sağlığı listeler\./);
 });
+
+test('batch commits each list separately including empty lists and merges shared places only once', async t => {
+  const { reader, send, storage, entered, when, current } = await worker(t);
+  const names = ['Tea', 'Empty', 'Walks'];
+  let name;
+  reader.savedLists = (_, title) => title ? Boolean(name = title) : names;
+  reader.status = () => ({ result: { name, key: name, listId: name, expected: name === 'Empty' ? 0 : 1,
+    rows: name === 'Empty' ? [] : [{ name: 'Cafe', mapsUrl: 'https://maps.google.com/?cid=1' }] } });
+  assert.equal((await send('start-capture-all')).ok, true);
+  await when(s => s?.phase === 'done', 'batch incomplete');
+  assert.deepEqual(current().batch, { completed: 3, total: 3, added: 1 });
+  assert.equal(new Set(entered.map(([id]) => id)).size, 3);
+  const saved = JSON.parse(storage.get('placesvault-v1'));
+  assert.equal(saved.importHistory.length, 3);
+  assert.deepEqual(saved.places[0].lists.sort(), ['Tea', 'Walks']);
+});
+
+test('a batch stops before reading an unexpected or inaccessible list and retains earlier saves', async t => {
+  const { reader, when, send, current, storage } = await worker(t);
+  reader.savedLists = () => { throw Error(); };
+  await send('start-capture-all');
+  await when(s => s.phase === 'error', 'missing panel');
+  assert.match(current().message, /Listeler okunamadı/);
+  reader.savedLists = (_, title) => title ? false : ['Tea'];
+  await send('start-capture-all');
+  await when(s => s.phase === 'error', 'inaccessible row');
+  reader.savedLists = (_, title) => title ? true : ['Tea', 'Other'];
+  reader.status = () => ({ result: { name: 'Tea', expected: 0, rows: [] } });
+  await send('start-capture-all');
+  await when(s => s.phase === 'error', 'wrong title');
+  assert.equal(current().batch.completed, 1);
+  assert.equal(JSON.parse(storage.get('placesvault-v1')).importHistory.length, 1);
+  reader.status = () => ({ result: { name: 'Tea', expected: 2, rows: [{ name: 'Cafe' }] } });
+  await send('start-capture-all');
+  await when(s => s.phase === 'partial', 'partial import');
+  assert.equal(current().batch.completed, 0);
+  reader.status = () => ({ result: { paused: checkpoint } });
+  await send('start-capture-all');
+  await when(s => s.phase === 'paused', 'paused batch');
+  assert.equal((await send('start-capture-all')).ok, false);
+});
+
+test('cancellation while discovering or opening a list never starts the reader', async t => {
+  const { reader, send, when, entered, chrome } = await worker(t);
+  const run = chrome.scripting.executeScript;
+  for (const stage of ['panel', 'before', 'after']) {
+    chrome.scripting.executeScript = async request => {
+      if (request.func?.toString().includes('savedLists')) {
+        const opening = Boolean(request.args[1]);
+        if (opening === (stage === 'after')) await send('cancel-capture');
+        return [{ result: stage === 'panel' ? null : ['Tea'] }];
+      }
+      return run(request);
+    };
+    await send('start-capture-all');
+    await when(s => s.phase === 'cancelled', 'cancel navigation');
+  }
+  assert.equal(entered.length, 0);
+});

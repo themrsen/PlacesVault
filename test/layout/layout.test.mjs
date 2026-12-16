@@ -378,6 +378,11 @@ test('both popup languages stay usable across capture, stop, draft, error and re
       assert.deepEqual(await hoverProblems(popup), [], locale + name);
       await popup.screenshot({ path: output + 'popup-' + locale + '-' + name + '.png', fullPage: true });
     };
+    await check('start');
+    assert.equal(await popup.innerText('#capture-all'), locale === 'tr-TR' ? 'Tüm listeleri aktar' : 'Import all lists');
+    await state({ phase: 'running', stage: 'lists', name: 'Third list', batch: { total: 15, completed: 2, added: 130 } });
+    await check('queue');
+    assert.equal(await popup.isVisible('#capture-all'), false);
     await state({ phase: 'running', found: 0 });
     await popup.click('#stop');
     assert.equal(await popup.evaluate(() => document.activeElement.id), 'stop-keep');

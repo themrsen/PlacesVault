@@ -8,7 +8,7 @@ const categoryRules = [
   ['restaurants', 'Restoranlar', 'Restaurants', '🍽️', 'restaurant|εστιατόριο|ταβέρνα|ristorante|restoran|restoranlar|lokanta|restaurante|yemek salonu|fast food|fast food restoranı|pizza|pizzeria|pizzacı|kebapçı|kebab shop|dönerci|brunch|bistro|bar and grill|steak house|suşi|sushi|sandviç|sandviç dükkanı|sandwich shop|bocatería|tavern|taverna|meyhane|tapas bar|kahvaltı|kahvaltıcı|breakfast|breakfast restaurant|brunch restaurant|hafif yemek büfesi|büfe|snack bar|bar ve ızgara lokantası|biftek restoranı|steakhouse|hamburger restoranı|hamburger restaurant|hamburgerci|diners|diner|food truck|barbecue restaurant|burger joint|hamburguesería|tapas restoranı|tapas restaurant|mantıcı|çorbacı|yeme içme bölümü|meal takeaway|takeout restaurant|food court'],
   ['bakeries', 'Fırınlar ve Tatlıcılar', 'Bakeries & Desserts', '🥐', 'bakery|bakeries|boulangerie|bäckerei|panificio|αρτοποιείο|ζαχαροπλαστείο|pastane|pastaneler|fırın|fırıncı|panadería|pastelería|pâtisserie|cake shop|tatlıcı|dessert shop|ice cream shop|dondurma dükkanı|dondurmacı|heladería|donut shop|cookie shop|chocolate shop|dondurma|gelateria|hamur işi|hamur işi dükkanı|hamur işleri|börekçi|churros shop|tatlı dükkanı|kek dükkanı|kurabiye|kurabiye dükkanı|cookie store|şekerleme dükkanı|şekerlemeci|şekerci|candy store|confectionery|simitçi|bagel shop|donmuş yoğurt|frozen yogurt shop|çikolata dükkanı|çörek|çörekçi'],
   ['bars', 'Barlar ve Gece Hayatı', 'Bars & Nightlife', '🍸', 'bar|bars|barlar|pubs|pub|cocktail bar|kokteyl bar|wine bar|şarap barı|cervecería|bira bahçesi|brewpub|brewery|taproom|beer garden|night club|nightclub|gece kulübü|discoteca|yemekli birahane|gastropub|birahane|meyhane|şarap evi'],
-  ['hiking', 'Yürüyüş', 'Hiking', '🥾', 'hiking area|hiking trail|trailhead|yürüyüş alanı|yürüyüş parkuru|doğa yürüyüşü|yürüyüş|senderismo|zona de senderismo|ruta de senderismo|circuit de randonnée|wandergebiet'],
+  ['hiking', 'Yürüyüş', 'Hiking', '🥾', 'hiking area|hiking trail|trailhead|sendero|trekking route|yürüyüş alanı|yürüyüş parkuru|doğa yürüyüşü|yürüyüş|senderismo|zona de senderismo|ruta de senderismo|circuit de randonnée|wandergebiet'],
   ['nature', 'Parklar ve Doğa', 'Parks & Nature', '🌿', 'park|parks|parklar|şehir parkı|city park|parque|parque urbano|garden|bahçe|jardín|botanical garden|botanik bahçesi|national park|milli park|parque nacional|state park|nature preserve|nature reserve|doğa koruma alanı|doğal park|reserva natural|dog park|köpek parkı|picnic ground|piknik alanı|waterfall|şelale|cascada|mountain peak|dağ zirvesi|lake|göl|lago|national forest|ulusal orman|orman|kanyon|canyon|dağ|mountain|vadi|valle|oyun alanı|playground'],
   ['beaches', 'Plajlar', 'Beaches', '🏖️', 'beach|plaj|plajlar|halk plajı|kumsal|playa|plage|strand'],
   ['viewpoints', 'Seyir Noktaları', 'Viewpoints', '🔭', 'viewpoint|scenic spot|observation deck|lookout|manzara seyir noktası|manzara noktası|seyir noktası|seyir terası|mirador|belvedere|seyir balkonu'],
@@ -130,42 +130,44 @@ const healthNames = [
     'tip merkezi|medical cent\\w+|centro de salud|centro medico|veteriner\\w*|veterinari\\w*'),
 ];
 const foodNames = [
-  signal('cafe', 'καφετερια|καφενειο|kaffeehaus|cafe|cafes|caffe|kafe\\w*|coffee|coffee roasters|cafeteria|kahve\\w*|espresso|cay bahcesi|cay evi|tea house|teahouse|tea room'),
+  signal('cafe', 'καφετερια|καφενειο|kaffeehaus|cafe|cafes|caffe|kafe\\w*|coffee|coffee roasters|cafeteria|kahve\\w*|espresso|cay bahcesi|cay evi|tea house|teahouse|tea room|bubble tea|matcha bar|roastery|tostador de cafe|cay ocagi'),
   signal('restaurant', 'εστιατοριο|ταβερνα|restaurant\\w*|restaurante|ristorante|restoran\\w*|lokanta\\w*|trattoria|osteria|\\w*taverna|tavern|taberna|tasca|' +
     'marisqueria|asador|meson|pizzeria|pizza|pizzaci\\w*|burger\\w*|sushi|ramen|kebap\\w*|kebab\\w*|kofte\\w*|doner\\w*|' +
     'ocakbasi\\w*|meyhane\\w*|pide\\w*|lahmacun\\w*|mantici\\w*|corbaci\\w*|kokorec\\w*|balikci\\w*|kahvalti\\w*|brunch|breakfast|' +
-    'bistro|brasserie|steakhouse|steak house|grill|churrasqueira|ouzeri|sandvic dukkani|bocadillos'),
+    'bistro|brasserie|steakhouse|steak house|grill|churrasqueira|ouzeri|sandvic dukkani|bocadillos|tacos|taqueria|hamburgueseria|arroceria|tapas bar|kebapcisi|tantuni|cigkofte|durumcu|esnaf lokantasi|dumplings|noodle house|shawarma|smokehouse|fish and chips|souvlaki|σουβλακι'),
   signal('bakery', 'bakery|bakeries|αρτοποιειο|ζαχαροπλαστειο|panificio|pastane\\w*|firin\\w*|panaderia|pasteleria|pastelaria|patisserie|boulangerie|padaria|' +
-    'gelateria|gelato|heladeria|dondurma\\w*|ice cream|baklava\\w*|tatlici\\w*|simit\\w*|borekci\\w*|churreria|donut\\w*|backerei'),
+    'gelateria|gelato|heladeria|dondurma\\w*|ice cream|baklava\\w*|tatlici\\w*|simit\\w*|borekci\\w*|churreria|confiteria|reposteria|croissanterie|cheesecake|waffles|cupcakes|desserts|kunefe|muhallebicisi|donut\\w*|backerei'),
   signal('bar', 'cocktail\\w*|kokteyl\\w*|wine bar|sarap bari|pub|pubs|cerveceria|cervejaria|brewery|brewpub|taproom|biergarten|' +
     'rooftop bar|beach bar|nightclub|night club|gece kulubu'),
 ];
 const venueNames = [
   signal('museum', 'μουσειο|museum\\w*|museo\\w*|museu|musee|muze\\w*|art gallery|galeria de arte|sanat galerisi'),
-  signal('theater', 'theatre|theater|teatro|tiyatro\\w*|concert hall|opera house|sinema\\w*|cinema\\w*|kutuphane\\w*|library|biblioteca'),
+  signal('theater', 'theatre|theater|teatro|tiyatro\\w*|concert hall|opera house|sinema\\w*|cinema\\w*|kutuphane\\w*|library|biblioteca|sahnesi|kultur merkezi|centro cultural|arts center|concert venue'),
   signal('train station', 'train station|tren istasyonu|istasyon\\w*|estacion|estacao|gare|gari|otogar\\w*|havalimani|havaalani|' +
     'airport|aeropuerto|aeroporto|ferry terminal|iskele\\w*'),
 ];
 const outdoorNames = [
   signal('park', 'park|parki|parque|parc|parco|jardim|jardin|botanical garden|botanik bahcesi|bahcesi|koru\\w*|orman\\w*|' +
-    'selale\\w*|national park|nature reserve|golu|lake|lago|lagoa|kanyon\\w*|canyon'),
+    'selale\\w*|national park|nature reserve|cascada|waterfall|bosque|tabiat parki|milli park|golu|lake|lago|lagoa|kanyon\\w*|canyon'),
   signal('beach', 'beach|playa|praia|plaj\\w*|paralia|plage|spiaggia|kumsal\\w*'),
   signal('viewpoint', 'mirador|miradouro|viewpoint|lookout|observation deck|belvedere|seyir\\w*|manzara\\w*'),
-  signal('castle', 'castle|castillo|castelo|chateau|schloss|fortress|fortaleza|kale|kalesi|hisar\\w*|antik kent\\w*|harabe\\w*|' +
+  signal('castle', 'castle|castillo|alcazar|murallas|castelo|chateau|schloss|fortress|fortaleza|kale|kalesi|hisar\\w*|antik kent\\w*|harabe\\w*|' +
     'ruins|ruinas|akropol\\w*|acropolis|arkeolojik alan'),
   signal('place of worship', 'mosque|cami|camii|camisi|mescit\\w*|kilise\\w*|church|iglesia|igreja|chiesa|cathedral|catedral|' +
     'katedral\\w*|synagogue|sinagog\\w*|monastery|monasterio|mosteiro|manastir\\w*|basilica|bazilika|chapel|capilla|capela'),
-  signal('hiking trail', 'hiking trail|trailhead|yuruyus parkuru|ruta de senderismo'),
-  signal('shopping mall', 'carsi\\w*|bazaar|mercado|alisveris merkezi|avm|kitabevi|kitapci\\w*|sahaf\\w*|bookstore|bookshop|' +
+  signal('hiking trail', 'hiking trail|trailhead|sendero|trekking route|yuruyus parkuru|ruta de senderismo'),
+  signal('shopping mall', 'carsi\\w*|bazaar|mercado|alisveris merkezi|avm|centro comercial|shopping mall|supermercado|supermarket|kitabevi|kitapci\\w*|sahaf\\w*|bookstore|bookshop|' +
     'livraria|libreria|librairie|vintage|concept store'),
 ];
 // A hotel's name often mentions what it overlooks, and a café what it sits in ("Beach Bar", "Park Otel", "Museum Café"),
 // so earlier tiers win. Two different kinds in the same tier ("Kafe Restoran") leave the name undecided.
 // Only match a small set of distinctive whole brand names. These are never checked by default.
 const brandNames = [
-  signal('shopping mall', 'mercadona|decathlon|ikea|sephora|leroy merlin'),
-  signal('gym', 'basic fit'),
-  signal('cafe', 'starbucks'),
+  signal('shopping mall', 'mercadona|decathlon|ikea|sephora|leroy merlin|carrefour|lidl|migros|alcampo|el corte ingles|trader joe s|whole foods market|costco'),
+  signal('gym', 'basic fit|anytime fitness|macfit|pilates|yoga studio|spor salonu|gimnasio'),
+  signal('restaurant', 'burger king|mcdonald s|mcdonalds|taco bell|five guys|kfc|popeyes|shake shack|domino s|little caesars'),
+  signal('hotel', 'hilton|marriott|holiday inn|radisson blu|ibis budget'),
+  signal('cafe', 'starbucks|costa coffee|espresso house|kahve dunyasi'),
 ];
 const nameTiers = {
   food: [foodNames],
@@ -334,13 +336,30 @@ function listCategory(place, learned) {
 
 // Train only on confirmed, distinct place names. An unknown Maps type is a stronger feature
 // than a name token. Never infer from a name when Maps supplies a specific, unfamiliar type.
-const commonWords = new Set('central center centre merkez hotel house place downtown north south east west plaza'.split(' '));
-function featuresFor(place) {
-  const type = categoryKey(place.sourceCategory);
-  if (type) return foodAndDrink.has(type) ? [] : ['type:' + type];
+const commonWords = new Set('central center centre merkez hotel house place downtown north south east west plaza international grand royal garden madrid istanbul athens centro ciudad calle avenida street square bulvari caddesi sokak subesi mahalle mahallesi nueva nuevo branch location airport'.split(' '));
+function nameFeatures(place) {
   const excluded = new Set(categoryKey([place.city, place.country, place.region].join(' ')).split(' '));
-  return [...new Set(categoryKey(place.name).split(' '))]
-    .filter(word => /^\p{L}{5,}$/u.test(word) && !commonWords.has(word) && !excluded.has(word));
+  const words = categoryKey(place.name).split(' ');
+  const features = new Set();
+  let previous = '';
+  for (const word of words) {
+    if (!/^\p{L}{3,}$/u.test(word) || commonWords.has(word) || excluded.has(word)) {
+      previous = '';
+      continue;
+    }
+    if (word.length >= 5) features.add(word);
+    // Short, ambiguous tokens are useful together, never on their own.
+    if (previous) features.add(previous + ' ' + word);
+    previous = word;
+  }
+  return [...features];
+}
+
+function featuresFor(place, training = false) {
+  const type = categoryKey(place.sourceCategory);
+  const keys = type && !foodAndDrink.has(type) ? ['type:' + type] : [];
+  // A labeled Maps row can teach a name pattern even when the next import lacks a type.
+  return training || !type ? keys.concat(nameFeatures(place)) : keys;
 }
 
 function trainCategories(known) {
@@ -349,7 +368,7 @@ function trainCategories(known) {
   for (const place of known.filter(settled)) {
     const name = categoryKey(place.name);
     if (!name) continue;
-    for (const feature of featuresFor(place)) {
+    for (const feature of featuresFor(place, true)) {
       if (!examples.has(feature)) examples.set(feature, new Set());
       const seen = examples.get(feature);
       // Repeated imports cannot manufacture evidence. Conflicting labels still count.

@@ -8,14 +8,14 @@ import { setGlobals, until } from './helpers/environment.mjs';
 const html = await readFile(new URL('../extension/popup.html', import.meta.url), 'utf8');
 let instance = 0;
 
-async function popup(t, { url = 'https://www.google.com/maps/', status, unavailable = false, duringStartup } = {}) {
+async function popup(t, { url = 'https://www.google.com/maps/', status, unavailable = false, scripting, duringStartup } = {}) {
   const { window } = new JSDOM(html);
   t.after(() => window.close());
   let onChanged;
   let response = { ok: true };
   let closed = 0;
   const requests = [];
-  const chrome = {
+  const chrome = { scripting,
     runtime: { sendMessage: async message => {
       requests.push(message);
       if (message.type === 'capture-status') {
@@ -48,7 +48,7 @@ test('popup state table controls status text, progress, and action availability'
   const { $, update } = ui;
   assert.equal($('capture').hidden, false);
   // On Maps the first step is done and the steps point at opening a list and starting.
-  assert.deepEqual(['step-open', 'step-list', 'step-capture'].map(id => $(id).dataset.state), ['done', 'current', 'current']);
+  assert.deepEqual(['step-open', 'step-list', 'step-capture'].map(id => $(id).dataset.state), ['done', 'current', undefined]);
   assert.equal($('steps').hidden, false);
   const cases = [
     [{ phase: 'running', expected: 9 }, /0 \/ 9 yer okundu\. Sekmeyi açık tut/, true, false],
@@ -69,7 +69,7 @@ test('popup state table controls status text, progress, and action availability'
   for (const [status, message, finishDisabled, stopDisabled] of cases) {
     update(status);
     assert.equal($('guide').hidden, true);
-    assert.equal($('steps').hidden, true);
+    assert.equal($('steps').hidden, !status.name);
     assert.equal($('clear-status').hidden, true, 'A running capture cannot be put away');
     assert.equal($('status-hint').hidden, Boolean(status.finishing || status.pausing));
     assert.deepEqual([$('stop').hidden, $('stop').disabled, $('stop-choices').hidden], [false, stopDisabled, true],
@@ -311,4 +311,34 @@ test('late popup responses cannot restore a dismissed receipt or hide a new impo
   assert.equal($('status').hidden, false);
   assert.equal($('status').dataset.phase, 'running');
   assert.equal($('stop').hidden, false);
+});
+
+test('the list probe and real progress advance the guide and expose the queue without a second import', async t => {
+  setGlobals(t, { placesVaultMaps: { listName: () => 'Tea' } });
+  const { $, update, requests } = await popup(t, { scripting: { executeScript: async request => [{ result: request.func?.() }] } });
+  assert.equal($('step-list').dataset.state, 'done');
+  assert.equal($('step-capture').getAttribute('aria-current'), 'step');
+  assert.equal($('capture-all').hidden, false);
+  $('capture-all').click();
+  assert.equal(requests.at(-1).type, 'start-capture-all');
+  const batch = { total: 3, completed: 1, added: 9 };
+  update({ phase: 'running', batch, stage: 'lists', name: 'Tea' });
+  assert.equal($('capture-all').hidden, true);
+  assert.match($('status-detail').textContent, /listeler açılıyor/);
+  assert.match($('batch-progress').textContent, /1 \/ 3.*9 yeni yer/);
+  assert.match($('stop-question').textContent, /Önceki listeler/);
+  update({ phase: 'running', stage: 'reading', name: 'Tea', found: 3, batch });
+  assert.equal($('steps').hidden, false);
+  assert.equal($('step-capture').dataset.state, 'done');
+  update({ phase: 'done', name: 'Tea', found: 3, batch });
+  assert.equal($('step-capture').dataset.state, 'done');
+  update({ phase: 'paused', canResume: true });
+  assert.equal($('capture-all').hidden, true);
+  assert.equal($('batch-progress').hidden, true);
+});
+
+test('probe failure leaves manual import available', async t => {
+  const { $ } = await popup(t, { scripting: { executeScript: async () => { throw Error('loading'); } } });
+  assert.equal($('step-list').dataset.state, 'current');
+  assert.equal($('capture').disabled, false);
 });

@@ -1,6 +1,13 @@
 // English (US). {0} inserts a value. {0:place:places} chooses a noun using the same value.
 export const english = Object.freeze({
   "Google Haritalar’dan aktar": "Import from Google Maps",
+  "Tüm listeleri aktar": "Import all lists",
+  "Tüm listeleri aktar, Kaydedilenler’deki listeleri bu sekmede sırayla açar ve ayrı ayrı kaydeder.": "Import all lists opens each list under Saved in this tab and saves it separately.",
+  "Tamamlandı: {0}": "Done: {0}",
+  "Sıra duracak. Önceki listeler arşivde kalır. Açık liste ne olsun?": "The queue will stop. Earlier lists will stay in your archive. What about the current list?",
+  "{0} / {1} liste tamamlandı. Toplam {2} yeni yer.": "{0} of {1} lists complete. {2} new {2:place:places} in total.",
+  "Kaydedilen listeler açılıyor. Bu sekmede başka bir işlem yapma.": "Opening saved lists. Leave this tab open and avoid using it during the import.",
+  "Listeler okunamadı. Kaydedilenler > Listeler bölümünü açıp tekrar dene. Aynı adlı listeleri tek tek aktar.": "Couldn’t read your lists. Open Saved > Lists and try again. Import lists with identical names individually.",
   "Nasıl aktarılır": "How to import",
   "Google Haritalar’ı aç": "Open Google Maps",
   "Kaydedilenler": "Saved",

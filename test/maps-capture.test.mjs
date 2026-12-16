@@ -942,3 +942,55 @@ test('renamed places pair up by their place in the list order', () => {
   applyListData(new Set(partial), [place('Alpha', 1), place('Beta', 2), place('Missing', 3, 6)]);
   assert.deepEqual(filled(partial), [1, 2, null], 'A conflicting place ID is never paired');
 });
+
+async function panelAction(fixture, title = '') {
+  let answer;
+  const result = fixture.reader.savedLists('panel', title).then(value => { answer = value; });
+  await fixture.advanceUntil(() => answer !== undefined);
+  await result;
+  return answer;
+}
+
+test('Saved navigation opens Lists and reads only visible named rows, including empty and unnumbered lists', async t => {
+  const f = fixture(t);
+  const { reader, window } = f;
+  const body = window.document.body;
+  assert.equal(reader.listName(), 'Weekend');
+  body.innerHTML = '<nav><button aria-pressed="true">Saved</button><button aria-label="Kaydedildi"></button></nav>';
+  assert.equal(reader.listName(), '');
+  body.querySelector('button').onclick = () => assert.fail('place toggle');
+  body.querySelector('[aria-label]').onclick = () => {
+    body.innerHTML = '<main><button role="tab" aria-selected="false">Listeler</button></main>';
+    body.querySelector('button').onclick = event => {
+      event.target.setAttribute('aria-selected', 'true');
+      body.querySelector('main').insertAdjacentHTML('beforeend',
+        '<button>Yeni liste</button><button hidden>Hidden\nPrivate</button><button aria-haspopup="menu">Options</button>' +
+        '<div role="listitem"><button class="SMP2wb"></button>Tea\nGizli ·40 yer</div>' +
+        '<button>Empty\nPaylaşılan · 0 yer</button><button>Stars\nGizli</button>' +
+        '<div role="listitem"><button aria-label="Beaches"></button>Beaches\nPrivate · 12 places</div>' +
+        '<button aria-label="Options">Edit\nPrivate</button>');
+    };
+  };
+  assert.deepEqual([...(await panelAction(f))], ['Tea', 'Empty', 'Stars', 'Beaches']);
+  assert.equal(await panelAction(f, 'Removed'), null);
+  assert.equal(await panelAction(f, 'Stars'), null);
+  body.querySelector('.SMP2wb').onclick = () => { body.innerHTML = '<main><h1 data-list-title>Tea</h1><h2 data-list-count="0"></h2></main>'; };
+  assert.equal(await panelAction(f, 'Tea'), true);
+});
+
+test('missing, busy, duplicate and cancelled Saved panels fail closed', async t => {
+  const f = fixture(t, { hasList: false });
+  const body = f.window.document.body;
+  assert.equal(await panelAction(f), null);
+  body.innerHTML = '<button role="tab">Lists</button>';
+  assert.equal(await panelAction(f), null);
+  body.innerHTML += '<section role="tabpanel"><button>Trip\n3 places</button><button>Trip\nShared</button></section>';
+  assert.equal(await panelAction(f), null);
+  body.querySelector('section').innerHTML = '<button>Ruta\nPrivada · 1 sitio</button>';
+  body.querySelector('section button').innerText = 'Ruta\nPrivada · 1 sitio';
+  assert.deepEqual([...(await panelAction(f))], ['Ruta']);
+  body.querySelector('section').innerHTML = '<span role="progressbar"></span>';
+  const job = panelAction(f);
+  f.reader.cancel('panel');
+  assert.equal(await job, null);
+});

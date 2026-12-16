@@ -108,3 +108,25 @@ test('English proposals reuse personal labels across locales and preserve custom
     ['Health Care', 'Kafeler', 'Museums & Art', 'Shopping', 'Transport', 'Sports & Wellness', 'Bars & Nightlife']);
   assert.deepEqual(decide([], [places[0]], ['Health Care']), ['Health Care']);
 });
+
+test('typed examples teach names and short phrases for review when the next row lacks a type', () => {
+  const examples = ['Bir', 'İki', 'Üç'].map(branch => settled('Mor Ada ' + branch, 'Local', { sourceCategory: 'Workshop' }));
+  const places = ['Mor Ada Batı', 'Mor', 'Ada', 'Ada Mor', 'Mor Centro Ada'].map(name => makePlace({ name }));
+  places.push(makePlace({ name: 'Mor Ada', sourceCategory: 'Electrician' }));
+  const plan = categoryPlan({ places: [...examples, ...places], categories: ['Local'] });
+  assert.equal(plan.groups.length, 0);
+  assert.deepEqual([...plan.learnedIds], [places[0].id]);
+  assert.deepEqual(decide([...examples, settled('Mor Ada Dört', 'Other')], places), places.map(() => ''));
+  assert.deepEqual(decide(examples.slice(0, 2), places), places.map(() => ''));
+  const typed = examples.map(place => ({ ...place, name: 'Sedefli ' + place.name }));
+  assert.deepEqual(decide(typed, [makePlace({ name: 'Sedefli' })]), ['Local']);
+});
+
+test('multilingual names without a type remain optional and never override explicit types', () => {
+  const names = ['Ada Tantuni', 'Sol Taquería', 'Smith Roastery', 'Mavi Künefe', 'Centro Comercial Sur', 'Σουβλάκι Άλφα', 'Five Guys'];
+  const places = names.map(name => makePlace({ name }));
+  const plan = categoryPlan({ places, categories: [] }, undefined, 'en-US');
+  assert.equal(plan.groups.length, 0);
+  assert.deepEqual(places.map(p => proposedCategory(plan, p.id)), ['Restaurants', 'Restaurants', 'Cafés', 'Bakeries & Desserts', 'Shopping', 'Restaurants', 'Restaurants']);
+  assert.deepEqual(decide([], [makePlace({ name: 'Five Guys', sourceCategory: 'Hospital' })]), ['Sağlık Hizmetleri']);
+});

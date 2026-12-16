@@ -831,7 +831,7 @@ function renderMap() {
     mapState.shown = false;
     return;
   }
-  const points = mapPoints(state.results);
+  const points = mapPoints(state.results, categoryIcon);
   const located = points.features.length;
   const status = !mapState.consent ? '' : mapState.failed ? msg('Harita yüklenemedi. İnternet bağlantını kontrol edip yeniden dene.') :
     !mapState.view ? msg('Harita yükleniyor…') : located || state.area ? '' : msg('Bu görünümdeki yerlerin konumu kayıtlı değil, bu yüzden haritada gösterilemiyor.');

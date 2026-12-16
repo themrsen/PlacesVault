@@ -5,6 +5,7 @@ import { placeGapFields } from '../src/places.mjs';
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat(uiLocale);
 let tab;
+let openList = false;
 let captureStatus;
 let statusChanged = false;
 let sending = false;
@@ -63,11 +64,20 @@ function showCoverage(coverage) {
 }
 
 function renderSteps(maps) {
-  // The page in front decides which step is next: open Maps first, then open a list and start.
-  const states = maps ? ['done', 'current', 'current'] : ['current', '', ''];
+  const phase = captureStatus?.phase;
+  const reading = phase === 'running' && captureStatus.stage !== 'lists' && Boolean(captureStatus.name);
+  const started = reading || phase === 'done' || phase === 'partial' || phase === 'paused';
+  const next = started ? 3 : !maps ? 0 : openList ? 2 : 1;
+  $('steps').hidden = Boolean(captureStatus) && !started;
+  $('steps').classList.toggle('compact', started);
   for (const [index, id] of ['step-open', 'step-list', 'step-capture'].entries()) {
-    if (states[index]) $(id).dataset.state = states[index];
-    else delete $(id).dataset.state;
+    const step = $(id);
+    if (index <= next) step.dataset.state = index === next ? 'current' : 'done';
+    else delete step.dataset.state;
+    if (index === next) step.setAttribute('aria-current', 'step');
+    else step.removeAttribute('aria-current');
+    const label = step.lastElementChild.textContent;
+    step.setAttribute('aria-label', index < next ? msg`Tamamlandı: ${label}` : label);
   }
 }
 
@@ -81,6 +91,12 @@ function render() {
   const pausing = active && captureStatus.pausing;
   $('capture').hidden = !maps || active || canResume;
   $('capture').disabled = sending || active || !maps;
+  $('capture-all').hidden = $('capture').hidden;
+  $('capture-all').disabled = $('capture').disabled;
+  $('batch-guide').hidden = $('capture').hidden || Boolean(captureStatus);
+  $('stop-question').textContent = captureStatus?.batch
+    ? msg('Sıra duracak. Önceki listeler arşivde kalır. Açık liste ne olsun?')
+    : msg('Aktarma sürüyor. Nasıl durduralım?');
   $('resume').hidden = !maps || !canResume;
   $('resume').disabled = sending;
   $('discard').hidden = !canResume || confirmingDiscard;
@@ -110,8 +126,7 @@ function render() {
   $('open-maps').className = settled ? 'secondary' : 'primary';
   $('capture').textContent = captureStatus?.rejected ? msg('Yeniden dene') :
     settled ? msg('Başka liste aktar') : msg('Listeyi aktar');
-  // The steps teach the first capture; once there is a result, the card takes their place.
-  $('steps').hidden = Boolean(captureStatus);
+
   const guide = actionError || (canResume && !maps ? msg('Devam etmek için Haritalar’da aynı listeyi aç.') : '');
   $('guide').textContent = guide;
   $('guide').hidden = !guide;
@@ -122,6 +137,11 @@ function render() {
 
   const message = captureStatus.notes?.map(note => msg(note)).join(' ') || msg(captureStatus.message || '');
   const { phase, found, expected, name, rejected, waiting, stage, detailAttempted, detailTotal, keyless } = captureStatus;
+  const { batch } = captureStatus;
+  $('batch-progress').hidden = !batch;
+  if (batch) {
+    $('batch-progress').textContent = msg`${amount(batch.completed)} / ${amount(batch.total)} liste tamamlandı. Toplam ${amount(batch.added)} yeni yer.`;
+  }
   const progress = $('progress');
   const hasReceipt = phase === 'done' || phase === 'partial';
   status.dataset.phase = phase;
@@ -149,6 +169,7 @@ function render() {
     const activity = finishing ? msg('Okunan yerler arşive kaydediliyor.') :
       pausing ? msg('Taslak bu cihaza kaydediliyor.') :
       captureStatus.resuming ? msg('Kaldığın yer bulunuyor.') :
+      stage === 'lists' ? msg('Kaydedilen listeler açılıyor. Bu sekmede başka bir işlem yapma.') :
       stage === 'locations' ? msg`${amount(found || 0)} yer okundu. Konumlar ve harita bağlantıları alınıyor.` :
       stage === 'details' ? msg`${amount(found || 0)} yer okundu. ${keyless ? msg('Google bu listenin konumlarını toplu vermiyor; yerler') : msg('Kalan yerler')} ` +
         msg`tek tek açılıyor: ${amount(detailAttempted || 0)} / ${amount(detailTotal || 0)}.` :
@@ -188,6 +209,7 @@ async function send(type) {
   }
 }
 
+$('capture-all').addEventListener('click', () => void send('start-capture-all'));
 $('capture').addEventListener('click', () => void send('start-capture'));
 $('resume').addEventListener('click', () => void send('resume-capture'));
 // Native confirm boxes can close an extension popup, so the question is asked inline.
@@ -252,6 +274,14 @@ async function startPopup() {
     ]);
     [tab] = tabs;
     if (!statusChanged) captureStatus = response?.status;
+    if (isMapsPage(tab?.url) && chrome.scripting && captureStatus?.phase !== 'running') {
+      try {
+        const target = { tabId: tab.id };
+        await chrome.scripting.executeScript({ target, files: ['extension/maps-capture.js'] });
+        const [{ result }] = await chrome.scripting.executeScript({ target, func: () => globalThis.placesVaultMaps.listName() });
+        openList = Boolean(result);
+      } catch { /* Leave manual import available when the page is still loading. */ }
+    }
   } catch {
     captureStatus = { phase: 'error', message: msg('Eklentiyi kapatıp tekrar aç.') };
   }

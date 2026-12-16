@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (globalThis.placesVaultMaps?.version === 9) return;
+  if (globalThis.placesVaultMaps?.version === 10) return;
 
   const cardButtons = 'button.SMP2wb, button[data-place-id]';
   const cardRoots = '.BsJqK, .Nv2PK, [role="listitem"]';
@@ -69,6 +69,85 @@
       const knownList = heading.matches(knownHeading) && (key || hasCards || count !== null);
       if (!knownList && !(key && hasCards) && !(hasListControls && count !== null)) continue;
       return { panel, heading, name: inline(content(heading)), key, expected: count };
+    }
+    return null;
+  }
+
+  // Navigate only after the explicit batch action. Never click a place's Save toggle,
+  // the overflow menu, or an arbitrary link. Re-resolve rows after every navigation.
+  const listName = () => activeList()?.name || '';
+  const tabText = /^(lists|listeler|listas)$/iu;
+  const savedText = /^(saved|kaydedildi|kaydedilenler|guardado|guardados)$/iu;
+  const rowMeta = /^(?:(?:gizli|özel|paylaşılan|herkese açık|private|shared|public|privad[ao]|compartid[ao]|públic[ao])(?:\s*[·•].*)?|[\d.,\s]+\s*(?:yer|places?|sitios?|lugares?))$/iu;
+
+  function panelRows(panel) {
+    const rows = new Map();
+    const selector = '[role="listitem"], [role="button"], button, a[href*="/maps/placelists/list/"], .fontHeadlineSmall, .fontTitleMedium, .fontBodyMedium';
+    for (const item of panel.querySelectorAll(selector)) {
+      if (!isRendered(item) || item.closest('[role="menu"], [aria-haspopup], [aria-disabled="true"], [disabled]')) continue;
+      let root = item;
+      for (let depth = 0; depth < 4 && root !== panel; depth++, root = root.parentElement) {
+        const lines = (root.innerText || content(root)).split('\n').map(inline).filter(Boolean);
+        const index = lines.findIndex(line => rowMeta.test(line));
+        if (index < 1 || lines.filter(line => rowMeta.test(line)).length !== 1) continue;
+        const name = lines[index - 1];
+        const control = [...root.querySelectorAll('button:not([aria-haspopup], [disabled])')].find(button =>
+          isRendered(button) && (button.matches('.SMP2wb') || label(button) === name)) || item;
+        if (control.matches('button') && label(control) && label(control) !== name && !control.matches('.SMP2wb')) break;
+        if ([...rows.keys()].some(row => row.contains(root) || root.contains(row))) break;
+        rows.set(root, { name, control });
+        break;
+      }
+    }
+    return [...rows.values()];
+  }
+
+  async function savedLists(id, title) {
+    const job = { id, cancelled: false };
+    current = job;
+    let opened = false;
+    let selected = false;
+    let last = '';
+    let stable = 0;
+    for (let attempt = 0; attempt < 48 && !job.cancelled; attempt++) {
+      const buttons = [...document.querySelectorAll('button, [role="button"], [role="tab"]')].filter(isRendered);
+      const matches = pattern => button => pattern.test(label(button)) || pattern.test(inline(content(button)));
+      const tab = buttons.find(matches(tabText));
+      if (!tab && !opened) {
+        const saved = buttons.find(button => matches(savedText)(button) &&
+          !button.matches('[aria-pressed], [aria-checked], [aria-haspopup]') &&
+          button.closest('nav, [role="navigation"], [role="menubar"], [role="toolbar"], .wo1ice'));
+        if (!saved) return null;
+        opened = true;
+        saved.click();
+      } else if (tab && tab.getAttribute('aria-selected') === 'false' && !selected) {
+        selected = true;
+        tab.click();
+      } else if (tab) {
+        const panel = tab.closest('main, [role="main"]') || document.querySelector('[role="tabpanel"]:not([hidden])');
+        if (panel && !panel.querySelector(loaderSelector)) {
+          const rows = panelRows(panel);
+          const names = rows.map(row => row.name);
+          const signature = JSON.stringify(names);
+          const scroll = scrollerFor(panel);
+          scroll.scrollTop = scroll.scrollHeight;
+          stable = signature === last ? stable + 1 : 0;
+          last = signature;
+          if (stable >= 3 && names.length) {
+            if (new Set(names).size !== names.length) return null;
+            if (!title) return names;
+            const target = rows.find(row => row.name === title);
+            if (!target) return null;
+            target.control.click();
+            for (let wait = 0; wait < 32 && !job.cancelled; wait++) {
+              await pause(220);
+              if (listName() === title) return true;
+            }
+            return null;
+          }
+        }
+      }
+      await pause(250);
     }
     return null;
   }
@@ -1011,5 +1090,5 @@
     return true;
   }
 
-  globalThis.placesVaultMaps = { version: 9, start, status, cancel, finishEarly, pauseReading };
+  globalThis.placesVaultMaps = { version: 10, listName, savedLists, start, status, cancel, finishEarly, pauseReading };
 })();
