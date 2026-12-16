@@ -198,7 +198,7 @@ function headRule(key) {
 
 const googleTypeRule = label => sourceCategoryRule(label) || headRule(categoryKey(label));
 
-// Words people use in their own list names, such as "Madrid - Pizza" or "Kahve durakları".
+// Words people use in their own list names, such as "Napoli - Pizza" or "Kahve durakları".
 const listSignals = [
   signal('cafe', 'cafes?|kafe\\w*|coffee|kahve\\w*|espresso'),
   signal('restaurant', 'restaurants?|restoran\\w*|lokanta\\w*|pizza\\w*|pizzeria|burger\\w*|sushi|susi|kebap\\w*|kebab|doner\\w*|' +
@@ -457,7 +457,7 @@ const builtInEmojis = new Map(categoryRules.flatMap(([, name, legacyName, emoji]
   [name, legacyName].filter(Boolean).map(label => [fold(label), emoji])));
 
 // The built-in categories keep their own emoji. Any other name is read word by word first, so "Hamburger" and
-// "Madrid - Pizza" look like what they hold rather than like Restoranlar, then by the rules.
+// "Napoli - Pizza" look like what they hold rather than like Restoranlar, then by the rules.
 export function categoryEmoji(category) {
   const builtIn = builtInEmojis.get(fold(category));
   if (builtIn) return builtIn;

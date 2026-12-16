@@ -253,7 +253,7 @@ test('buttons stay readable while the pointer is on them, in the archive and in 
   const states = {
     maps: { tab: 'https://www.google.com/maps/@40.4,-3.7,12z' },
     elsewhere: { tab: 'https://example.com/' },
-    result: { tab: 'https://www.google.com/maps/@40.4,-3.7,12z', status: { phase: 'done', name: 'Madrid - Pizza', found: 41, expected: 41, added: 1, merged: 40, message: '' } },
+    result: { tab: 'https://www.google.com/maps/@40.4,-3.7,12z', status: { phase: 'done', name: 'Napoli - Pizza', found: 41, expected: 41, added: 1, merged: 40, message: '' } },
   };
   for (const [name, state] of Object.entries(states)) {
     const popup = await browser.newContext({ viewport: { width: 360, height: 640 }, locale: 'tr-TR', reducedMotion: 'reduce' });

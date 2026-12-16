@@ -43,7 +43,7 @@ export const categoryCases = [
   ['Pizza Il Forno', [], 'restaurants'],
   ['Steakhouse Gaucho', [], 'restaurants'],
   ['Beach Restaurant Kalamaki', [], 'restaurants'],
-  ['Mila', ['Madrid - Pizza'], 'restaurants'],
+  ['Mila', ['Napoli - Pizza'], 'restaurants'],
   ['Bonjour', ['Kahvaltı yerleri'], 'restaurants'],
   ['Deniz Yıldızı', ['Balıkçılar'], 'restaurants'],
   ['Nevra', ['Akşam yemeği'], 'restaurants'],
@@ -179,6 +179,6 @@ export const categoryCases = [
   ['Yeşil Köşe', [], null, 'Kitapçı ve kafe'],
   ['Merkez', [], 'health', 'Eczane'],
   // A hospital saved in a pizza list is still a hospital.
-  ['Infant Cristina University Hospital', ['Madrid - Pizza'], 'health', 'Tam Teşekküllü Hastane'],
-  ['Hospital Universitario La Paz', ['Madrid - Pizza'], 'health'],
+  ['Northgate University Hospital', ['Napoli - Pizza'], 'health', 'Tam Teşekküllü Hastane'],
+  ['Hospital Universitario del Parque', ['Napoli - Pizza'], 'health'],
 ];

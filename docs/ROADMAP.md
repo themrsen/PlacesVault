@@ -12,8 +12,9 @@ Bu dosya yön ve fikirleri toplar. Bir madde burada diye yapılacağı kesin de�
 | 0.14.0 | Otomatik ve elle yedek, yedekle değiştirerek geri yükleme, eklenme tarihi, doğru içe aktarma etiketleri |
 | 0.15.0 | İçe aktarırken otomatik kategori, Otomatik atananlar görünümü, adres çubuğunda görünüm, Arşiv sağlığı |
 | 0.16.0 | Sıkı liste satırları, ortak tasarım değerleri, kendi onay pencereleri, **/** kısayolu |
-| 0.18.0 | Harita görünümü (MapLibre ve OpenFreeMap, onayla açılır), kopyala-yapıştırla yapay zekaya kategori sordurma, kategori sayfalarında gizlenebilir ayrıntı sütunları, koordinattan ülke, önizlemede doğru çalışan onay kutuları ve **Kalanları kategorisiz bırak**, daha çok Google türü ve her kategoride emoji |
 | 0.17.0 | Önizlemeli **Kategorilere ayır** (yer eklemek kategori yazmaz), hatırlanan silme ve **Kategoriden çıkar**, ülke ve şehir filtreleri, çok seçimli Google kategorisi, **Yer ekle** ve **İndir**, konumların liste yanıtından tek seferde okunması, Google'a kaydetme tarihi ve En eski kaydedilenler sıralaması, KML ve gezi kağıdı (Google ve Apple Haritalar bağlantılarıyla), yeni yedek geri yükleme ve Arşiv sağlığı, daha isabetli kategori önerileri ve ölçüm aracı, GitHub Actions |
+| 0.18.0 | Harita görünümü (MapLibre ve OpenFreeMap, onayla açılır), kopyala-yapıştırla yapay zekaya kategori sordurma, kategori sayfalarında gizlenebilir ayrıntı sütunları, koordinattan ülke, önizlemede doğru çalışan onay kutuları ve **Kalanları kategorisiz bırak**, daha çok Google türü ve her kategoride emoji |
+| 0.19.0 | Açık kaynak (MIT), masaüstü arayüz denetimi, silinmeye karşı kalıcı depo ve haftalık otomatik yedek, aktarmada değişiklik özeti, haritada **Bu alanda ara**, **Kategorisiz** sayfasında **Kategorilere ayır**, kaynak listeyi kaldırma, kendi emojin, **Sağlık Hizmetleri**, görünüm testi |
 
 ## Arayüz kararları (Aralık 2026)
 
