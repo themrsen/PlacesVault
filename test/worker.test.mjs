@@ -35,6 +35,7 @@ async function worker(t, { local = {}, session = {}, options = {} } = {}) {
     cancel() {}, finishEarly: () => true, pauseReading: () => true,
   };
   const chrome = {
+    i18n: { getMessage: key => key },
     runtime: {
       getURL: path => `${origin}${path}`,
       getContexts: async () => [],
@@ -104,6 +105,7 @@ test('worker routes only popup messages, installs context menus, and cleans up Q
   assert.equal(menus.length, 0);
   delete chrome.runtime.lastError;
   boot.install();
+  assert.deepEqual(menus.map(menu => menu.title), ['fromSelection', 'fromLink']);
   assert.deepEqual(menus.map(menu => menu.id), ['placesvault-add-selection', 'placesvault-add-link']);
   boot.click({ menuItemId: 'unrelated' });
   boot.click({ menuItemId: 'placesvault-add-selection', selectionText: '  ' });

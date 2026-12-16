@@ -731,6 +731,11 @@ function rowFor(place) {
   return row;
 }
 
+function matchesArchiveSearch(place, query) {
+  const country = placeCountry(place);
+  return matchesSearch(place, query, [country, countryLabel(country, uiLocale)]);
+}
+
 function renderResults(current = viewPlaces(visibleVault().places)) {
   const { minimumRating, minimumReviews, completeness, personalTag, visitFilter, reviewedOnly, query } = state;
   const missingField = Object.hasOwn(placeGapFields, completeness) ? placeGapFields[completeness].missing : null;
@@ -744,7 +749,7 @@ function renderResults(current = viewPlaces(visibleVault().places)) {
     (!reviewedOnly || place.myReview) &&
     (!state.newOnly || place.categoryNew) &&
     (!state.area || inMapArea(place, state.area)) &&
-    (!query || matchesSearch(place, query, [placeCountry(place), countryLabel(placeCountry(place), uiLocale)])));
+    (!query || matchesArchiveSearch(place, query)));
   if (state.sort === 'recent') {
     const position = new Map(matches.map((place, index) => [place.id, index]));
     matches.sort((left, right) => (right.addedAt ?? 0) - (left.addedAt ?? 0) || position.get(right.id) - position.get(left.id));
@@ -2190,7 +2195,7 @@ function openSuggestions(ids = null, ai = null) {
   $('suggestions-ai-back-label').textContent = msg('Yapay zekanın cevabı');
   $('unsure-title-text').textContent = ai ? msg('Kategorisi değişecekler') : msg('Kontrol etmen gerekenler');
   $('unsure-hint').textContent = ai ? msg('Bu yerlerin zaten bir kategorisi var. Yapay zekanın önerisini doğru bulduklarını işaretle.') :
-    msg('Google türü olmayan yerlerin kategorisi adlarından ya da liste adlarından tahmin edildi. Doğru bulduğun kategorileri işaretle.');
+    msg('Bu tahminler yer ve liste adlarına ya da daha önce onayladığın kategorilere dayanıyor. Doğru bulduklarını işaretle.');
   $('suggestions-close').textContent = suggested ? msg('Vazgeç') : msg('Kapat');
   $('suggestions-error').hidden = true;
   $('suggestions-save').hidden = !suggested;
@@ -2807,7 +2812,7 @@ function updateCategoryForm() {
   const existing = visibleVault().categories.find(category => sameLabel(category, name));
   const picking = mode === 'bulk' || mode === 'row';
   $('category-emoji-field').hidden = picking && (!name || Boolean(existing));
-  $('category-auto-icon').replaceChildren(name ? categoryMark(name) : emojiMark('📍'), ' Otomatik');
+  $('category-auto-icon').replaceChildren(name ? categoryMark(name) : emojiMark('📍'), ' ' + msg('Otomatik'));
   $('category-error').hidden = true;
   if (!picking) return;
   // An empty field asks for a choice; removing the category takes picking Kategorisiz bırak.
@@ -3412,7 +3417,7 @@ async function start() {
 mountLanguage(document, () => {
   if (busy()) return false;
   if (!storage?.persistent && state.vault.places.length) {
-    notice(msg('Dil değişikliği için önce geçici arşivini yedekle.'), [], true);
+    notice(msg('Geçici arşiv açıkken dil değiştirilemez. JSON yedeği indirip arşivi yeni bir sekmede aç.'), [], true);
     return false;
   }
   return true;

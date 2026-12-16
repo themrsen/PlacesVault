@@ -20,10 +20,10 @@ const linkMenu = 'placesvault-add-link';
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     if (chrome.runtime.lastError) return;
-    chrome.contextMenus.create({ id: selectionMenu, title: '__MSG_fromSelection__', contexts: ['selection'] },
+    chrome.contextMenus.create({ id: selectionMenu, title: chrome.i18n.getMessage('fromSelection'), contexts: ['selection'] },
       () => { void chrome.runtime.lastError; });
     chrome.contextMenus.create({
-      id: linkMenu, title: '__MSG_fromLink__', contexts: ['link'],
+      id: linkMenu, title: chrome.i18n.getMessage('fromLink'), contexts: ['link'],
       targetUrlPatterns: ['https://*.google.com/maps*', 'https://*.google.es/maps*', 'https://*.google.com.tr/maps*',
         'https://*.google.co.uk/maps*', 'https://maps.google.com/*', 'https://maps.app.goo.gl/*', 'https://goo.gl/maps/*'],
     }, () => { void chrome.runtime.lastError; });

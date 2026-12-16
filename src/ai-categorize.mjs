@@ -3,7 +3,7 @@ import { msg, uiLocale } from './i18n.mjs';
 // place's name, Google type, city and country, the person pastes it into the assistant they use, and pastes the
 // answer back. Nothing is sent from here: the archive only reads the answer, and the preview decides what is applied.
 import { builtInCategories } from './categorize.mjs';
-import { placeCity, placeCountry } from './location.mjs';
+import { countryLabel, placeCity, placeCountry } from './location.mjs';
 import { droppedPin, fold, uniqueLabels } from './places.mjs';
 
 // Few enough places that any assistant answers a part in full.
@@ -86,7 +86,7 @@ export function aiPromptParts(vault, scope) {
   const parts = Array.from({ length: count }, (_, index) => {
     const slice = places.slice(index * size, (index + 1) * size);
     const lines = slice.map(place => [byId.get(place.id), place.name, place.sourceCategory,
-      [placeCity(place), placeCountry(place)].filter(Boolean).join(', '), ...(all ? [place.category] : [])].map(cell).join(' | '));
+      [placeCity(place), countryLabel(placeCountry(place), uiLocale)].filter(Boolean).join(', '), ...(all ? [place.category] : [])].map(cell).join(' | '));
     return [
       msg('Aşağıdaki yerleri kategorilere ayırmama yardım et.'),
       ...(count > 1 ? [msg`Bu, ${count} bölümün ${index + 1}. bölümü; yalnız bu bölümdeki yerleri cevapla.`] : []),

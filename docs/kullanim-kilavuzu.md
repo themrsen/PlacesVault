@@ -78,6 +78,8 @@ Arşiv yalnız bu tarayıcıda saklanır. Sol alttaki yedek durumu son yedeğin 
 
 ## Ekranın düzeni
 
+Dil menüsünden **Türkçe** veya **English (US)** seç. Eklenti penceresi ve arşiv aynı tercihi kullanır. Önceden açık olan sekmeleri yenilediğinde yeni dili görürsün. Tek başına açılan HTML dosyası tercihini ayrı tutar. Dil değişikliği notlarını, listelerini ve kategori adlarını değiştirmez.
+
 - Kenar çubuğunda görünümler (**Tüm yerler**, **Kategorisiz**, **Otomatik atananlar**), kişisel kategorilerin ve kaynak listelerin var. Altında arşivin bakımı için **Arşiv sağlığı**, **Aktarma geçmişi** ve **Nasıl çalışır?** ile yedek durumu durur.
 - Sayfa başlığında yalnız **İndir** ve **Yer ekle** var. Altındaki tek satırda arama, **Liste / Harita**, sıralama ve **Filtreler** bulunur. Kategori sayfalarında **Sütunlar** da bu satıra gelir.
 - Yer seçince pencerenin altında bir çubuk belirir: **Kategori ata**, **Sil** ve **Seçimi kaldır**. Kategori sayfasında **Kategoriden çıkar** da çıkar.
@@ -94,6 +96,8 @@ Arşiv yalnız bu tarayıcıda saklanır. Sol alttaki yedek durumu son yedeğin 
 - Kategori sayfalarında tablo **Puan**, **Yorum**, **Ziyaret**, **Kişisel etiketler** ve **Google kategorisi** sütunlarını gösterir. **Sütunlar** menüsünden istemediğini gizle; gizlenen sütun sen yeniden gösterene kadar gizli kalır.
 
 ## Kategoriler
+
+Örneğin üç farklı kuru temizlemeciyi “Günlük işler” kategorisine eklersen aynı türdeki yeni bir yer için bu kategoriyi önerebilir. Arşiv, daha önce onayladığın kategorilerde tekrarlanan yer türlerini ve adlardaki ayırt edici kelimeleri cihazında değerlendirir. Bu yolla öğrendiği tahminler işaretsiz gelir. Yalnızca doğru bulduklarını seç.
 
 - Bir yerin kategorisini değiştirmek için tablodaki kategorisine ya da “Kategorisiz” yazısına tıkla. Birden çok yer için onları seç ve alttaki çubukta **Kategori ata**’ya bas. İkisi de aynı seçiciyi açar: kategoriler simgeleri ve yer sayılarıyla listelenir, yazdıkça liste daralır. Listede olmayan bir ad yazınca ilk satır **“…” kategorisini oluştur** olur. Yön tuşları ve Enter ile de seçebilirsin. Kategoriyi kaldırmak için **Kategorisiz bırak**’ı seç.
 - Kenar çubuğundaki **+** yeni bir kategori ekler. Kategori sayfasındaki kalem simgesi kategoriyi yeniden adlandırır ya da siler. Bu pencerelerde ve yeni bir kategori oluştururken kategorinin **Simge**’sini seçebilirsin; listede olmayan bir emojiyi **Başka bir emoji** alanına yazabilir ya da yapıştırabilirsin. Emoji listesini Windows’ta Windows + nokta (.), Mac’te Control + Command + Boşluk açar. **Otomatik**, simgeyi kategorinin adından bulur; bulduğu simgeyi başka bir kategori zaten kullanıyorsa adın ilk harfini gösterir. Seçtiğin simge kenar çubuğunda, satırlarda, haritada ve önizlemelerde kullanılır, kategoriyle birlikte yeniden adlandırılır ve JSON yedeğine girer.

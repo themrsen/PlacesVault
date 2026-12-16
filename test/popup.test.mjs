@@ -253,3 +253,13 @@ test('a running capture shows one stop button and asks how to stop only when pre
   update({ phase: 'running' });
   assert.equal($('stop-choices').hidden, true, 'A new capture starts with the stop choice closed');
 });
+
+test('popup shows individual capture notes and explains blocked language storage', async t => {
+  const { $ } = await popup(t, { status: { phase: 'done', notes: ['First.', 'Second.'], found: 1, added: 1 } });
+  assert.match($('status-detail').textContent, /First\. Second\./);
+  const selector = $('language');
+  selector.value = 'en-US';
+  selector.dispatchEvent(new selector.ownerDocument.defaultView.Event('change'));
+  assert.equal(selector.value, 'tr');
+  assert.match($('guide').textContent, /Dil tercihi/);
+});

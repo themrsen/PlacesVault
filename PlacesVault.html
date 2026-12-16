@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="Google Haritalar listelerini bilgisayarında sakla, düzenle ve indir.">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7ouVbqZxmjrxXJv7AvKTw7KZ5PA6AO1OXDnn4jPl+Dc=' blob:; style-src 'sha256-1cdAW6p9yrGDeNiilIMBP5VWpQ0gMaslgP3ykn0cJCU='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eiKvWjCw/fb30+UHx6UiOII8e7UNfx5PgjyESBjfwKI=' blob:; style-src 'sha256-1cdAW6p9yrGDeNiilIMBP5VWpQ0gMaslgP3ykn0cJCU='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>PlacesVault</title>
   <style>
 /* PlacesVault design tokens: shared by the archive and the extension popup. */
@@ -1329,7 +1329,7 @@ details[open] > summary::before { transform: rotate(45deg); }
       <ul class="suggestion-groups" id="suggestions-list"></ul>
       <section class="unsure" id="suggestions-unsure" aria-labelledby="unsure-title" hidden>
         <h3 id="unsure-title"><span id="unsure-title-text">Kontrol etmen gerekenler</span> <span class="count-badge" id="unsure-count"></span></h3>
-        <p class="muted field-hint" id="unsure-hint">Google türü olmayan yerlerin kategorisi adlarından ya da liste adlarından tahmin edildi. Doğru bulduğun kategorileri işaretle.</p>
+        <p class="muted field-hint" id="unsure-hint">Bu tahminler yer ve liste adlarına ya da daha önce onayladığın kategorilere dayanıyor. Doğru bulduklarını işaretle.</p>
         <ul class="suggestion-groups" id="unsure-list"></ul>
       </section>
       <p class="form-error" id="suggestions-error" role="status" hidden></p>
@@ -1685,7 +1685,7 @@ const english = Object.freeze({
   "Kaydet": "Save",
   "Yapay zekanın cevabı": "AI response",
   "Kontrol etmen gerekenler": "Needs review",
-  "Google türü olmayan yerlerin kategorisi adlarından ya da liste adlarından tahmin edildi. Doğru bulduğun kategorileri işaretle.": "These suggestions use place names, lists, or patterns in your confirmed categories. Select the ones that look right.",
+  "Bu tahminler yer ve liste adlarına ya da daha önce onayladığın kategorilere dayanıyor. Doğru bulduklarını işaretle.": "These suggestions use place names, lists, or patterns in your confirmed categories. Select the ones that look right.",
   "Seçilenleri onayla": "Confirm selection",
   "Yapay zekayla kategorilere ayır": "Categorize with AI",
   "Kuralların tanımadığı yerleri kendi yapay zeka sohbetine (ChatGPT, Claude, Gemini…) sor. PlacesVault hiçbir yapay zekaya kendisi bağlanmaz; neyin uygulanacağına önizlemede sen karar verirsin.": "Ask your own AI assistant about places the rules missed. PlacesVault never contacts an AI service. Preview the response and choose what to apply.",
@@ -2222,7 +2222,7 @@ const english = Object.freeze({
   "kod | kategori": "code | category",
   "Önceki onaylarından öğrenildi": "Learned from your confirmed categories",
   "{0} · Sil": "{0} · Delete",
-  "Dil değişikliği için önce geçici arşivini yedekle.": "Back up your temporary archive before changing languages.",
+  "Geçici arşiv açıkken dil değiştirilemez. JSON yedeği indirip arşivi yeni bir sekmede aç.": "Changing languages would clear this temporary archive. Download a JSON backup and open PlacesVault in a new tab.",
   "konumu": "location",
   "Dil": "Language",
   "Dil tercihi kaydedilemedi.": "Couldn’t save your language preference.",
@@ -4808,7 +4808,7 @@ function aiPromptParts(vault, scope) {
   const parts = Array.from({ length: count }, (_, index) => {
     const slice = places.slice(index * size, (index + 1) * size);
     const lines = slice.map(place => [byId.get(place.id), place.name, place.sourceCategory,
-      [placeCity(place), placeCountry(place)].filter(Boolean).join(', '), ...(all ? [place.category] : [])].map(cell).join(' | '));
+      [placeCity(place), countryLabel(placeCountry(place), uiLocale)].filter(Boolean).join(', '), ...(all ? [place.category] : [])].map(cell).join(' | '));
     return [
       msg('Aşağıdaki yerleri kategorilere ayırmama yardım et.'),
       ...(count > 1 ? [msg`Bu, ${count} bölümün ${index + 1}. bölümü; yalnız bu bölümdeki yerleri cevapla.`] : []),
@@ -5896,6 +5896,11 @@ function rowFor(place) {
   return row;
 }
 
+function matchesArchiveSearch(place, query) {
+  const country = placeCountry(place);
+  return matchesSearch(place, query, [country, countryLabel(country, uiLocale)]);
+}
+
 function renderResults(current = viewPlaces(visibleVault().places)) {
   const { minimumRating, minimumReviews, completeness, personalTag, visitFilter, reviewedOnly, query } = state;
   const missingField = Object.hasOwn(placeGapFields, completeness) ? placeGapFields[completeness].missing : null;
@@ -5909,7 +5914,7 @@ function renderResults(current = viewPlaces(visibleVault().places)) {
     (!reviewedOnly || place.myReview) &&
     (!state.newOnly || place.categoryNew) &&
     (!state.area || inMapArea(place, state.area)) &&
-    (!query || matchesSearch(place, query, [placeCountry(place), countryLabel(placeCountry(place), uiLocale)])));
+    (!query || matchesArchiveSearch(place, query)));
   if (state.sort === 'recent') {
     const position = new Map(matches.map((place, index) => [place.id, index]));
     matches.sort((left, right) => (right.addedAt ?? 0) - (left.addedAt ?? 0) || position.get(right.id) - position.get(left.id));
@@ -7355,7 +7360,7 @@ function openSuggestions(ids = null, ai = null) {
   $('suggestions-ai-back-label').textContent = msg('Yapay zekanın cevabı');
   $('unsure-title-text').textContent = ai ? msg('Kategorisi değişecekler') : msg('Kontrol etmen gerekenler');
   $('unsure-hint').textContent = ai ? msg('Bu yerlerin zaten bir kategorisi var. Yapay zekanın önerisini doğru bulduklarını işaretle.') :
-    msg('Google türü olmayan yerlerin kategorisi adlarından ya da liste adlarından tahmin edildi. Doğru bulduğun kategorileri işaretle.');
+    msg('Bu tahminler yer ve liste adlarına ya da daha önce onayladığın kategorilere dayanıyor. Doğru bulduklarını işaretle.');
   $('suggestions-close').textContent = suggested ? msg('Vazgeç') : msg('Kapat');
   $('suggestions-error').hidden = true;
   $('suggestions-save').hidden = !suggested;
@@ -7972,7 +7977,7 @@ function updateCategoryForm() {
   const existing = visibleVault().categories.find(category => sameLabel(category, name));
   const picking = mode === 'bulk' || mode === 'row';
   $('category-emoji-field').hidden = picking && (!name || Boolean(existing));
-  $('category-auto-icon').replaceChildren(name ? categoryMark(name) : emojiMark('📍'), ' Otomatik');
+  $('category-auto-icon').replaceChildren(name ? categoryMark(name) : emojiMark('📍'), ' ' + msg('Otomatik'));
   $('category-error').hidden = true;
   if (!picking) return;
   // An empty field asks for a choice; removing the category takes picking Kategorisiz bırak.
@@ -8577,7 +8582,7 @@ async function start() {
 mountLanguage(document, () => {
   if (busy()) return false;
   if (!storage?.persistent && state.vault.places.length) {
-    notice(msg('Dil değişikliği için önce geçici arşivini yedekle.'), [], true);
+    notice(msg('Geçici arşiv açıkken dil değiştirilemez. JSON yedeği indirip arşivi yeni bir sekmede aç.'), [], true);
     return false;
   }
   return true;

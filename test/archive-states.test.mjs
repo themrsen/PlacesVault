@@ -233,3 +233,18 @@ test('a temporary session warns after a Takeout save, and exports explain places
   action('export-csv');
   assert.equal(app.downloads.length, downloads);
 });
+
+test('language changes cannot interrupt an import or erase temporary places', async t => {
+  const app = await archive(t, { persistent: false });
+  const { $, input, upload, action } = app;
+  upload([csv(`Title,URL,Note,Tags,Comment\nPark,${map(1)},,,`, 'Weekend.csv')], 'takeout-input');
+  input('language', 'en-US');
+  assert.equal($('language').value, 'tr');
+  await until(() => $('takeout-dialog').open, 'The preview did not open');
+  action('apply-takeout');
+  await until(() => !$('takeout-dialog').open, 'The preview was not saved');
+  input('language', 'en-US');
+  assert.match(notice(app), /Geçici arşiv/);
+  assert.equal(app.visibleRows().length, 1);
+  assert.equal(app.window.localStorage.getItem('placesvault:language'), null);
+});
