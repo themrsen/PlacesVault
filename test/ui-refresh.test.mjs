@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { makePlace } from '../src/places.mjs';
 import { until } from './helpers/environment.mjs';
-import { archive, notice } from './helpers/archive.mjs';
+import { archive, changeStorageVersion, notice } from './helpers/archive.mjs';
 
 const key = (app, element, name) => {
   const event = new app.window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
@@ -365,4 +365,114 @@ test('each category gets a mark of its own: a guessed icon another category wear
   $('category-name').value = 'Plajlar';
   fire($('category-name'), 'input');
   assert.equal($('category-auto-icon').textContent, '🏖️ Otomatik');
+});
+
+test('a source list goes on its own or with the places only it holds, and either can be taken back', async t => {
+  const pizza = 'Madrid - Pizza';
+  const uno = makePlace({ name: 'Uno', lists: [pizza] });
+  const due = makePlace({ name: 'Due', lists: [pizza, 'Hafta sonu'] });
+  const park = makePlace({ name: 'Park', lists: ['Hafta sonu'] });
+  const solo = makePlace({ name: 'Tek', lists: ['Solo'] });
+  const app = await archive(t, { vault: { places: [uno, due, park, solo], categories: [] } });
+  const { $, document, action, fire, submit } = app;
+  const said = () => $('notice').querySelector('p')?.textContent;
+  const lists = async () => Object.fromEntries((await app.storage.read()).places.map(place => [place.name, place.lists]));
+  const openList = name => document.querySelector(`#list-nav [data-name="${name}"]`).click();
+  const press = name => {
+    const button = document.createElement('button');
+    button.dataset.action = name;
+    document.body.append(button);
+    button.click();
+    button.remove();
+  };
+  assert.equal($('remove-list').hidden, true, 'Only a list page offers this');
+  press('remove-list');
+  assert.equal($('list-dialog').open, false);
+  press('undo-list');
+
+  // A list whose places are only in it says so without mentioning other lists.
+  openList('Solo');
+  action('remove-list');
+  assert.equal($('list-delete-detail').textContent, 'Yalnız bu listede olan 1 yer arşivden silinir. Listeyi yeniden aktarırsan silinen yerler geri gelmez.');
+  action('remove-list');
+  assert.equal($('list-dialog').open, true, 'A second press leaves the open window alone');
+  app.close('list-dialog');
+
+  openList(pizza);
+  assert.equal($('remove-list').hidden, false);
+  action('remove-list');
+  assert.equal($('list-caption').textContent, '“Madrid - Pizza” listesinde 2 yer var. Yerlere ne olsun?');
+  assert.equal($('list-keep-detail').textContent, '2 yer arşivinde kalır; yalnız bu listede olduklarını gösteren bilgi silinir.');
+  assert.equal($('list-delete-detail').textContent,
+    'Yalnız bu listede olan 1 yer arşivden silinir; başka listelerde de olan 1 yer kalır. Listeyi yeniden aktarırsan silinen yerler geri gelmez.');
+  assert.equal($('list-save').textContent, 'Listeyi kaldır');
+  $('list-delete').checked = true;
+  fire($('list-delete'), 'change');
+  assert.deepEqual([$('list-save').textContent, $('list-save').classList.contains('danger')], ['Listeyi ve 1 yeri sil', true]);
+  submit('list-form');
+  await until(() => said() === '“Madrid - Pizza” listesi ve yalnız bu listede olan 1 yer silindi.', 'The list and its own places were not removed');
+  assert.deepEqual(await lists(), { Due: ['Hafta sonu'], Park: ['Hafta sonu'], Tek: ['Solo'] });
+  assert.equal($('view-title').textContent, 'Tüm yerler');
+  action('undo-list');
+  await until(() => said() === '“Madrid - Pizza” listesi geri getirildi.', 'The removal was not taken back');
+  assert.deepEqual(await lists(), { Uno: [pizza], Due: ['Hafta sonu', pizza], Park: ['Hafta sonu'], Tek: ['Solo'] });
+
+  // Only the list: every place stays. A place given the list again before the undo is not given it twice.
+  openList(pizza);
+  action('remove-list');
+  submit('list-form');
+  await until(() => said() === '“Madrid - Pizza” listesi kaldırıldı; 2 yer arşivinde duruyor.', 'The list alone was not removed');
+  assert.deepEqual(await lists(), { Uno: [], Due: ['Hafta sonu'], Park: ['Hafta sonu'], Tek: ['Solo'] });
+  await app.storage.update(vault => ({ places: vault.places.map(place => place.name === 'Uno' ? { ...place, lists: [pizza] } : place) }));
+  action('undo-list');
+  await until(() => said() === '“Madrid - Pizza” listesi geri getirildi.', 'Taking back the list alone failed');
+  assert.deepEqual(await lists(), { Uno: [pizza], Due: ['Hafta sonu', pizza], Park: ['Hafta sonu'], Tek: ['Solo'] });
+
+  // A list removed elsewhere while the window is open is reported, not saved.
+  openList(pizza);
+  action('remove-list');
+  await app.storage.update(vault => ({ places: vault.places.map(place => ({ ...place, lists: place.lists.filter(list => list !== pizza) })) }));
+  submit('list-form');
+  await until(() => !$('list-error').hidden, 'A vanished list was not reported');
+  assert.equal($('list-error').textContent, 'Bu liste bu arada kaldırılmış.');
+  app.close('list-dialog');
+
+  // A failed undo keeps the way back, and an undo made for the other archive does nothing.
+  openList('Solo');
+  action('remove-list');
+  submit('list-form');
+  await until(() => /“Solo” listesi kaldırıldı/.test(said()), 'Solo was not removed');
+  action('demo');
+  press('undo-list');
+  action('exit-demo');
+  await changeStorageVersion(app, t);
+  action('undo-list');
+  await until(() => said() === 'Liste geri getirilemedi.', 'A failed undo was not reported');
+  assert.ok($('notice').querySelector('[data-action="undo-list"]'));
+
+  // A list whose places are all in other lists too has nothing of its own to delete.
+  const both = await archive(t, { vault: { places: [makePlace({ name: 'İkili', lists: ['X', 'Y'] })], categories: [] } });
+  both.document.querySelector('#list-nav [data-name="X"]').click();
+  both.action('remove-list');
+  assert.deepEqual([both.$('list-delete').disabled, both.$('list-delete-detail').textContent],
+    [true, 'Bu listedeki yerlerin hepsi başka listelerde de var; silinecek yer yok.']);
+});
+
+test('any emoji can be typed or pasted as a category’s icon, and anything else is refused', async t => {
+  const app = await archive(t, { vault: { places: [], categories: ['Kafeler'] } });
+  const { $, action, fire, submit } = app;
+  action('add-category');
+  $('category-name').value = 'Tek boynuzlu';
+  fire($('category-name'), 'input');
+  const own = $('category-own-emoji');
+  own.value = 'abc';
+  fire(own, 'input');
+  assert.deepEqual([$('category-own-emoji-hint').textContent, own.hasAttribute('aria-invalid')], ['Buraya yalnız bir emoji yaz.', true]);
+  own.value = '🦄';
+  fire(own, 'input');
+  assert.equal(own.hasAttribute('aria-invalid'), false);
+  assert.match($('category-own-emoji-hint').textContent, /Windows \+ nokta/);
+  assert.equal($('category-emojis').querySelector('input:checked').value, '🦄', 'The typed emoji becomes the chosen tile');
+  submit('category-form');
+  await until(async () => (await app.storage.read()).categoryIcons?.['tek boynuzlu'] === '🦄', 'The typed emoji was not saved');
 });

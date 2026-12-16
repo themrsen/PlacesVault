@@ -38,7 +38,7 @@ function icon(name) {
 const state = {
   vault: emptyVault(), demo: null, view: { type: 'all', name: '' }, query: '', countries: [], cities: [],
   minimumRating: '', minimumReviews: '', completeness: '', personalTag: '', visitFilter: '', reviewedOnly: false, sort: 'name', page: 0,
-  selected: new Set(), results: [], importBusy: false, writing: false, editing: null, categoryMode: null, categoryTarget: '', newOnly: false, mapMode: false,
+  selected: new Set(), results: [], importBusy: false, writing: false, editing: null, categoryMode: null, categoryTarget: '', listTarget: '', newOnly: false, mapMode: false,
   // The box chosen on the map with "Bu alanda ara"; the list and the map then hold only the places inside it.
   area: null,
 };
@@ -51,6 +51,7 @@ let quickAddToken;
 let suggestionDraft;
 let categorizeScope;
 let undoCategorize;
+let undoList;
 let duplicateDraft;
 let undoMerge;
 let restoreDraft;
@@ -70,7 +71,6 @@ const filtersOpenKey = 'placesvault:filters-open';
 let filtersOpen = false;
 // Dialogs reached from another dialog offer the way back to it, by the dialog's id.
 const dialogReturns = new Map();
-let suggestionScope = null;
 // Icons offered for a category, after the automatic one the archive picks from the name.
 const categoryIconChoices = ['🍽️', '☕', '🥐', '🍰', '🍷', '🍸', '🍺', '🍕', '🍣', '🍔', '🏛️', '🖼️', '🎭', '🎵', '⛪', '🏰',
   '🌳', '🏖️', '⛰️', '🏞️', '🛍️', '📚', '🏨', '✈️', '🚆', '🏟️', '💆', '🏋️', '❤️', '⭐', '📍', '🎉'];
@@ -377,6 +377,7 @@ function render() {
   // Views reached from a place or an import result lead back to the whole archive from above the title.
   $('breadcrumb').hidden = !['nearby', 'unseen'].includes(state.view.type);
   $('edit-category').hidden = state.view.type !== 'category';
+  $('remove-list').hidden = state.view.type !== 'list';
   $('demo-banner').hidden = !state.demo;
   $('view-title').textContent = onHome ? 'Tüm yerler' : { uncategorized: 'Kategorisiz', auto: 'Otomatik atananlar' }[state.view.type] || state.view.name;
   const inCategory = state.view.type === 'category';
@@ -1020,10 +1021,11 @@ function issuesList(issues) {
 }
 
 function notice(message, issues = [], warning = false,
-  { deleted, merged, categorized, canOpenHistory = false, canBackup = false, categorize = null, restore = '' } = {}) {
+  { deleted, merged, categorized, listRemoval, canOpenHistory = false, canBackup = false, categorize = null, restore = '' } = {}) {
   undoDeletion = deleted;
   undoMerge = merged;
   undoCategorize = categorized;
+  undoList = listRemoval;
   categorizeScope = categorize;
   const container = $('notice');
   container.hidden = false;
@@ -1034,10 +1036,10 @@ function notice(message, issues = [], warning = false,
   close.setAttribute('aria-label', 'Bildirimi kapat');
   close.append(icon('close'));
   container.replaceChildren(icon(warning ? 'info' : 'check'), node('p', '', message), close);
-  if (undoDeletion || undoMerge || undoCategorize) {
+  if (undoDeletion || undoMerge || undoCategorize || undoList) {
     const undo = node('button', 'button small secondary', 'Geri al');
     undo.type = 'button';
-    undo.dataset.action = undoDeletion ? 'undo-delete' : undoMerge ? 'undo-merge' : 'undo-categorize';
+    undo.dataset.action = undoDeletion ? 'undo-delete' : undoMerge ? 'undo-merge' : undoCategorize ? 'undo-categorize' : 'undo-list';
     container.insertBefore(undo, close);
   }
   if (restore) {
@@ -1103,34 +1105,36 @@ function historyRow(entry, open) {
   const details = node('details', 'history-item');
   details.dataset.id = entry.id;
   details.open = open;
-  // The summary reads like a receipt: where and when, how it went, then the counts as chips, the new places marked.
+  // The summary has three levels. The name and the time; one plain line of what happened, with the new places the
+  // only thing set apart; and, only when something needs a look, one line in the warning colour. The rest is inside.
   const summary = node('summary', 'history-item-summary');
   const mark = node('span', 'option-icon');
   mark.append(icon(historySourceIcons[entry.source]));
   const main = node('span', 'history-main');
   const heading = node('span', 'history-heading');
-  const status = importStatus(entry);
-  const label = node('span', 'history-status', status);
-  label.classList.toggle('history-warning', !['Tamamlandı', 'Okuma bitti'].includes(status));
-  heading.append(node('span', 'history-item-title', entry.title), label);
-  const source = node('span', 'history-source', `${historySourceLabels[entry.source]} · `);
   const date = new Date(entry.date);
-  const time = node('time', '', historyDateFormat.format(date));
+  const time = node('time', 'history-date', historyDateFormat.format(date));
   time.dateTime = date.toISOString();
-  source.append(time);
+  heading.append(node('span', 'history-item-title', entry.title), time);
+  const unknownTotal = entry.source === 'maps' && entry.expected === null;
   const read = entry.expected === null ? amount(entry.read) : `${amount(entry.read)} / ${amount(entry.expected)}`;
+  const line = node('span', 'history-facts',
+    `${historySourceLabels[entry.source]} · ${read} ${entry.source === 'maps' ? 'yer' : 'satır'} okundu${unknownTotal ? ' (toplam bilinmiyor)' : ''} · `);
+  line.append(entry.rejected ? 'bu denemede yer kaydedilmedi' : entry.added ? node('strong', 'history-new', `${amount(entry.added)} yeni yer`) : 'yeni yer yok');
+  const status = importStatus(entry);
   const remaining = entry.expected === null ? 0 : Math.max(0, entry.expected - entry.read);
-  const counts = [[`${read} ${entry.source === 'maps' ? 'yer' : 'satır'} okundu`, '']];
-  counts.push(entry.rejected ? ['Bu denemede yer kaydedilmedi', 'is-warning'] : [`${amount(entry.added)} yeni yer eklendi`, entry.added ? 'is-new' : '']);
-  if (remaining) counts.push([`${amount(remaining)} eksik`, 'is-warning']);
-  if (entry.pending) counts.push([`${amount(entry.pending)} kontrol bekliyor`, 'is-warning']);
-  if (entry.coverage?.incomplete) counts.push([`${amount(entry.coverage.incomplete)} yerde eksik alan`, '']);
-  if (entry.forgottenIds) counts.push([`${amount(entry.forgottenIds.length)} silinmiş yer eklenmedi`, '']);
-  if (entry.closedIds) counts.push([`${amount(entry.closedIds.length)} yer Haritalar’da kapanmış`, 'is-warning']);
-  if (entry.source === 'maps' && entry.expected === null) counts.push(['Toplam bilinmiyor', '']);
-  const chips = node('span', 'history-counts');
-  chips.append(...counts.map(([text, tone]) => node('span', `history-chip ${tone}`.trim(), text)));
-  main.append(heading, source, chips);
+  const alerts = [
+    ['Tamamlandı', 'Okuma bitti'].includes(status) ? '' : status,
+    remaining ? `${amount(remaining)} yer eksik` : '',
+    entry.pending ? `${amount(entry.pending)} yer kontrol bekliyor` : '',
+    entry.closedIds ? `${amount(entry.closedIds.length)} yer Haritalar’da kapanmış` : '',
+  ].filter(Boolean);
+  main.append(heading, line);
+  if (alerts.length) {
+    const warning = node('span', 'history-alerts');
+    warning.append(icon('info'), node('span', '', alerts.join(' · ')));
+    main.append(warning);
+  }
   if (!entry.rejected && entry.previousRead !== null && entry.read > entry.previousRead) {
     main.append(node('span', 'history-comparison', `Önceki denemeye göre ${amount(entry.read - entry.previousRead)} yer daha okundu.`));
   }
@@ -1142,7 +1146,7 @@ function historyRow(entry, open) {
     ['Önceki denemede okunan', entry.previousRead], ['Arşivde zaten vardı', entry.rejected ? null : entry.matched],
     ['Güncellenen yer', entry.updated], ['Tekrar eden satır', entry.duplicateRows || null],
     ['Atlanan satır', entry.skipped || null], ['Okunamayan dosya', entry.issues || null], ['Eklenen değerlendirme', entry.reviews || null],
-    ['Haritalar dışı kayıt', entry.filtered || null],
+    ['Haritalar dışı kayıt', entry.filtered || null], ['Silindiği için eklenmeyen', entry.forgottenIds?.length || null],
   ];
   const stats = node('dl', 'history-stats');
   for (const [label, value] of facts) {
@@ -2169,7 +2173,6 @@ function openSuggestions(ids = null, ai = null) {
   if (busy() || $('suggestions-dialog').open) return;
   const vault = visibleVault();
   suggestionDraft = ai ? { groups: ai.plan.groups, guesses: ai.plan.changes, from: ai.plan.from } : categoryPlan(vault, ids || undefined);
-  if (!ai) suggestionScope = ids;
   const { groups, guesses } = suggestionDraft;
   const pool = vault.places.filter(place => !place.category && (!ids || ids.has(place.id)));
   const suggested = planCount(suggestionDraft) + guessCount(suggestionDraft);
@@ -2436,6 +2439,83 @@ function readAi() {
   }
   $('ai-dialog').close();
   openSuggestions(null, { plan, read });
+}
+
+// A source list can go on its own, its places staying in the archive without it, or together with the places that
+// are in no other list. Places that other lists also hold always stay.
+function listMembers(vault, name) {
+  const places = vault.places.filter(place => place.lists.some(list => sameLabel(list, name)));
+  return { places, only: places.filter(place => place.lists.every(list => sameLabel(list, name))) };
+}
+
+function openListRemoval() {
+  if (busy() || state.view.type !== 'list' || $('list-dialog').open) return;
+  const name = state.listTarget = state.view.name;
+  const { places, only } = listMembers(visibleVault(), name);
+  const shared = places.length - only.length;
+  $('list-caption').textContent = `“${name}” listesinde ${amount(places.length)} yer var. Yerlere ne olsun?`;
+  $('list-keep-detail').textContent = `${amount(places.length)} yer arşivinde kalır; yalnız bu listede olduklarını gösteren bilgi silinir.`;
+  $('list-delete-detail').textContent = only.length ?
+    `Yalnız bu listede olan ${amount(only.length)} yer arşivden silinir${shared ? `; başka listelerde de olan ${amount(shared)} yer kalır` : ''}. ` +
+      'Listeyi yeniden aktarırsan silinen yerler geri gelmez.' :
+    'Bu listedeki yerlerin hepsi başka listelerde de var; silinecek yer yok.';
+  $('list-delete').disabled = !only.length;
+  $('list-keep').checked = true;
+  $('list-error').hidden = true;
+  updateListRemoval();
+  $('list-dialog').showModal();
+  $('list-title').focus();
+}
+
+function updateListRemoval() {
+  const removing = $('list-delete').checked;
+  const { only } = listMembers(visibleVault(), state.listTarget);
+  $('list-save').textContent = removing ? `Listeyi ve ${amount(only.length)} yeri sil` : 'Listeyi kaldır';
+  $('list-save').classList.toggle('danger', removing);
+  $('list-save').classList.toggle('primary', !removing);
+}
+
+function saveListRemoval(event) {
+  event.preventDefault();
+  const name = state.listTarget;
+  const removing = $('list-delete').checked;
+  const demo = state.demo !== null;
+  let record;
+  void submitChange('list', vault => {
+    const { places, only } = listMembers(vault, name);
+    if (!places.length) throw new Error('Bu liste bu arada kaldırılmış.');
+    const gone = new Set(removing ? only.map(place => place.id) : []);
+    const { vault: left, removed } = gone.size ? deletePlaces(vault, gone) : { vault, removed: [] };
+    const kept = places.filter(place => !gone.has(place.id)).map(place => place.id);
+    const keep = new Set(kept);
+    record = { name, kept, removed, demo };
+    return { ...left, places: left.places.map(place => keep.has(place.id) ? { ...place, lists: place.lists.filter(list => !sameLabel(list, name)) } : place) };
+  }, () => {
+    resetView();
+    notice(record.removed.length ? `“${name}” listesi ve yalnız bu listede olan ${amount(record.removed.length)} yer silindi.` :
+      `“${name}” listesi kaldırıldı; ${amount(record.kept.length)} yer arşivinde duruyor.`, [], false, { listRemoval: record });
+  });
+}
+
+async function undoListRemoval() {
+  const record = undoList;
+  if (!record || record.demo !== (state.demo !== null) || busy()) return;
+  state.writing = true;
+  try {
+    await updateVault(vault => {
+      const back = record.removed.length ? restorePlaces(vault, record.removed) : vault;
+      const kept = new Set(record.kept);
+      return { ...back, places: back.places.map(place => kept.has(place.id) && !place.lists.some(list => sameLabel(list, record.name)) ?
+        { ...place, lists: [...place.lists, record.name] } : place) };
+    });
+    notice(`“${record.name}” listesi geri getirildi.`);
+    render();
+  } catch (error) {
+    notice('Liste geri getirilemedi.', [{ name: 'Kayıt', message: error.message }], true, { listRemoval: record });
+  } finally {
+    state.writing = false;
+    $('notice').querySelector('button')?.focus();
+  }
 }
 
 async function undoCategorizing() {
@@ -2939,7 +3019,7 @@ function handleClick(event) {
       confirmation.accepted = true;
       $('confirm-dialog').close();
       break;
-    case 'dismiss': undoDeletion = null; undoMerge = null; undoCategorize = null; categorizeScope = null; $('notice').hidden = true; break;
+    case 'dismiss': undoDeletion = null; undoMerge = null; undoCategorize = null; undoList = null; categorizeScope = null; $('notice').hidden = true; break;
     case 'demo': showDemo(); break;
     case 'exit-demo': state.demo = null; $('notice').hidden = true; resetView(); render(); break;
     case 'export': openExport(); break;
@@ -2990,14 +3070,7 @@ function handleClick(event) {
       if (fromAi) showAiReturn('Yapay zekayla ayır');
       break;
     }
-    case 'ai-categorize': {
-      const fromSuggestions = $('suggestions-dialog').open;
-      const scope = suggestionScope;
-      if (fromSuggestions) $('suggestions-dialog').close();
-      openAi();
-      if (fromSuggestions) offerReturn($('ai-dialog'), 'Kategorilere ayır', () => openSuggestions(scope));
-      break;
-    }
+    case 'ai-categorize': openAi(); break;
     case 'copy-ai-prompt': void copyAiPrompt(Number(button.dataset.part)); break;
     case 'read-ai-answer': readAi(); break;
     case 'back-to-ai': closeDialog(button.closest('dialog'), () => openAi(true)); break;
@@ -3006,6 +3079,8 @@ function handleClick(event) {
     case 'apply-suggestions': saveSuggestions(); break;
     case 'mark-category-seen': void markCategorySeen(); break;
     case 'edit-category': showCategory('edit'); break;
+    case 'remove-list': openListRemoval(); break;
+    case 'undo-list': void undoListRemoval(); break;
     case 'delete-category': void deleteCategory(); break;
     case 'bulk-category': showCategory('bulk'); break;
     case 'row-category': showCategory('row', button.dataset.id); break;
@@ -3096,6 +3171,8 @@ function attachEvents() {
   $('place-form').addEventListener('input', event => { event.target.removeAttribute('aria-invalid'); });
   formValue($('place-form'), 'rating').addEventListener('paste', pasteRatingLine);
   $('category-form').addEventListener('submit', saveCategory);
+  $('list-form').addEventListener('submit', saveListRemoval);
+  $('list-form').addEventListener('change', updateListRemoval);
   $('category-name').addEventListener('input', updateCategoryForm);
   $('category-own-emoji').addEventListener('input', chooseOwnEmoji);
   setupCombo($('category-name'), $('category-list'), { clear: true });

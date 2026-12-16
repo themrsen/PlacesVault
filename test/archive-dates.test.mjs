@@ -110,7 +110,7 @@ test('rows without a Google Maps link are reported as skipped outside Maps rathe
   upload([csv(`Title,URL\nPark,${map(8)}\nPage,https://example.org/page`, 'Mixed.csv')]);
   await until(() => /1 yeni yer eklendi, 1 Haritalar dışı kayıt atlandı/.test(notice(app)), 'A mixed list did not report non-Maps rows');
   app.action('open-history');
-  assert.match($('history-list').textContent, /Tamamlandı/);
+  assert.doesNotMatch($('history-list').textContent, /Tamamlandı/, 'A finished import needs no status word');
   assert.match($('history-list').textContent, /Haritalar dışı kayıt1/);
 });
 

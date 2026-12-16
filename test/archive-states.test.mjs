@@ -115,9 +115,9 @@ test('import history shows rejected and open-ended reads, follows the address ba
   window.location.hash = '#aktarma-gecmisi';
   await until(() => $('history-dialog').open, 'The history link did not open the dialog');
   const [rejected, openEnded] = [...$('history-list').querySelectorAll('.history-item')].map(item => item.textContent);
-  assert.match(rejected, /Bu denemede yer kaydedilmedi/);
+  assert.match(rejected, /3 \/ 2 yer okundu · bu denemede yer kaydedilmediSayı uyuşmadı$/);
   assert.doesNotMatch(rejected, /Arşivde zaten vardı/);
-  assert.match(openEnded, /Toplam bilinmiyor/);
+  assert.match(openEnded, /yer okundu \(toplam bilinmiyor\)/);
   assert.match(openEnded, /temel alanları doluydu/);
   const summary = $('history-list').querySelectorAll('summary')[1];
   summary.focus();

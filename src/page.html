@@ -84,6 +84,7 @@
           <div class="heading-line">
             <span id="view-mark" class="view-mark" hidden></span>
             <h1 id="view-title" tabindex="-1">Tüm yerler</h1>
+            <button type="button" id="remove-list" class="icon-button category-edit list-remove" data-action="remove-list" aria-label="Listeyi kaldır" title="Listeyi kaldır" hidden><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
             <button type="button" id="edit-category" class="icon-button category-edit" data-action="edit-category" aria-label="Kategoriyi düzenle" title="Kategoriyi düzenle" hidden><svg class="icon"><use href="#i-edit"/></svg></button>
           </div>
           <p id="view-caption">Google Haritalar’da kaydettiğin yerlerin kişisel arşivi.</p>
@@ -518,6 +519,24 @@
     <div class="dialog-footer"><button type="button" id="duplicates-close" class="button secondary" data-action="close">Vazgeç</button><button type="button" class="button primary" id="duplicates-save" data-action="merge-duplicates">Seçilenleri birleştir</button></div>
   </dialog>
 
+  <dialog id="list-dialog" aria-labelledby="list-title">
+    <div class="dialog-header"><h2 id="list-title" tabindex="-1">Listeyi kaldır</h2><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <form id="list-form">
+      <div class="dialog-body">
+        <p class="dialog-caption" id="list-caption"></p>
+        <fieldset class="restore-choices">
+          <legend class="sr-only">Yerlere ne olsun?</legend>
+          <label class="restore-choice"><input type="radio" name="list-mode" value="keep" id="list-keep" checked><span><strong>Yalnız listeyi kaldır</strong><small id="list-keep-detail"></small></span></label>
+          <label class="restore-choice"><input type="radio" name="list-mode" value="delete" id="list-delete"><span><strong>Listeyi ve yerlerini sil</strong><small id="list-delete-detail"></small></span></label>
+        </fieldset>
+        <div id="list-error" class="form-error" role="alert" hidden></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="button secondary" data-action="close">Vazgeç</button>
+        <button type="submit" class="button primary" id="list-save">Listeyi kaldır</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="category-dialog" aria-labelledby="category-title">
     <div class="dialog-header"><h2 id="category-title">Kategori ekle</h2><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <form id="category-form">

@@ -140,7 +140,7 @@ test('an import leaves deleted places out and can bring them back', async t => {
   await until(() => /1 yer daha önce sildiğin için eklenmedi/.test(message(app)), 'The left-out place was not reported');
   assert.deepEqual(names(app), ['Garden', 'Pier']);
   action('open-history');
-  assert.match($('history-list').textContent, /1 silinmiş yer eklenmedi/);
+  assert.match($('history-list').textContent, /Silindiği için eklenmeyen1/);
   const bring = $('history-list').querySelector('[data-action="restore-forgotten"]');
   assert.equal(bring.textContent, 'Silinen 1 yeri geri getir');
   bring.click();
