@@ -1,4 +1,4 @@
-import { BACKUP_FORMAT, deletedPlaces, timestampValue, uniqueLabels } from './places.mjs';
+import { BACKUP_FORMAT, categoryIconsValue, deletedPlaces, timestampValue, uniqueLabels } from './places.mjs';
 import { mergeImportHistory } from './history.mjs';
 
 const day = 24 * 60 * 60 * 1000;
@@ -15,7 +15,9 @@ export function backupSettings(vault) {
 
 export function backupContent(vault, now = Date.now()) {
   const { places, categories, importHistory = [] } = vault;
-  return JSON.stringify({ format: BACKUP_FORMAT, exportedAt: now, places, categories, importHistory, deleted: deletedPlaces(vault) }, null, 2);
+  const categoryIcons = categoryIconsValue(vault.categoryIcons, categories);
+  return JSON.stringify({ format: BACKUP_FORMAT, exportedAt: now, places, categories, importHistory, deleted: deletedPlaces(vault),
+    ...(Object.keys(categoryIcons).length ? { categoryIcons } : {}) }, null, 2);
 }
 
 export const backupFileName = (now = Date.now()) => `PlacesVault-yedek-${new Date(now).toISOString().slice(0, 10)}.json`;
@@ -46,6 +48,6 @@ export function replaceWithBackup(vault, backup) {
   const places = backup.places.filter(place => !ids.has(place.id) && ids.add(place.id));
   return {
     ...vault, places, categories: uniqueLabels([...backup.categories, ...places.map(place => place.category)]),
-    importHistory: mergeImportHistory(backup.importHistory), deleted: backup.deleted || [],
+    importHistory: mergeImportHistory(backup.importHistory), deleted: backup.deleted || [], categoryIcons: backup.categoryIcons || {},
   };
 }

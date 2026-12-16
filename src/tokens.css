@@ -1,15 +1,15 @@
 /* PlacesVault design tokens: shared by the archive and the extension popup. */
 :root {
-  /* Text */
+  /* Text. Every text colour reaches 4.5:1 on the lightest and the darkest surface it is used on. */
   --ink: #202a23;
   --ink-soft: #3e4e41;
   --muted: #56665a;
-  --faint: #657369;
+  --faint: #5f6d63;
 
-  /* Brand */
+  /* Brand: one green for filled controls, one for text and icons, one for the focus ring. */
   --brand: #1d553d;
   --brand-hover: #15422e;
-  --brand-text: #25553e;
+  --brand-text: var(--brand);
   --accent: #266747;
   --focus: #347a55;
 
@@ -22,31 +22,30 @@
   --tint: #e6efe5;
   --tint-strong: #dceadf;
 
-  /* Lines */
+  /* Lines. Dividers stay quiet; the edge of a field or a control reaches 3:1 so it can be found. */
   --line: #dce4da;
   --line-soft: #e8eee7;
   --line-strong: #b6c8b7;
+  --line-control: #7f9082;
 
   /* Status */
-  --success: #4a8666;
   --success-bg: #eef5eb;
   --success-text: #2b523b;
   --success-line: #d3e2d4;
   --warning-bg: #fff7ec;
   --warning-text: #783e22;
   --warning-line: #f1dfca;
-  --attention: #c46a2b;
   --attention-bg: #fbe5d3;
   --danger: #9c3c2b;
   --danger-hover: #82301f;
   --danger-bg: #fbefec;
+  --danger-line: #efcfc8;
   --info: #245caa;
   --info-bg: #eef4fc;
   --info-bg-hover: #e9f1fb;
   --info-tint: #dceafb;
   --info-text: #234d7e;
   --info-line: #d7e3ef;
-  --neutral-mark: #a3afa5;
   --star: #825415;
 
   /* Space: a 4px grid */
@@ -67,25 +66,41 @@
   --radius-xl: 16px;
   --radius-full: 999px;
 
-  /* Type */
-  --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Type: one scale for body text and one for headings. */
+  --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --text-xs: 11px;
   --text-sm: 12px;
   --text-md: 13px;
   --text-base: 14px;
   --text-lg: 15px;
+  --heading-sm: 17px;
+  --heading-md: 20px;
+  --heading-lg: 22px;
+  --heading-xl: 32px;
+  --display: clamp(32px, 4vw, 52px);
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
+  --tracking-tight: -.02em;
+  --tracking-tighter: -.035em;
 
   /* Controls */
   --control-sm: 32px;
   --control: 40px;
   --control-lg: 48px;
+  --checkbox: 18px;
 
   /* Elevation */
   --shadow: 0 1px 3px #1f382309, 0 1px 2px #1f382304;
+  --shadow-raised: 0 8px 24px #1f38231f, 0 2px 6px #1f382314;
   --shadow-dialog: 0 20px 70px #112c2933;
   --backdrop: #1c2b2273;
+
+  /* Motion: short, eased out, and switched off for people who ask for less motion. */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --duration-fast: 120ms;
+  --duration: 180ms;
+  --duration-slow: 260ms;
 }

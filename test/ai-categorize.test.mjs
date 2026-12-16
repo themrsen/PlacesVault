@@ -199,7 +199,8 @@ test('the sidebar opens the AI prompt, its answer opens the preview, and the res
   ];
   const app = await archive(t, { vault: { places, categories: ['Kafeler'] } });
   const { $, action, document, fire } = app;
-  assert.equal($('ai-button').hidden, false);
+  // The rules have a proposal, so the sidebar offers their preview, which itself leads on to the AI.
+  assert.deepEqual([$('suggest-categories').hidden, $('ai-button').hidden], [false, true]);
   action('ai-categorize');
   assert.equal($('ai-dialog').open, true);
   assert.equal(document.activeElement, $('ai-title'));

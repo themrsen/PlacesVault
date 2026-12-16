@@ -33,7 +33,8 @@ test('several cities can be chosen from the address, and unknown ones are droppe
   const app = await archive(t, { vault: { places: placed, categories: [] }, url: `${base}#/?sehir=madrid&sehir=sevilla&sehir=yok&sehir=` });
   assert.deepEqual(app.visibleRows().map(row => row.querySelector('strong').textContent), ['Luna Café', 'Old mill']);
   assert.equal(app.$('city-summary').textContent, '2 şehir');
-  assert.equal(app.$('filter-count').textContent, '(1)');
+  assert.equal(app.$('filter-count').textContent, '1');
+  assert.equal(app.$('filter-options').hidden, false, 'A view that opens with filters on shows them');
   assert.equal(app.window.location.hash, '#/?sehir=madrid&sehir=sevilla');
 });
 
@@ -44,13 +45,14 @@ test('views and pages read from the address cover lists, automatic categories, u
     ['#/kategorisiz?degerlendirme=1', 'Kategorisiz', app => assert.equal(app.$('reviewed-only').checked, false, 'A filter without matching places is dropped')],
     ['#/kategori/Parklar%20ve%20Do%C4%9Fa?otomatik=1', 'Parklar ve Doğa', app => assert.equal(app.$('show-new-only').checked, true)],
     ['#/yakin/PLACE?yaricap=20', 'Luna Café çevresi', app => {
-      assert.equal(app.$('nearby-radius').value, '20');
+      assert.equal(app.$('nearby-radius').querySelector('input:checked').value, '20');
+      assert.equal(app.$('breadcrumb').hidden, false, 'A nearby view leads back to the whole archive');
       assert.equal(app.$('sort').value, 'distance');
     }],
-    ['#/yakin/PLACE?yaricap=7', 'Luna Café çevresi', app => assert.equal(app.$('nearby-radius').value, '5')],
-    ['#/yakin/missing', 'Yerlerim', () => {}],
-    ['#/kategori/%E0%A4%A', 'Yerlerim', () => {}],
-    ['#/kategori/Unknown', 'Yerlerim', app => assert.equal(app.window.location.hash, '', 'An unknown view must not stay in the address')],
+    ['#/yakin/PLACE?yaricap=7', 'Luna Café çevresi', app => assert.equal(app.$('nearby-radius').querySelector('input:checked').value, '5')],
+    ['#/yakin/missing', 'Tüm yerler', () => {}],
+    ['#/kategori/%E0%A4%A', 'Tüm yerler', () => {}],
+    ['#/kategori/Unknown', 'Tüm yerler', app => assert.equal(app.window.location.hash, '', 'An unknown view must not stay in the address')],
     ['#/kategori/Kafeler?sirala=nonsense&sayfa=x', 'Kafeler', app => assert.equal(app.$('sort').value, 'name')],
   ]) await t.test(hash, async t => {
     const data = vault();
@@ -72,7 +74,7 @@ test('changing views adds browser history entries while filters replace the curr
   assert.equal(window.location.hash, '#/liste/Weekend?q=luna&sirala=rating');
   assert.equal(window.history.length, length, 'Filters must not add history entries');
   window.history.back();
-  await until(() => $('view-title').textContent === 'Yerlerim', 'The back button did not return to the previous view');
+  await until(() => $('view-title').textContent === 'Tüm yerler', 'The back button did not return to the previous view');
   assert.equal($('search').value, '');
   window.history.forward();
   await until(() => $('view-title').textContent === 'Weekend', 'The forward button did not reopen the view');
@@ -85,6 +87,6 @@ test('changing views adds browser history entries while filters replace the curr
   app.document.querySelector(`[data-action="edit-place"]`).click();
   app.action('place-nearby');
   assert.match(window.location.hash, /^#\/yakin\/[^?]+$/);
-  input('nearby-radius', '50');
+  app.$('nearby-radius').querySelector('input[value="50"]').click();
   assert.match(window.location.hash, /\?yaricap=50$/);
 });

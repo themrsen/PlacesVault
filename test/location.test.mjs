@@ -116,7 +116,7 @@ test('countries and cities are chosen in lists, and the cities follow the chosen
   pick('city', 'madrid');
   assert.deepEqual(names(), ['Luna']);
   assert.equal(app.window.location.hash, '#/?ulke=ispanya&sehir=madrid');
-  assert.equal($('filter-count').textContent, '(2)');
+  assert.equal($('filter-count').textContent, '2');
 
   // A city outside the countries now chosen is let go.
   pick('country', 'turkiye');

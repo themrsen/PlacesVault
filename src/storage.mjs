@@ -1,4 +1,4 @@
-import { emptyVault } from './places.mjs';
+import { categoryIconsValue, emptyVault } from './places.mjs';
 import { normalizeVaultLabels } from './categorize.mjs';
 import { mergeImportHistory } from './history.mjs';
 
@@ -7,9 +7,14 @@ const storeName = 'library';
 const storageKey = 'placesvault-v1';
 export const vaultChanges = 'placesvault-vault-changed';
 // History entries are re-read so stored values written by older versions cannot break the history view.
+// Category icons follow the categories: a renamed or deleted category takes its icon with it.
 function normalizeVault(vault) {
   const normalized = normalizeVaultLabels(vault);
-  return Array.isArray(normalized.importHistory) ? { ...normalized, importHistory: mergeImportHistory(normalized.importHistory) } : normalized;
+  return {
+    ...normalized,
+    ...(Array.isArray(normalized.importHistory) ? { importHistory: mergeImportHistory(normalized.importHistory) } : {}),
+    ...(normalized.categoryIcons ? { categoryIcons: categoryIconsValue(normalized.categoryIcons, normalized.categories) } : {}),
+  };
 }
 const changedVault = (vault, change) => normalizeVault({ ...vault, ...change(vault) });
 

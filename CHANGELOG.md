@@ -8,6 +8,44 @@
 - **Gizlilik politikası:** Taslak olmaktan çıktı. Yürürlük tarihi var; iletişim GitHub üzerinden. Web Store'a özgü bölüm kaldırıldı.
 - **Güvenlik:** Açıkların nasıl bildirileceği `SECURITY.md` dosyasında. Yedeklerin, dışa aktarılan dosyaların, Takeout arşivlerinin ve Google giriş dosyalarının repoya yanlışlıkla eklenmesini `.gitignore` engelliyor.
 
+### Arayüz yenilemesi
+
+Bu turda masaüstü ekranlar baştan sona denetlendi: 1024, 1280, 1440 ve 1920 piksel genişlikte her ekran, pencere ve eklenti penceresi ele alındı. Amaç, aynı işi yapan öğelerin her yerde aynı görünmesi, ekranın sadeleşmesi ve her pencereden geri dönülebilmesi.
+
+- **Tek satırlık araç çubuğu:** Arama, Liste/Harita, sıralama ve **Filtreler** tek satırda. Filtreler kendi panelinde açılıp kapanır. Düğmede kaç filtrenin açık olduğu yazar, panelde **Filtreleri temizle** bulunur ve bu düğme aramaya dokunmaz. Panelin açık mı kapalı mı olduğu hatırlanır. Filtreli bir adresle ya da Arşiv sağlığından gelindiğinde panel açık gelir.
+- **Sade sayfa başlığı:** Başlıkta yalnız **İndir** ve **Yer ekle** kaldı. **Arşiv sağlığı** ve **Aktarma geçmişi** kenar çubuğunun altına, **Nasıl çalışır?** bağlantısının yanına taşındı. Sayfa başlığı kenar çubuğundaki adla aynı: **Tüm yerler**. Yakındaki kayıtlar ile görülmeyen kayıtlar görünümlerinde başlığın üstünde **← Tüm yerler** bağlantısı var.
+- **Kategori seçici:** **Kategori ata** penceresindeki tarayıcı listesi, çalışan bir seçiciyle değiştirildi. Kategoriler simgeleri ve kaç yer içerdikleriyle listelenir. Yazdıkça liste daralır. Yeni bir ad yazınca ilk satır **“…” kategorisini oluştur** olur. Yön tuşları ve Enter çalışır. Escape önce listeyi, ikinci basışta pencereyi kapatır. Kategoriyi kaldırmak artık boş alanla olmuyor; açıkça **Kategorisiz bırak** seçiliyor. Yer düzenleme penceresi aynı seçiciyi kullanır.
+- **Satırdan kategori:** Tablodaki kategoriye ya da “Kategorisiz” yazısına tıklamak o yer için seçiciyi açar. Bir yerin kategorisini değiştirmek için onu seçip alttaki çubuğu kullanmak gerekmez.
+- **Kategori simgeleri:** Yeni bir kategori eklerken ya da bir kategoriyi düzenlerken simgesini seçebilirsin. **Otomatik** seçeneği, simgeyi eskisi gibi addan bulur. Seçilen simge kenar çubuğunda, satırlarda, haritada ve önizlemelerde kullanılır. Kategoriyle birlikte yeniden adlandırılır ve JSON yedeğine girer. Yedekten eklerken, bu arşivde zaten seçili olan simgeler korunur.
+- **Seçili yerler çubuğu:** Yer seçince açılan çubuk artık tablonun üstünde yer açmıyor; pencerenin altında yüzer. Böylece seçim yapınca tablo aşağı kaymıyor.
+- **Geri dönülebilen pencereler:** Başka bir pencereden açılan pencere, başlığının üstünde geri dönüş bağlantısı gösterir. Bu yollar eklendi:
+  - **Yer ekle → Elle ekle** ekranından Yer ekle penceresine
+  - **Kategorilere ayır → Yapay zekaya sor** ekranından önizlemeye
+  - **Yapay zeka → Önce Kategorilere ayır** ekranından yapay zeka penceresine
+- **Yer ekle penceresi:** Simgeler küçüldü. Her yol tek satırda: simge, ne olduğu ve başlatan düğme. Başlıklar yeniden yazıldı: **Google Haritalar listesi**, **Dosya yükle**, **Tek yer**. **Takeout ile tamamla** düğmesinin adı **Takeout ile eksikleri tamamla** oldu ve ne yaptığı altında yazıyor. Elle eklenen yerin penceresinin başlığı artık **Yeni yer**; önceden Yer ekle penceresiyle aynı başlığı taşıyordu.
+- **Aktarma geçmişi:** Her aktarmada kaynağın simgesi ve durum etiketi var. Sayılar yan yana küçük etiketler (çip) olarak duruyor; yeni eklenenler yeşil, eksikler turuncu. Açılan ayrıntılar başlığın hizasında başlar. Listenin başında kaç aktarma olduğu yazar. Boş geçmiş için açıklayıcı bir boş durum eklendi.
+- **Yakındaki kayıtlar:** Yarıçap seçicisinin yazısı üç satıra kırılıyordu. Yerine 1 / 5 / 20 / 50 km düğmeleri geldi (segmented control). Başlığın altında seçilen yarıçap yazar. **Yakındaki kayıtlar** ve **Google Haritalar’da aç** yer penceresinin en üstüne taşındı.
+- **Yapay zekayla ayır:** Adımlar numaralı. Kapsam seçenekleri kart görünümünde. Cevabı yapıştırırken kaç yerin okunduğu hemen yazar. **Cevabı oku** düğmesinin adı **Önerileri önizle** oldu. Kurallarla önerilecek yer varken kenar çubuğunda yalnız **Kategorilere ayır** görünür; önizleme kalan yerler için yapay zekayı kendisi önerir.
+- **Nasıl çalışır?** penceresinin başlığı artık düğmeyle aynı. Pencere üç bölüme ayrıldı: Google Haritalar’dan aktarma, Google Takeout ve yerlerin nerede durduğu. Açıldığı yere göre ilgili bölüm açık gelir.
+- **Harita:** Geniş pencerede uzaklaşınca dünya iki kez yan yana görünüyordu. Artık en uzak görünümde tek bir dünya pencereyi doldurur ve bu sınır pencere boyutuyla birlikte değişir.
+- **Eklenti penceresi:**
+  - Son aktarmanın sonucu artık hep açık kalmıyor. Kartın köşesindeki **×** ile kapatılabilir ve yarım saat sonra kendiliğinden kaybolur. Devam ettirilebilecek bir taslak ise, devam edilene ya da silinene kadar kalır.
+  - Sonuç yokken üç adımlık bir rehber görünür. Haritalar’da olup olmadığına göre sıradaki adım öne çıkar.
+  - Kartın başında liste adı ve durum etiketi var: Aktarılıyor, Tamamlandı, Kısmi, Duraklatıldı.
+  - Aktarma sürerken “Haritalar sekmesini açık tut, bu pencereyi kapatabilirsin” notu görünür.
+  - Başka bir sitedeyken iki dolu düğme yan yana çıkıyordu; artık yalnız biri dolu.
+  - Düğmeler, boşluklar ve yazı boyları arşivle aynı ölçülerde.
+- **Daha okunur metinler:** “Yerlerim’e eklenen” yerine “Arşive eklenen”, sağlık penceresinde “Yedek” yerine “Henüz yedek yok” ya da “Yedek güncel” yazıyor. Önizlemedeki “yeni” etiketi büyük harfle başlıyor. Sıralamada “Ada göre (A–Z)” ve “En yakın” seçenekleri var.
+
+### Tasarım sistemi
+
+- **Kontrast:** Form alanlarının, açılır listelerin ve görünüm düğmelerinin kenarlığı arka plana karşı 1,3:1’den 3,2:1’e çıktı (WCAG 1.4.11). Soluk metin rengi kenar çubuğunda da 4,5:1’i geçiyor. Kenar çubuğundaki kaydırma gölgesi kısaldı ve hiçbir zaman tam şeffaflaşmıyor; son görünen menü öğesi artık devre dışıymış gibi durmuyor.
+- **Tek ok simgesi:** Yer penceresi, İndir ve Takeout önizlemesindeki açılır kutular artık tarayıcının kenara yapışık okunu değil, arşivin kendi okunu kullanıyor. Açılır bölümlerin (“Harita bağlantısı”, “İstemi göster”…) üçgen işaretleri de açılınca dönen aynı oka döndü.
+- **Token’lar:** Yazı boyutları elle yazılan 109 piksel değeri yerine `--text-*` ve `--heading-*` token’larını kullanıyor. Hareket (`--ease-out`, `--duration-*`), kontrol yüksekliği, onay kutusu boyutu, yükseltilmiş gölge ve form kenarlığı için yeni token’lar eklendi. Neredeyse aynı tondaki iki yeşil metin rengi birleştirildi. Kullanılmayan renkler (`--success`, `--attention`, `--neutral-mark`) kaldırıldı.
+- **Düğmeler:** İkincil düğmelerin kenarlığı belirginleşti. Sil düğmelerinde çöp kutusu simgesi var. Satırdaki çöp kutusu kırmızı ve üzerine gelince kırmızı zemin alıyor. Tablo onay kutuları 24 pikselden 18 piksele indi. Kategori ve yer pencerelerine **Vazgeç** düğmesi eklendi.
+- **Hareket:** Pencereler hafifçe yükselerek açılıyor; arka plan aynı hızda kararıyor. Bildirimler, filtre paneli, açılır listeler ve seçili yerler çubuğu kısa bir geçişle geliyor. Basılan düğme bir piksel iniyor. “Daha az hareket” tercihi olanlarda hepsi kapalı.
+- **Boşluklar:** Pencere başlıkları, gövdeleri ve altlıkları 4 piksellik ızgaraya oturtuldu (16/24/12). Ana içerik genişliği 1400’den 1480 piksele çıktı.
+
 ### Düzeltmeler
 
 - **Yapay zekanın cevabı her zaman doğru yere gider:** 0.18.0'da yerlerin kodları birbirine bağlıydı. Aynı kodu alacak iki yerden biri silinince ya da sonradan eklenince öbürünün kodu değişebiliyordu. Bu yüzden daha önce kopyalanan bir istemin cevabı başka bir yere öneri olarak düşebiliyordu. Artık her yerin kodu yalnız kendi kimliğinden çıkıyor. Silinen bir yerin kodu "bu arşivde yok" sayılıyor. Sonradan eklenen bir yer bir kodu paylaşırsa o kod hiçbir yere eşlenmiyor. Kodların çoğu 0.18.0'dakiyle aynı kalıyor. Yalnız aynı beş harfle başlayan yerlerin kodu altı ya da daha çok harfli oluyor.

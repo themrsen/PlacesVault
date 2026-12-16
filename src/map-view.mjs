@@ -21,6 +21,14 @@ const pinColor = '#266747';
 // Above this zoom every place has its own pin.
 const clusterMaxZoom = 14;
 const emptyCollection = { type: 'FeatureCollection', features: [] };
+// MapLibre draws the whole world in a 512 pixel square at zoom 0.
+const worldSize = 512;
+
+// The lowest zoom at which one copy of the world fills the map's width. Below it a wide window shows the same
+// continents twice side by side, so the map never zooms out further than this.
+export function worldZoom(width) {
+  return Math.max(0, Math.log2(Math.max(width, 1) / worldSize));
+}
 
 // The places that have a position, as map points, and how many have none.
 export function mapPoints(places) {
@@ -101,9 +109,11 @@ export async function openPlaceMap(library, container, describe) {
   if (!response.ok) throw new Error(`The map style could not be fetched (${response.status}).`);
   const style = await response.json();
   const map = new library.Map({
-    container, style, center: [10, 30], zoom: 1.4, locale: mapLocale,
+    container, style, center: [10, 30], zoom: 1.4, minZoom: worldZoom(container.clientWidth), locale: mapLocale,
     dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
   });
+  // A wider window needs a closer lowest zoom, so the limit follows the map's box.
+  map.on('resize', () => map.setMinZoom(worldZoom(map.getContainer().clientWidth)));
   map.addControl(new library.NavigationControl({ showCompass: false }), 'top-right');
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();

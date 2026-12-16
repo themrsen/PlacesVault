@@ -120,7 +120,9 @@ test('export scope, print privacy, coordinate formats and JSON backup use the co
   action('place-nearby');
   assert.equal(visibleRows().length, 1);
   assert.match(visibleRows()[0].textContent, /Nearby park/);
-  input('nearby-radius', '10');
+  // The radius is a segmented control of radios.
+  $('nearby-radius').querySelector('input[value="20"]').click();
+  assert.match($('view-caption').textContent, /20 km/);
   action('home');
   input('search', 'cafe', 'input');
   $('select-all').checked = true;
@@ -158,7 +160,7 @@ test('export scope, print privacy, coordinate formats and JSON backup use the co
     assert.match(download.file, /PlacesVault-/);
     verify(await download.blob.text());
   }
-  for (const [scope, title, names] of [['current', 'Yerlerim', ['Close cafe']], ['all', 'PlacesVault', ['Close cafe', 'Nearby park', 'Far place']]]) {
+  for (const [scope, title, names] of [['current', 'Tüm yerler', ['Close cafe']], ['all', 'PlacesVault', ['Close cafe', 'Nearby park', 'Far place']]]) {
     action('export');
     input('export-scope', scope);
     action('export-kml');
@@ -262,7 +264,7 @@ test('category decisions cover add, duplicate rejection, rename, suggestions, bu
   action('edit-category');
   action('delete-category');
   await app.answer(true);
-  await until(() => name() === 'Yerlerim', 'Category removal did not finish');
+  await until(() => name() === 'Tüm yerler', 'Category removal did not finish');
   assert.equal((await app.storage.read()).places.length, 4);
   document.querySelector('[data-view="uncategorized"]').click();
   assert.equal(name(), 'Kategorisiz');

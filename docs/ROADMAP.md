@@ -25,6 +25,25 @@ Ekran görüntüleriyle verilen geri bildirimden çıkan kararlar. Hepsi 0.17.0 
 4. **Düğme adları:** "İçe aktar" yerine **Yer ekle**, "Dışa aktar" yerine **İndir**.
 5. **Depolama metni:** Kenar çubuğunun altında **Yalnız bu tarayıcıda**; üzerine gelince yerlerin hiçbir sunucuya gitmediği, başka bir bilgisayara ya da tarayıcıya yedekle taşındığı yazar. "Bilgisayarda" yerine seçildi, çünkü aynı bilgisayardaki başka bir tarayıcı da yerleri görmez.
 
+## Masaüstü arayüz denetimi (Aralık 2026)
+
+1024–1920 piksel genişlikte her ekran, pencere ve eklenti durumu denetlendi; ayrıntılar `CHANGELOG.md` içindeki **Arayüz yenilemesi** bölümünde. Çıkan kararlar:
+
+1. **Başlıkta yalnız yerler üzerine iş yapan düğmeler kalır.** Arşivin bakımı (Arşiv sağlığı, Aktarma geçmişi, Nasıl çalışır?) kenar çubuğunun altına taşındı.
+2. **Filtreler kendi panelinde.** Araç çubuğu hep tek satır; açık filtre sayısı düğmede yazar.
+3. **Kategori, satırdan değiştirilir.** Kategori ata ve satırdaki kategori aynı seçiciyi açar. Kategori kaldırmak boş alanla değil, açık bir seçimle olur.
+4. **Kategorinin simgesi kullanıcınındır.** Otomatik simge varsayılan kalır; seçilen simge yedeğe girer.
+5. **Her pencereden gelinen yere dönülür.** Başka pencereden açılan pencere başlığının üstünde geri dönüş bağlantısı taşır.
+6. **Eklenti penceresi bir sonraki listeye temiz açılır.** Sonuç kartı kapatılabilir ve yarım saat sonra kendiliğinden kaybolur.
+
+Denetimden çıkan ama yapılmayan fikirler, önem sırasıyla:
+
+- **Komut paleti (⌘K):** Yer, kategori ve eylemlere tek kutudan ulaşmak. Kısayollar zaten var (**/**); palet bunları keşfedilir kılar.
+- **Satır yoğunluğu:** Rahat / sıkı görünüm. Büyük arşivlerde bir ekranda daha çok yer görmek.
+- **Haritada kategoriye göre renk ve haritadan filtre:** İğneler kategorinin rengini ve simgesini taşısın; harita sınırları listeyi daraltsın.
+- **Boş kategori için yol gösteren boş durum:** “Bu kategoride yer yok” yerine, kategorisiz yerlerden öneri getiren bir düğme.
+- **Karanlık tema:** Token’lar hazır; renk değerlerinin ikinci bir takımı yeter.
+
 ## Sıradaki
 
 Önerilen sıra:

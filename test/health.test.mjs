@@ -22,7 +22,8 @@ test('archive health counts what needs attention and each row opens its fix', as
   action('open-health');
   assert.equal($('health-dialog').open, true);
   assert.equal($('health-caption').textContent, 'Bakman gereken 5 şey var.');
-  assert.equal($('health-backup-detail').textContent, 'Henüz yedek yok. Tarayıcı verisi silinirse yerlerin de gider.');
+  assert.equal($('health-backup-title').textContent, 'Henüz yedek yok');
+  assert.equal($('health-backup-detail').textContent, 'Tarayıcı verisi silinirse yerlerin de gider.');
   assert.equal($('health-backup').classList.contains('attention'), true);
   assert.equal($('duplicates-title').textContent, '1 yer birden fazla kez kayıtlı');
   assert.equal($('health-auto-title').textContent, '1 otomatik kategori onay bekliyor');

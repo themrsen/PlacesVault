@@ -79,7 +79,7 @@ test('an import offers a preview, and the preview sorts the chosen places, renam
   assert.equal($('suggestions-unsure').hidden, false);
   assert.equal($('unsure-count').textContent, '2');
   const row = $('unsure-list').querySelector('.suggestion-group');
-  assert.match(row.textContent, /^🍽️yeni2 yerSlice, Crust/);
+  assert.match(row.textContent, /^🍽️Yeni2 yerSlice, Crust/);
   assert.equal(row.querySelector('[data-plan-name]').value, 'Restoranlar');
   assert.equal($('suggestions-save').disabled, true, 'Guesses wait to be ticked');
   // A guess starts with its row and its places unticked. Ticking one place leaves the row mixed and
@@ -142,7 +142,7 @@ test('the sidebar opens a preview of the whole archive, with Google types ticked
   const rows = [...$('suggestions-list').children];
   assert.deepEqual(rows.map(row => row.querySelector('[data-plan-name]').value), ['Kafeler', 'Müzeler ve Sanat']);
   assert.equal(rows[0].querySelector('.new-label'), null);
-  assert.equal(rows[1].querySelector('.new-label').textContent, 'yeni');
+  assert.equal(rows[1].querySelector('.new-label').textContent, 'Yeni');
   assert.equal(rows[0].querySelector('.suggestion-sample').textContent, 'Kahve Bir, Kahve İki, Kahve Üç ve 1 yer daha');
   assert.match(rows[0].querySelector('details').textContent, /^Yerleri tek tek seçKahve BirKafe.*Kahve DörtKafe$/);
   assert.equal(rows[0].querySelectorAll('[data-place-check]:checked').length, 4, 'Google types come ticked, place by place');
@@ -247,7 +247,7 @@ test('categories that older versions assigned on import still wait for review', 
   assert.deepEqual((await app.storage.read()).places.map(place => place.categoryNew === true), [false, false, true]);
   $('primary-nav').querySelector('[data-view="auto"]').click();
   action('mark-category-seen');
-  await until(() => $('view-title').textContent === 'Yerlerim', 'Confirming every automatic category did not return home');
+  await until(() => $('view-title').textContent === 'Tüm yerler', 'Confirming every automatic category did not return home');
   assert.doesNotMatch($('primary-nav').textContent, /Otomatik atananlar/);
   assert.equal((await app.storage.read()).places.filter(place => place.categoryNew).length, 0);
 });

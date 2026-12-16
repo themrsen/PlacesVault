@@ -384,6 +384,22 @@ export function parseCsv(input, name, { takeout = false, mapsOnly = false } = {}
 
 export const BACKUP_FORMAT = 'placesvault-v1';
 
+// Icons a person picked for categories, by folded category name. An icon is one short emoji or flag; anything else,
+// and the icon of a category that no longer exists, is left out.
+const iconMark = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
+export function categoryIconValue(value) {
+  const icon = typeof value === 'string' ? value.trim() : '';
+  return icon.length <= 16 && iconMark.test(icon) && !/[\p{L}\p{N}]/u.test(icon) ? icon : '';
+}
+
+export function categoryIconsValue(icons, categories) {
+  const names = new Set(categories.map(fold));
+  return Object.fromEntries(Object.entries(icons && typeof icons === 'object' ? icons : {}).flatMap(([name, value]) => {
+    const icon = categoryIconValue(value);
+    return icon && names.has(fold(name)) ? [[fold(name), icon]] : [];
+  }));
+}
+
 function geoPlace(feature, list, asReview) {
   if (feature?.type !== 'Feature' || (feature.geometry && feature.geometry.type !== 'Point')) return null;
   const properties = feature.properties || {};
@@ -429,8 +445,10 @@ export function parseJson(input, name, { starred = false, reviews = false } = {}
   if (data?.format === BACKUP_FORMAT && Array.isArray(data.places)) {
     const places = data.places.map(place => makePlace(place || {})).filter(Boolean);
     const categories = uniqueLabels(Array.isArray(data.categories) ? data.categories : []);
+    const categoryIcons = categoryIconsValue(data.categoryIcons, categories);
     return {
       places, categories, skipped: data.places.length - places.length, backup: true, importHistory: data.importHistory,
+      ...(Object.keys(categoryIcons).length ? { categoryIcons } : {}),
       deleted: readDeleted(data.deleted),
       ...(timestampValue(data.exportedAt) ? { exportedAt: data.exportedAt } : {}),
     };

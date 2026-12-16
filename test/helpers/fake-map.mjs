@@ -33,6 +33,8 @@ export function fakeMapLibrary() {
     easeTo(options) { this.eases.push(options); }
     getCanvas() { return this.canvas; }
     resize() { this.resized += 1; }
+    setMinZoom(zoom) { this.minZoom = zoom; }
+    getContainer() { return this.options.container; }
     remove() { this.removed = true; }
   }
   class Popup {
