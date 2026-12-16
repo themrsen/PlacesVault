@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="Google Haritalar listelerini bilgisayarında sakla, düzenle ve indir.">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NWEdGc0hbkjso3wmjrB8Egwnqx5MLyWTrsjqjmfMSRU=' blob:; style-src 'sha256-vx9GkusfRFtLr0gO/oy7I9gnAS2uEz0aqpC8VQvM9N0='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-f+oz4UitbZgcqpF96jsFmVM0oGmG6bUG1wJzkjInRHI=' blob:; style-src 'sha256-stShqPfmfVAykTwOBOqt2vYQHXYqHpmCgp6yHhZbyA8='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>PlacesVault</title>
   <style>
 /* PlacesVault design tokens: shared by the archive and the extension popup. */
@@ -15,7 +15,7 @@
   --ink: #202a23;
   --ink-soft: #3e4e41;
   --muted: #56665a;
-  --faint: #5f6d63;
+  --faint: #5c6a60;
 
   /* Brand: one green for filled controls, one for text and icons, one for the focus ring. */
   --brand: #1d553d;
@@ -37,7 +37,7 @@
   --line: #dce4da;
   --line-soft: #e8eee7;
   --line-strong: #b6c8b7;
-  --line-control: #7f9082;
+  --line-control: #778779;
 
   /* Status */
   --success-bg: #eef5eb;
@@ -2080,7 +2080,7 @@ const english = Object.freeze({
   "Düzenlemek için kategori adına tıkla.": "Click a category name to edit it.",
   "hepsi": "all",
   "{0} tanesi": "{0}",
-  "{0} {1} yerin {2} için öneri bulundu. {3}": "{0} ({1}). Suggestions for {2}. {3}",
+  "{0} {1} yerin {2} için öneri bulundu. {3}": "{0} ({1}). We found suggestions for {2}. {3}",
   "Son eklenen": "Recently added",
   "Şu an önerilecek bir kategori yok.": "No category suggestions right now.",
   "Yapay zekanın önerileri": "AI suggestions",
@@ -5492,9 +5492,9 @@ function renderNavigation(vault) {
   // Keep the familiar alphabetical order. Pin the active category in a compact list.
   let visible = categories;
   if (!toggle.hidden && !categoriesExpanded) {
+    const placesTotal = vault.places.length + 1;
     const rank = name => state.view.type === 'category' && sameLabel(name, state.view.name) ?
       placesTotal : counts.get(fold(name))?.count || 0;
-    const placesTotal = vault.places.length + 1;
     visible = categories.sort((a, b) => rank(b) - rank(a)).slice(0, compactCategoryCount).sort(collator.compare);
   }
   $('category-nav').replaceChildren(...visible.map(name => {

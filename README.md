@@ -6,7 +6,7 @@
 
 Keep a personal copy of your saved Google Maps places in your browser. Bring lists together, organize places into categories, see them on a map, and export them for your next trip.
 
-PlacesVault is a free, open-source Chrome extension. No account, subscription, or PlacesVault server is required. Choose **English (US)** or **Türkçe** from the extension popup or the archive sidebar.
+PlacesVault is a free, open-source Chrome extension. No account, subscription, or PlacesVault server is required. Choose **English (US)** or **Türkçe** in the popup or archive sidebar. Your place names, notes, lists, and personal categories stay as you entered them.
 
 ![PlacesVault archive with fictional places, source lists, ratings, and personal categories](docs/screenshots/archive.png)
 
@@ -30,7 +30,7 @@ Keep that folder in the same location. Loading an unpacked copy from another pat
 
 1. In Google Maps, open a list under **Saved**. A shared list works too.
 2. Open PlacesVault from the Chrome toolbar and click **Import list**. Keep the Maps tab open. You can close the popup while the import runs.
-3. Click **View my places** to open your archive. For a large list, you can pause and resume later or save what has been read so far.
+3. Click **View my places** to open your archive. To stop a long import, click **Stop** and choose whether to save the places already read or pause if that option is available.
 
 <img src="docs/screenshots/popup.png" width="340" alt="PlacesVault popup with Import list and View my places">
 
@@ -42,7 +42,11 @@ To try the archive without installing the extension, download [PlacesVault.html]
 
 Open **Uncategorized → Categorize**. PlacesVault checks the Google type, place name, and list names. It also learns from confirmed categories in your archive. For example, if you file several dry cleaners under “Errands,” another dry cleaner can appear there as a suggestion.
 
-Review the checked groups, edit category names, and select any additional guesses you want to keep. Suggestions based on learned words or unfamiliar place types start unchecked. Nothing changes until you confirm.
+Review the checked groups, edit names, and select any extra suggestions you want. Click **Confirm selection** to apply them. You can undo the result from the confirmation message.
+
+- **Keep the sidebar short.** With more than eight categories, the sidebar shows the most used ones and keeps the current category visible. Choose **Show all categories** to see the rest.
+- **Stay in control.** PlacesVault uses 19 built-in categories. New groups that would take your archive past 19 start unchecked, including groups from **Ask AI**. You can select them yourself or add custom categories with **+**.
+- **Review what changed.** Under **Archive health**, see how many local suggestions you accepted, edited, or removed. If you consistently move places of the same type to another category, PlacesVault can suggest that choice for review next time.
 
 ![Category preview with editable names and suggestions waiting for review](docs/screenshots/categories.png)
 
@@ -61,7 +65,7 @@ Local suggestions run in your browser without an API key or model download. **As
 
 PlacesVault reads the open Maps list in your existing Google session. There are no ads or analytics. The optional map asks for permission before loading tiles from OpenFreeMap, which can see your IP address and the area you view. The standalone HTML file also downloads and verifies MapLibre from jsDelivr when you enable the map.
 
-See the [privacy policy](docs/gizlilik-politikasi.md), [user guide](docs/kullanim-kilavuzu.md), and [changelog](CHANGELOG.md) in Turkish. [Share an idea](https://github.com/themrsen/PlacesVault/discussions/categories/fikirler), [ask a question](https://github.com/themrsen/PlacesVault/discussions/categories/sorular), or [report a bug](https://github.com/themrsen/PlacesVault/issues/new/choose). For security issues, follow [SECURITY.md](SECURITY.md).
+Read the [privacy policy](docs/gizlilik-politikasi.md#english) in English. The [user guide](docs/kullanim-kilavuzu.md) and [changelog](CHANGELOG.md) are in Turkish. [Share an idea](https://github.com/themrsen/PlacesVault/discussions/categories/fikirler), [ask a question](https://github.com/themrsen/PlacesVault/discussions/categories/sorular), or [report a bug](https://github.com/themrsen/PlacesVault/issues/new/choose). For security issues, follow [SECURITY.md](SECURITY.md).
 
 PlacesVault is available under the [MIT license](LICENSE). MapLibre GL JS uses BSD-3-Clause. Natural Earth boundaries are in the public domain. Map credits © [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
@@ -101,7 +105,7 @@ Bu klasörü kurduktan sonra taşıma. Chrome eklentinin kimliğini klasörün y
 2. Chrome’un eklenti menüsünden PlacesVault’u aç ve **Listeyi aktar**’a tıkla. Aktarma bitene kadar Haritalar sekmesini açık tut; eklenti penceresini kapatabilirsin.
 3. **Yerlerimi gör** ile arşivini aç. Başka listeler için aynı adımları tekrarla.
 
-Büyük listelerde yer ayrıntılarının okunması birkaç dakika sürer. Durdurursan o ana kadar okunanları kaydedebilir ya da daha sonra kaldığın yerden devam edebilirsin.
+Büyük listelerde ayrıntıların okunması birkaç dakika sürebilir. **Durdur**’a basarak o ana kadar okunanları kaydedebilirsin. Duraklatma seçeneği görünüyorsa daha sonra kaldığın yerden devam edebilirsin.
 
 Bütün kayıtlarını bir seferde almak istersen [Google Takeout](https://takeout.google.com/)’ta **Saved** ve **Maps (your places)** seçeneklerini işaretle, indirdiğin ZIP’i arşivde **Yer ekle → Dosya seç** ile ekle.
 
@@ -111,7 +115,13 @@ Eklentiyi kurmadan denemek için [PlacesVault.html](PlacesVault.html) dosyasın�
 
 **Kategorisiz → Kategorilere ayır** yolunu izle. PlacesVault yerin Google türünü, adını ve liste adlarını değerlendirir. Onayladığın kategorilerden de öğrenir. Örneğin birkaç kuru temizlemeciyi “Günlük işler” altında topladıysan bir sonrakinde aynı kategoriyi önerebilir.
 
-Yeni öğrendiği kelimelere veya tanımadığı yer türlerine dayanan tahminler işaretsiz gelir. Kategori adlarını değiştirebilir, istediğin yerleri seçebilir ve sonucu onaylayabilirsin. Yerel öneriler için internet, API anahtarı veya model indirmen gerekmez. **Yapay zekaya sor** seçeneğinde başka bir hizmete yapıştırdığın metni o hizmet görür.
+Önerileri gözden geçir, gerekirse kategori adını düzenle ve **Seçilenleri onayla**’ya bas. Sonuç bildirimindeki **Geri al** ile işlemi geri alabilirsin.
+
+- **Kısa liste.** Sekizden fazla kategorin varsa kenar çubuğunda en çok kullandıkların ve açık olan kategori görünür. **Tüm kategorileri göster** ile diğerlerine ulaşabilirsin.
+- **Kategori sınırı.** PlacesVault 19 hazır kategori kullanır. Yapay zekadan gelenler dahil, arşivindeki kategori sayısını 19’un üzerine çıkaracak yeni gruplar işaretsiz gelir. İstediğini seçebilir veya **+** ile kendi kategorini ekleyebilirsin.
+- **Düzeltmeler.** **Arşiv sağlığı** bölümünde kaç yerel öneriyi kabul ettiğini, değiştirdiğini veya kaldırdığını görebilirsin. Aynı türdeki yerleri tutarlı biçimde başka bir kategoriye taşırsan PlacesVault bir sonraki sefer bu tercihi önerebilir.
+
+Yerel öneriler için internet, API anahtarı veya model indirmen gerekmez. **Yapay zekaya sor** seçeneğinde başka bir hizmete yapıştırdığın metni o hizmet görür.
 
 [Eklenti penceresi](docs/screenshots/popup.png) · [Arşiv](docs/screenshots/archive.png) · [Kategori önizlemesi](docs/screenshots/categories.png) · [İndirme seçenekleri](docs/screenshots/export.png)
 

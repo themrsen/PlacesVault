@@ -638,7 +638,7 @@ export const english = Object.freeze({
   "Düzenlemek için kategori adına tıkla.": "Click a category name to edit it.",
   "hepsi": "all",
   "{0} tanesi": "{0}",
-  "{0} {1} yerin {2} için öneri bulundu. {3}": "{0} ({1}). Suggestions for {2}. {3}",
+  "{0} {1} yerin {2} için öneri bulundu. {3}": "{0} ({1}). We found suggestions for {2}. {3}",
   "Son eklenen": "Recently added",
   "Şu an önerilecek bir kategori yok.": "No category suggestions right now.",
   "Yapay zekanın önerileri": "AI suggestions",

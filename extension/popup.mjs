@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat(uiLocale);
 let tab;
 let captureStatus;
+let statusChanged = false;
 let sending = false;
 let actionError = '';
 let confirmingDiscard = false;
@@ -170,6 +171,7 @@ function render() {
 
 async function send(type) {
   if (sending) return;
+  const previous = captureStatus;
   sending = true;
   actionError = '';
   render();
@@ -177,7 +179,7 @@ async function send(type) {
     const result = await chrome.runtime.sendMessage({ type, tabId: tab?.id });
     if (!result?.ok) throw new Error(result?.message || msg('İşlem tamamlanamadı. Yeniden dene.'));
     if (type === 'open-archive' || type === 'open-history') window.close();
-    if (type === 'clear-status') captureStatus = undefined;
+    if (type === 'clear-status' && captureStatus === previous) captureStatus = undefined;
   } catch (error) {
     actionError = msg(error.message);
   } finally {
@@ -235,6 +237,7 @@ $('history').addEventListener('click', () => void send('open-history'));
 chrome.storage.session.onChanged.addListener(changes => {
   if (!changes[captureKey]) return;
   actionError = '';
+  statusChanged = true;
   captureStatus = changes[captureKey].newValue;
   if (captureStatus?.phase !== 'running' || captureStatus.pausing || captureStatus.finishing) choosingStop = false;
   if (!captureStatus?.canResume) confirmingDiscard = false;
@@ -248,7 +251,7 @@ async function startPopup() {
       chrome.runtime.sendMessage({ type: 'capture-status' }),
     ]);
     [tab] = tabs;
-    captureStatus ||= response?.status;
+    if (!statusChanged) captureStatus = response?.status;
   } catch {
     captureStatus = { phase: 'error', message: msg('Eklentiyi kapatıp tekrar aç.') };
   }

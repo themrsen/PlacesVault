@@ -21,7 +21,8 @@ PlacesVault, Google Haritalar'da kaydettiğin yerleri kendi bilgisayarında arş
 - **Haritalar'dan aktardığın yerler:** Açtığın Google Haritalar listesindeki yerlerin adı, adresi, koordinatı, Google bağlantısı ve yer kimliği, liste adı, Google'da yazdığın notlar, puan ve yorum sayısı, Google'ın yer türü, telefon, web sitesi, çalışma saatleri ve "kalıcı olarak kapandı" gibi durumlar.
 - **Senin eklediklerin:** Kişisel kategori, etiket, not ve ziyaret durumu.
 - **İçe aktardığın dosyalar:** Google Takeout dosyaları, kendi CSV, GeoJSON ve JSON yedeklerin. Dosyalar tarayıcında okunur; hiçbir yere yüklenmez.
-- **Kullanım kayıtları:** Aktarma geçmişi (ne zaman, hangi kaynaktan, kaç yer), son yedeğin tarihi ve arayüz tercihleri (gizlediğin sütunlar, harita onayı). Bunlar da yalnız tarayıcında tutulur.
+- **Kategori tercihleri:** Onayladığın yerel önerinin kabul edildiği, değiştirildiği veya kaldırıldığı bilgisi ilgili yerle birlikte tutulur. Bu bilgi JSON yedeğine dahildir. Ayrı bir işlem geçmişi tutulmaz.
+- **Kullanım kayıtları:** Aktarma geçmişi (ne zaman, hangi kaynaktan, kaç yer), son yedeğin tarihi ve arayüz tercihleri (dil, gizlediğin sütunlar, harita onayı). Bunlar da yalnız tarayıcında tutulur.
 
 ### Nerede tutulur
 
@@ -83,7 +84,8 @@ PlacesVault is a Chrome extension and a single-file archive page that let you ar
 - **Places you import from Maps:** For the places in a Google Maps list you open: name, address, coordinates, Google link and place ID, list name, notes you wrote in Google, rating and review count, Google's place type, phone, website, opening hours, and statuses such as "permanently closed".
 - **What you add:** Personal category, tags, notes and visit status.
 - **Files you import:** Google Takeout files and your own CSV, GeoJSON and JSON backups. Files are read in your browser and never uploaded.
-- **Activity records:** Import history (when, from which source, how many places), the date of your last backup and interface preferences (hidden columns, map agreement). These also stay in your browser.
+- **Category preferences:** Each place can record whether you accepted, edited, or removed a local suggestion. This status is included in JSON backups. PlacesVault keeps no separate log of these decisions.
+- **Activity records:** Import history (when, from which source, how many places), the date of your last backup and interface preferences (language, hidden columns, map consent). These also stay in your browser.
 
 ### Where it is kept
 

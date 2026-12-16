@@ -4,7 +4,7 @@
   --ink: #202a23;
   --ink-soft: #3e4e41;
   --muted: #56665a;
-  --faint: #5f6d63;
+  --faint: #5c6a60;
 
   /* Brand: one green for filled controls, one for text and icons, one for the focus ring. */
   --brand: #1d553d;
@@ -26,7 +26,7 @@
   --line: #dce4da;
   --line-soft: #e8eee7;
   --line-strong: #b6c8b7;
-  --line-control: #7f9082;
+  --line-control: #778779;
 
   /* Status */
   --success-bg: #eef5eb;

@@ -158,6 +158,8 @@ test('longer Google types are read by their head word, and repeated unknown type
     ['type:sarap imalathanesi', 'Şarap İmalathanesi', '', false, 8],
     ['cafes', 'Kafeler', '☕', true, 2],
   ]);
+  const few = categoryPlan({ places: many('şarap imalathanesi', 7), categories: ['Şarap İmalathanesi'] });
+  assert.equal(few.groups.length, 0, 'Too few examples to default to an arbitrary existing group');
   const fresh = categoryPlan({ places: many('şarap imalathanesi', 8), categories: [] });
   assert.deepEqual(fresh.groups, [], 'Volume alone must not create another sidebar category');
 });

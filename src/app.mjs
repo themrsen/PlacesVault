@@ -247,9 +247,9 @@ function renderNavigation(vault) {
   // Keep the familiar alphabetical order. Pin the active category in a compact list.
   let visible = categories;
   if (!toggle.hidden && !categoriesExpanded) {
+    const placesTotal = vault.places.length + 1;
     const rank = name => state.view.type === 'category' && sameLabel(name, state.view.name) ?
       placesTotal : counts.get(fold(name))?.count || 0;
-    const placesTotal = vault.places.length + 1;
     visible = categories.sort((a, b) => rank(b) - rank(a)).slice(0, compactCategoryCount).sort(collator.compare);
   }
   $('category-nav').replaceChildren(...visible.map(name => {

@@ -8,7 +8,7 @@ import { setGlobals, until } from './helpers/environment.mjs';
 const html = await readFile(new URL('../extension/popup.html', import.meta.url), 'utf8');
 let instance = 0;
 
-async function popup(t, { url = 'https://www.google.com/maps/', status, unavailable = false } = {}) {
+async function popup(t, { url = 'https://www.google.com/maps/', status, unavailable = false, duringStartup } = {}) {
   const { window } = new JSDOM(html);
   t.after(() => window.close());
   let onChanged;
@@ -18,7 +18,10 @@ async function popup(t, { url = 'https://www.google.com/maps/', status, unavaila
   const chrome = {
     runtime: { sendMessage: async message => {
       requests.push(message);
-      if (message.type === 'capture-status') return { status };
+      if (message.type === 'capture-status') {
+        duringStartup?.(onChanged);
+        return { status };
+      }
       return response;
     } },
     tabs: { query: async () => {
@@ -30,7 +33,7 @@ async function popup(t, { url = 'https://www.google.com/maps/', status, unavaila
   setGlobals(t, { chrome, document: window.document, window: { close: () => { closed += 1; } } });
   await import(`../extension/popup.mjs?test=${instance += 1}`);
   const $ = id => window.document.getElementById(id);
-  await until(() => (unavailable || status) ? $('status').dataset.phase === (unavailable ? 'error' : status.phase) :
+  await until(() => (unavailable || (status && !duringStartup)) ? $('status').dataset.phase === (unavailable ? 'error' : status.phase) :
     Boolean(window.document.body.dataset.context), 'Popup did not initialize');
   return {
     $, requests, update: newValue => onChanged({ [captureKey]: { newValue } }),
@@ -220,7 +223,10 @@ test('popup fills missing counters with zero and ignores a second action while o
   update(undefined);
   const before = requests.length;
   $('archive').click();
+  assert.ok($('language').disabled && $('history').disabled && $('archive').disabled);
   $('archive').click();
+  // A queued event can still reach the handler after the button is disabled.
+  $('history').dispatchEvent(new ($('history').ownerDocument.defaultView.Event)('click'));
   assert.equal(requests.length, before + 1);
   await until(() => ui.closed === 1, 'Popup did not close after opening the archive');
 });
@@ -288,4 +294,21 @@ test('Escape backs out of inline choices and a rejected import prioritizes retry
   assert.equal($('capture').className, 'primary');
   assert.equal($('capture').textContent, 'Yeniden dene');
   assert.equal($('archive').className, 'secondary');
+});
+
+test('late popup responses cannot restore a dismissed receipt or hide a new import', async t => {
+  const receipt = { phase: 'done', found: 5 };
+  const ui = await popup(t, { status: receipt, duringStartup: emit => emit({ [captureKey]: { newValue: undefined } }) });
+  const { $, update } = ui;
+  assert.ok($('status').hidden);
+  update(receipt);
+  const pending = Promise.withResolvers();
+  ui.setResponse(pending.promise);
+  $('clear-status').click();
+  update({ phase: 'running', found: 4 });
+  pending.resolve({ ok: true });
+  await until(() => !$('language').disabled, 'Dismiss command did not finish');
+  assert.equal($('status').hidden, false);
+  assert.equal($('status').dataset.phase, 'running');
+  assert.equal($('stop').hidden, false);
 });
