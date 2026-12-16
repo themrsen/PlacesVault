@@ -264,7 +264,10 @@ tr:hover .row-delete, tr:focus-within .row-delete, .row-delete:focus-visible { o
 .place-source-status { flex: none; padding: 1px 8px; border-radius: var(--radius-full); background: var(--warning-bg); color: var(--warning-text); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
 .row-new-label { flex: none; padding: 1px 8px; border-radius: var(--radius-full); background: var(--info-tint); color: var(--info-text); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
 .list-text { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-md); color: var(--muted); }
-.category-label { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; border-radius: var(--radius-sm); background: var(--tint); color: var(--brand-text); padding: 4px 8px; font-size: var(--text-sm); font-weight: var(--weight-semibold); overflow-wrap: anywhere; line-height: 1.2; }
+.category-label { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; border-radius: var(--radius-sm); background: var(--tint); color: var(--brand-text); padding: 4px 8px; font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: 1.2; min-width: 0; }
+/* A narrow column shortens the name with an ellipsis instead of breaking it mid-word. */
+.category-label .category-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.category-pick > .category-label { min-width: 0; }
 .category-empty { color: var(--faint); font-size: var(--text-sm); }
 /* The category in a row is also the way to change it: one click opens the same picker as Kategori ata. */
 .category-pick { display: inline-flex; max-width: 100%; padding: 2px; margin: -2px; border: 1px dashed transparent; border-radius: var(--radius); background: transparent; text-align: left; transition: border-color var(--duration-fast), background var(--duration-fast); }
@@ -590,6 +593,12 @@ details[open] > summary::before { transform: rotate(45deg); }
   .welcome { min-height: 304px; }
   .place-name { gap: 7px; }
 }
+/* In a narrow window the category, which is edited from the row, gets room before the source lists. */
+@media (max-width: 960px) {
+  .lists-cell { width: 18%; }
+  th.category-cell { width: 28%; }
+  .category-label { gap: 4px; padding-inline: 6px; }
+}
 @media (max-width: 760px) {
   .toolbar .search-field { flex: 1 1 100%; min-width: 0; }
   .view-option { padding: 0 9px; }
@@ -612,8 +621,9 @@ details[open] > summary::before { transform: rotate(45deg); }
   .section-label h2 { font-size: 9px; }
   .section-label .icon-button { width: 24px; height: 24px; }
   /* The tools fold into icon buttons beside the brand. */
-  .sidebar-footer { position: absolute; top: 12px; right: 16px; padding: 0; }
-  .sidebar-tools { display: flex; gap: 2px; }
+  /* Only the tools move up; the storage warning stays on its own line under the navigation. */
+  .sidebar-footer { position: static; padding: 0; }
+  .sidebar-tools { position: absolute; top: 12px; right: 16px; display: flex; gap: 2px; }
   .tool-item { width: auto; padding: 6px 8px; gap: 4px; }
   .tool-item .nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .storage-label { display: none; }

@@ -217,7 +217,7 @@ test('category previews handle empty results, empty names, stale drafts and plac
     const { $, action } = app;
     synthetic(app, 'apply-suggestions');
     action('suggest-categories');
-    assert.equal($('suggestions-caption').textContent, 'Şu an önerebileceğim bir kategori yok.');
+    assert.equal($('suggestions-caption').textContent, 'Şu an önerilecek bir kategori yok.');
     assert.equal($('suggestions-close').textContent, 'Kapat');
     assert.equal($('suggestions-save').hidden, true);
     assert.equal($('categorize-button').hidden, true);

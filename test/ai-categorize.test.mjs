@@ -252,7 +252,7 @@ test('the sidebar opens the AI prompt, its answer opens the preview, and the res
   read('  ', 'Önce yapay zekanın cevabını yapıştır.');
   fire($('ai-answer'), 'input');
   assert.equal($('ai-error').hidden, true);
-  read('Bu yerleri tanımıyorum.', 'Cevapta “kod | kategori” satırı bulamadım. Yapay zekanın cevabının tamamını yapıştır.');
+  read('Bu yerleri tanımıyorum.', 'Cevapta “kod | kategori” satırı bulunamadı. Yapay zekanın cevabının tamamını yapıştır.');
   read('zz9zz | Kafeler', 'Cevaptaki kodlar bu arşivdeki yerlerle eşleşmedi. İstemi bu arşivden kopyaladığından emin ol.');
   read(`${codes.get('Eski Değirmen')} | ?`, 'Yapay zeka bu yerlerin hiçbirinden emin olmadığını söyledi.');
   read(`${codes.get('Liman')} | Kafeler`, 'Cevaptaki 1 yer zaten bu kategorilerde; değişecek bir şey yok.');
@@ -350,7 +350,7 @@ test('long lists go in parts, and the AI prompt opens from the preview and the h
   action('close', $('health-dialog'));
   const empty = await archive(t, { vault: { places: [place('Eski Değirmen')], categories: [] } });
   empty.action('suggest-categories');
-  assert.equal(empty.$('suggestions-caption').textContent, 'Şu an önerebileceğim bir kategori yok.');
+  assert.equal(empty.$('suggestions-caption').textContent, 'Şu an önerilecek bir kategori yok.');
   assert.equal(empty.$('suggestions-ai-text').textContent, '1 kategorisiz yeri yapay zekaya sor');
   empty.action('close', empty.$('suggestions-dialog'));
   empty.action('open-health');
@@ -367,7 +367,7 @@ test('places no assistant could place are not offered, and an archive of only th
   const app = await archive(t, { vault: { places: pins, categories: ['Kafeler'] } });
   const { $ } = app;
   assert.equal($('ai-button').hidden, true);
-  assert.equal($('health-uncategorized-detail').textContent, 'Şu an önerim yok; kategoriyi elle seçebilirsin.');
+  assert.equal($('health-uncategorized-detail').textContent, 'Şu an öneri yok; kategoriyi elle seçebilirsin.');
   assert.equal($('health-ai').hidden, true);
   app.action('suggest-categories');
   assert.equal($('suggestions-ai').hidden, true);

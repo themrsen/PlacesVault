@@ -36,6 +36,11 @@ Bu turda masaüstü ekranlar baştan sona denetlendi: 1024, 1280, 1440 ve 1920 p
   - Başka bir sitedeyken iki dolu düğme yan yana çıkıyordu; artık yalnız biri dolu.
   - Düğmeler, boşluklar ve yazı boyları arşivle aynı ölçülerde.
 - **Daha okunur metinler:** “Yerlerim’e eklenen” yerine “Arşive eklenen”, sağlık penceresinde “Yedek” yerine “Henüz yedek yok” ya da “Yedek güncel” yazıyor. Önizlemedeki “yeni” etiketi büyük harfle başlıyor. Sıralamada “Ada göre (A–Z)” ve “En yakın” seçenekleri var.
+- **Tarayıcının Geri ve İleri tuşları:** Bir pencere açıkken Geri’ye basınca arkadaki sayfa değişiyor, pencere açık kalıyordu. **Kategoriyi düzenle** penceresinde bu yüzden **Kaydet**, pencerenin açıldığı kategoriyi değil o an arkada görünen kategoriyi yeniden adlandırabiliyordu. Artık Geri ve İleri, açık pencereyi köşesindeki × gibi kapatır; kaydedilmemiş bir değişiklik varsa önce sorar. Kategori penceresi de her durumda hangi kategori için açıldıysa onu değiştirir ya da siler.
+- **Dar pencereler:** 960 pikselden dar pencerelerde kategori sütunu genişledi. Kategori adı sütuna sığmazsa artık kelimenin ortasından bölünmüyor, sonu “…” ile kısalıyor ve tam ad düğmenin ipucunda görünüyor.
+- **Tek bir ses:** Uygulama bazı yerlerde birinci tekil şahısla konuşuyordu (“önerim var”, “tahmin ettim”, “göstermeyeceğim”), bazı yerlerde konuşmuyordu. Aynı bilgi Arşiv sağlığında “önerim var”, önizlemede “öneri var” diye geçiyordu. Hepsi tek bir dile çekildi: “öneri var”, “tahmin edildi”, “bir daha önerilmeyecek”. Böylece kopyala-yapıştırla kullanılan yapay zekayla PlacesVault’un kendisi birbirine karışmıyor.
+- **Bir daha önerme:** Önizlemedeki **Ayır, kalan N yeri kategorisiz bırak** düğmesi, birincil düğmeyle aynı işi yapıyormuş gibi okunuyordu; işaretlenmeyen yerler iki durumda da kategorisiz kalıyor. Asıl fark bu yerlerin bir daha önerilmemesi. Düğmenin adı artık **Ayır, kalan N yeri bir daha önerme**.
+- Arşiv sağlığında otomatik kategoriler satırının açıklaması “Eski sürüm eklerken otomatik atadı” yerine “PlacesVault’un eski bir sürümü aktarırken atadı”.
 
 ### Tasarım sistemi
 

@@ -28,7 +28,7 @@ test('archive health counts what needs attention and each row opens its fix', as
   assert.equal($('duplicates-title').textContent, '1 yer birden fazla kez kayıtlı');
   assert.equal($('health-auto-title').textContent, '1 otomatik kategori onay bekliyor');
   assert.equal($('health-uncategorized-title').textContent, '2 yer kategorisiz');
-  assert.equal($('health-uncategorized-detail').textContent, '1 yer için önerim var');
+  assert.equal($('health-uncategorized-detail').textContent, '1 yer için öneri var');
   assert.equal($('suggest-categories').hidden, false);
   assert.equal($('view-uncategorized').hidden, true);
   // Places Google reports as closed come first, each as a sentence with its own filter.
@@ -100,7 +100,7 @@ test('a tidy archive reports nothing to fix, and the demo hides the backup row',
   assert.equal(empty.$('health-button').hidden, true);
   empty.action('demo');
   assert.equal(empty.$('health-backup').hidden, true);
-  assert.equal(empty.$('health-uncategorized-detail').textContent, 'Şu an önerim yok; yapay zekaya sorabilir ya da kategoriyi elle seçebilirsin.');
+  assert.equal(empty.$('health-uncategorized-detail').textContent, 'Şu an öneri yok; yapay zekaya sorabilir ya da kategoriyi elle seçebilirsin.');
   // With nothing to propose, the row leads to the places or to an AI assistant instead of an empty preview.
   assert.equal(empty.$('suggest-categories').hidden, true);
   assert.equal(empty.$('health-ai').hidden, false);

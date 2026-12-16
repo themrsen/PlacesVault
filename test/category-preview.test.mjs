@@ -90,12 +90,12 @@ test('an import offers a preview, and the preview sorts the chosen places, renam
   assert.deepEqual(states(), [false, false, false, false]);
   assert.equal(row.querySelector('summary').textContent, 'Yerleri tek tek seç');
   assert.equal($('suggestions-skip').hidden, false);
-  assert.equal($('suggestions-skip').textContent, '2 yeri kategorisiz bırak');
+  assert.equal($('suggestions-skip').textContent, '2 yeri bir daha önerme');
   slice.checked = true;
   fire(slice, 'input');
   assert.deepEqual(states(), [false, true, true, false]);
   assert.equal($('suggestions-save').textContent, '1 yeri ayır');
-  assert.equal($('suggestions-skip').textContent, 'Ayır, kalan 1 yeri kategorisiz bırak');
+  assert.equal($('suggestions-skip').textContent, 'Ayır, kalan 1 yeri bir daha önerme');
   crust.checked = true;
   fire(crust, 'input');
   assert.deepEqual(states(), [true, false, true, true]);
@@ -170,15 +170,15 @@ test('places left out of the preview can stay uncategorized, stop being proposed
   const check = plan.querySelector('[data-group-check]');
   assert.equal(check.checked, true);
   assert.equal($('suggestions-save').textContent, '3 yeri ayır');
-  assert.equal($('suggestions-skip').textContent, 'Ayır, kalan 1 yeri kategorisiz bırak', 'The unticked guess is what is left');
+  assert.equal($('suggestions-skip').textContent, 'Ayır, kalan 1 yeri bir daha önerme', 'The unticked guess is what is left');
   const third = plan.querySelector(`[data-place-check="${places[2].id}"]`);
   third.checked = false;
   fire(third, 'input');
   assert.deepEqual([check.checked, check.indeterminate], [false, true]);
   assert.equal($('suggestions-save').textContent, '2 yeri ayır');
-  assert.equal($('suggestions-skip').textContent, 'Ayır, kalan 2 yeri kategorisiz bırak');
+  assert.equal($('suggestions-skip').textContent, 'Ayır, kalan 2 yeri bir daha önerme');
   action('skip-suggestions');
-  await until(() => said(app) === '2 yer 1 kategoriye ayrıldı. 2 yer kategorisiz bırakıldı; bunlar için öneri göstermeyeceğim.', 'The rest was not left out');
+  await until(() => said(app) === '2 yer 1 kategoriye ayrıldı. 2 yer kategorisiz bırakıldı; bunlar bir daha önerilmeyecek.', 'The rest was not left out');
   let stored = await app.storage.read();
   assert.deepEqual(stored.places.map(place => [place.category, place.categorySuggestionDismissed ?? false]), [
     ['Kafeler', false], ['Kafeler', false], ['', true], ['', true], ['', false], ['Kafeler', false],
@@ -199,9 +199,9 @@ test('the preview can leave every proposed place uncategorized without sorting a
   const { $, action } = app;
   $('categorize-button').click();
   assert.equal($('suggestions-save').disabled, true);
-  assert.equal($('suggestions-skip').textContent, '2 yeri kategorisiz bırak');
+  assert.equal($('suggestions-skip').textContent, '2 yeri bir daha önerme');
   action('skip-suggestions');
-  await until(() => said(app) === '2 yer kategorisiz bırakıldı; bunlar için öneri göstermeyeceğim.', 'The guesses were not left out');
+  await until(() => said(app) === '2 yer kategorisiz bırakıldı; bunlar bir daha önerilmeyecek.', 'The guesses were not left out');
   assert.deepEqual((await app.storage.read()).places.map(place => place.categorySuggestionDismissed), [true, true]);
   action('undo-categorize');
   await until(() => said(app) === 'Kategorisiz bırakılan yerler için yine öneri gösterilecek.', 'Leaving out was not taken back');

@@ -467,8 +467,8 @@ function renderHealth(vault) {
   $('health-uncategorized-title').textContent = `${amount(uncategorized)} yer kategorisiz`;
   // The preview opens only when it has something to show; otherwise the row leads to the places themselves.
   const askable = aiCounts().uncategorized;
-  $('health-uncategorized-detail').textContent = suggested ? `${amount(suggested)} yer için önerim var` : askable ?
-    'Şu an önerim yok; yapay zekaya sorabilir ya da kategoriyi elle seçebilirsin.' : 'Şu an önerim yok; kategoriyi elle seçebilirsin.';
+  $('health-uncategorized-detail').textContent = suggested ? `${amount(suggested)} yer için öneri var` : askable ?
+    'Şu an öneri yok; yapay zekaya sorabilir ya da kategoriyi elle seçebilirsin.' : 'Şu an öneri yok; kategoriyi elle seçebilirsin.';
   $('suggest-categories').hidden = !suggested;
   $('health-ai').hidden = Boolean(suggested) || !askable;
   $('view-uncategorized').hidden = Boolean(suggested);
@@ -662,7 +662,7 @@ function rowFor(place) {
   pick.type = 'button';
   pick.dataset.action = 'row-category';
   pick.dataset.id = place.id;
-  pick.title = place.category ? 'Kategoriyi değiştir' : 'Kategori seç';
+  pick.title = place.category ? `${place.category} · Kategoriyi değiştir` : 'Kategori seç';
   pick.setAttribute('aria-label', place.category ? `${place.name} · Kategori: ${place.category}. Değiştir` : `${place.name} için kategori seç`);
   if (place.category) {
     const label = node('span', 'category-label');
@@ -1044,7 +1044,7 @@ async function updateVault(change, real = false) {
 function categoryProposal(ids) {
   const plan = categoryPlan(visibleVault(), ids);
   const sorted = planCount(plan);
-  if (sorted) return { scope: ids, message: ` Bunlardan ${amount(sorted)} yeri ${amount(plan.groups.length)} kategoriye ayırabilirim.` };
+  if (sorted) return { scope: ids, message: ` Bunlardan ${amount(sorted)} yer ${amount(plan.groups.length)} kategoriye ayrılabilir.` };
   if (plan.guesses.length) return { scope: ids, message: ` ${amount(guessCount(plan))} yer için kategori tahminim var.` };
   return { scope: null, message: '' };
 }
@@ -1181,9 +1181,9 @@ function openHistory() {
   $('history-title').focus();
 }
 
+// Leaving the history address closes the dialog through popstate, like any other window.
 function showHistoryFromLink() {
   if (location.hash === historyHash) openHistory();
-  else if ($('history-dialog').open) $('history-dialog').close();
 }
 
 function reviewUnseen(id) {
@@ -2131,13 +2131,13 @@ function openSuggestions(ids = null, ai = null) {
   const editHint = 'Kategorinin adını değiştirmek için üzerine yaz.';
   $('suggestions-caption').textContent = ai ? `${aiReport(ai)} ${editHint}` : suggested ?
     `${ids ? 'Son eklenen' : 'Kategorisiz'} ${amount(pool.length)} yerden ${amount(suggested)} yer için öneri var. ${editHint}` :
-    'Şu an önerebileceğim bir kategori yok.';
+    'Şu an önerilecek bir kategori yok.';
   $('suggestions-title').textContent = ai ? 'Yapay zekanın önerileri' : 'Kategorilere ayır';
   $('suggestions-ai-back').hidden = !ai;
   $('suggestions-ai-back-label').textContent = 'Yapay zekanın cevabı';
   $('unsure-title-text').textContent = ai ? 'Kategorisi değişecekler' : 'Emin olmadıklarım';
   $('unsure-hint').textContent = ai ? 'Bu yerlerin zaten bir kategorisi var. Yapay zekanın önerisini doğru bulduklarını işaretle.' :
-    'Google türü olmayan yerleri adlarından ya da liste adlarından tahmin ettim. Doğru bulduğun kategorileri işaretle.';
+    'Google türü olmayan yerlerin kategorisi adlarından ya da liste adlarından tahmin edildi. Doğru bulduğun kategorileri işaretle.';
   // Places the rules have nothing for can go to an AI assistant from here.
   const proposed = new Set([...groups, ...guesses].flatMap(group => group.places.map(place => place.id)));
   const left = ai ? 0 : aiCandidates(vault, 'uncategorized').filter(place => !proposed.has(place.id)).length;
@@ -2255,8 +2255,8 @@ function updateSuggestionTotal(event) {
   // Leaving the rest out finishes the preview: what is ticked is applied, the others stop being proposed.
   // An AI answer leaves unticked places as they are; only the rules' own proposals can be turned down for good.
   $('suggestions-skip').hidden = !unchosen.size || Boolean(suggestionDraft.from);
-  $('suggestions-skip').textContent = assignments.size ? `Ayır, kalan ${amount(unchosen.size)} yeri kategorisiz bırak` :
-    `${amount(unchosen.size)} yeri kategorisiz bırak`;
+  $('suggestions-skip').textContent = assignments.size ? `Ayır, kalan ${amount(unchosen.size)} yeri bir daha önerme` :
+    `${amount(unchosen.size)} yeri bir daha önerme`;
   $('suggestions-skip').disabled = state.writing;
 }
 
@@ -2292,7 +2292,7 @@ function saveSuggestions(skipRest = false) {
     const categories = new Set([...applied.values()].map(fold)).size;
     const opened = created.length ? ` ${amount(created.length)} yeni kategori açıldı.` : '';
     const sorted = applied.size ? `${amount(applied.size)} yer ${amount(categories)} kategoriye ayrıldı.${opened}` : '';
-    const left = skipped.size ? `${amount(skipped.size)} yer kategorisiz bırakıldı; bunlar için öneri göstermeyeceğim.` : '';
+    const left = skipped.size ? `${amount(skipped.size)} yer kategorisiz bırakıldı; bunlar bir daha önerilmeyecek.` : '';
     notice([sorted, left].filter(Boolean).join(' '), [], false, { categorized: { applied, created, skipped, demo } });
   });
 }
@@ -2408,7 +2408,7 @@ function readAi() {
       read.answers.size ? `Cevaptaki ${amount(plan.same)} yer zaten bu kategorilerde; değişecek bir şey yok.` :
       read.unknown ? 'Cevaptaki kodlar bu arşivdeki yerlerle eşleşmedi. İstemi bu arşivden kopyaladığından emin ol.' :
       read.unsure ? 'Yapay zeka bu yerlerin hiçbirinden emin olmadığını söyledi.' :
-      'Cevapta “kod | kategori” satırı bulamadım. Yapay zekanın cevabının tamamını yapıştır.';
+      'Cevapta “kod | kategori” satırı bulunamadı. Yapay zekanın cevabının tamamını yapıştır.';
     $('ai-error').hidden = false;
     $('ai-answer').focus();
     return;
@@ -2700,11 +2700,12 @@ function showCategory(mode, id = '') {
   const place = mode === 'row' ? visibleVault().places.find(item => item.id === id) : null;
   if (mode === 'row' && !place) return;
   state.categoryMode = mode;
-  state.categoryTarget = id;
+  // The window keeps what it was opened for, so a change of page behind it cannot redirect the save.
+  state.categoryTarget = mode === 'edit' ? state.view.name : id;
   const picking = mode === 'bulk' || mode === 'row';
   $('category-title').textContent = mode === 'edit' ? 'Kategoriyi düzenle' : mode === 'bulk' ? `${amount(state.selected.size)} yere kategori ata` :
     mode === 'row' ? place.name : 'Kategori ekle';
-  label.value = mode === 'edit' ? state.view.name : place?.category || '';
+  label.value = mode === 'edit' ? state.categoryTarget : place?.category || '';
   label.defaultValue = label.value;
   label.required = !picking;
   label.placeholder = picking ? 'Ara veya yeni bir ad yaz' : 'Örneğin Kahvaltı yerleri';
@@ -2724,7 +2725,7 @@ function showCategory(mode, id = '') {
   $('delete-category').hidden = mode !== 'edit';
   $('category-error').hidden = true;
   $('category-save').textContent = mode === 'add' ? 'Kategori ekle' : 'Kaydet';
-  state.categoryIconInitial = mode === 'edit' ? visibleVault().categoryIcons?.[fold(state.view.name)] || '' : '';
+  state.categoryIconInitial = mode === 'edit' ? visibleVault().categoryIcons?.[fold(state.categoryTarget)] || '' : '';
   combos.get('category-name').cleared = false;
   $('category-save').disabled = false;
   $('bulk-hint').textContent = mode === 'bulk' ? 'Seçtiğin kategori bu yerlerin şu anki kategorisinin yerine geçer.' :
@@ -2739,7 +2740,7 @@ function saveCategory(event) {
   event.preventDefault();
   const label = formValue(event.currentTarget, 'category').value.trim();
   const mode = state.categoryMode;
-  const old = state.view.name;
+  const old = state.categoryTarget;
   const targets = mode === 'row' ? new Set([state.categoryTarget]) : new Set(state.selected);
   const chosenIcon = categoryIconValue(chosenCategoryIcon());
   void submitChange('category', vault => {
@@ -2784,7 +2785,7 @@ function saveCategory(event) {
 }
 
 async function deleteCategory() {
-  const label = state.view.name;
+  const label = state.categoryTarget;
   if (!await ask('Kategori silinsin mi?', `${label} kategorisi silinir. Bu kategorideki yerler arşivinde kalır.`, 'Kategoriyi sil')) return;
   void submitChange('category', vault => ({
     places: vault.places.map(place => sameLabel(place.category, label) ? setManualCategory(place, '') : place),
@@ -3030,6 +3031,10 @@ function attachEvents() {
     if (ownsHash()) return;
     applyRoute();
     render();
+    // Back and Forward leave the page the open window belongs to, so they close it as its × would:
+    // unsaved changes are asked about first, and a question already on screen stays to be answered.
+    const open = document.querySelector('dialog[open]');
+    if (open && !$('confirm-dialog').open) closeDialog(open);
   });
   $('history-dialog').addEventListener('close', () => {
     if (location.hash === historyHash) {

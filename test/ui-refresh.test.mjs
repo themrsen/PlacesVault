@@ -219,6 +219,37 @@ test('dialogs reached from another dialog lead back to it', async t => {
   assert.equal($('ai-dialog').open, true);
 });
 
+test('back and forward close the open window, ask before losing changes and never redirect a category edit', async t => {
+  const places = [makePlace({ name: 'Museum', category: 'Kültür' }), makePlace({ name: 'Lake', category: 'Doğa' })];
+  const app = await archive(t, { vault: { places, categories: ['Kültür', 'Doğa'] } });
+  const { $, window, document, action, fire, submit, answer } = app;
+  const view = name => document.querySelector(`[data-view="category"][data-name="${name}"]`).click();
+  view('Doğa');
+  view('Kültür');
+  // An untouched window closes along with the page it belonged to.
+  action('edit-category');
+  window.history.back();
+  await until(() => $('view-title').textContent.includes('Doğa'), 'Back did not change the page');
+  assert.equal($('category-dialog').open, false, 'The window stayed over a page it does not belong to');
+
+  // A changed window asks first. Kept, it stays open, and saving renames the category it was opened for.
+  window.history.forward();
+  await until(() => $('view-title').textContent.includes('Kültür'), 'Forward did not reopen the page');
+  action('edit-category');
+  $('category-name').value = 'Sanat';
+  fire($('category-name'), 'input');
+  window.history.back();
+  await until(() => $('confirm-dialog').open, 'Leaving a changed window did not ask');
+  assert.match($('view-title').textContent, /Doğa/);
+  window.dispatchEvent(new window.PopStateEvent('popstate'));
+  assert.equal($('confirm-dialog').open, true, 'A question on screen waits for its answer');
+  await answer(false);
+  assert.equal($('category-dialog').open, true);
+  submit('category-form');
+  await until(async () => (await app.storage.read()).categories.includes('Sanat'), 'The category was not renamed');
+  assert.deepEqual([...(await app.storage.read()).categories].sort(), ['Doğa', 'Sanat'], 'The category behind the window was renamed instead');
+});
+
 test('the filter panel opens and closes, remembers its state, and clears only the filters', async t => {
   const address = 'Calle Mayor 1, 28013 Madrid, İspanya';
   const places = [makePlace({ name: 'Luna', rating: '4.5', address }), makePlace({ name: 'Sol', rating: '3.1', address })];
