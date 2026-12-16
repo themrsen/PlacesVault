@@ -25,6 +25,8 @@ test('US English applies to suggestions, prompts, Takeout warnings and backup na
   $('categorize-page').click();
   assert.match($('unsure-list').textContent, /Learned from your confirmed categories/);
   assert.equal($('unsure-list').querySelector('[data-place-check]').checked, false);
+  window.dispatchEvent(new window.StorageEvent('storage', { key: 'placesvault:language', newValue: 'tr' }));
+  assert.ok($('suggestions-dialog').open, 'Changing languages elsewhere must not discard a preview');
   app.close('suggestions-dialog');
 
   app.upload([zipFile([['Takeout/Saved/Weekend.csv', `Title,URL,Note,Tags,Comment\nLuna,${map(101)},,,`]])], 'takeout-input');

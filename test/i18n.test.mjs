@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { preferredLanguage, translate, mountLanguage } from '../src/i18n.mjs';
+import { preferredLanguage, translate, mountLanguage, followLanguage } from '../src/i18n.mjs';
 import { english } from '../src/english.mjs';
 import { countryLabel } from '../src/location.mjs';
 import { normalizeVaultLabels } from '../src/categorize.mjs';
@@ -69,4 +69,23 @@ test('only static text is translated and language changes handle blocked storage
   change();
   assert.equal(saved.get('placesvault:language'), 'tr');
   assert.equal(page.defaultView.location.called, true);
+});
+
+test('only an idle tab follows a different, valid language selected elsewhere', () => {
+  let listener;
+  let reloads = 0;
+  let idle = false;
+  followLanguage({
+    addEventListener(type, handler) { assert.equal(type, 'storage'); listener = handler; },
+    location: { reload() { reloads += 1; } },
+  }, () => idle);
+  const preference = { key: 'placesvault:language', newValue: 'en-US' };
+  listener(preference);
+  idle = true;
+  listener({ ...preference, key: 'another setting' });
+  listener({ ...preference, newValue: null });
+  listener({ ...preference, newValue: 'tr' });
+  assert.equal(reloads, 0);
+  listener(preference);
+  assert.equal(reloads, 1);
 });

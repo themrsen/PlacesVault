@@ -195,7 +195,7 @@ export function aiPlan(vault, answers) {
     if (!rows.has(key)) rows.set(key, { key, name, isNew: !known.has(key), places: [] });
     rows.get(key).places.push(place);
   }
-  const order = (left, right) => right.places.length - left.places.length || left.name.localeCompare(right.name, 'tr');
+  const order = (left, right) => right.places.length - left.places.length || left.name.localeCompare(right.name, uiLocale);
   return { groups: [...groups.values()].sort(order), changes: [...changes.values()].sort(order), from, same };
 }
 

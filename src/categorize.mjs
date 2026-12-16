@@ -239,10 +239,8 @@ function listRule(place, allowed) {
 }
 
 // Google's own type wins. A generic or missing type falls back to the place name and the person's list names.
-function suggestedRule(place) {
-  const label = place.sourceCategory;
-  const direct = googleTypeRule(label);
-  const key = categoryKey(label);
+function suggestedRule(place, direct) {
+  const key = categoryKey(place.sourceCategory);
   if (direct && !sightseeing.has(key)) return direct;
   const generic = foodAndDrink.has(key) ? 'food' : sightseeing.has(key) ? 'sightseeing' : !key ? 'missing' : '';
   if (!generic) return direct;
@@ -250,7 +248,7 @@ function suggestedRule(place) {
   const byList = listRule(place, generic === 'food' ? foodRules : generic === 'sightseeing' ? sightseeingRules : null);
   // When the name and the lists point to different kinds of place, leave the decision to the person, except for a
   // hospital, clinic or pharmacy: its name settles it whatever list it was saved in.
-  if (byName && byList && byName !== byList) return byName.key === 'health' ? byName : direct;
+  if (byName && byList && byName !== byList) return byName.key === 'health' ? byName : direct || null;
   return byName || byList || direct;
 }
 
@@ -283,7 +281,7 @@ function leader(counts) {
 function learnedRuleNames(places) {
   const votes = new Map();
   for (const place of places.filter(settled)) {
-    const rule = suggestedRule(place);
+    const rule = suggestedRule(place, googleTypeRule(place.sourceCategory));
     if (rule) addVote(votes, rule.key, place.category);
   }
   const names = new Map();
@@ -369,7 +367,7 @@ function trainCategories(known) {
 const typeGroupMinimum = 8;
 // The archive's own spelling of each category; the first one wins when two differ only in case.
 const spellings = names => names.reduce((map, name) => map.has(fold(name)) ? map : map.set(fold(name), name), new Map());
-const capitalize = label => label.charAt(0).toLocaleUpperCase('tr') + label.slice(1);
+const capitalize = (label, locale) => label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
 
 // Proposes categories for uncategorized places. Nothing changes until the person applies the plan.
 // Answers read from the Google type, or from a list the person has categorized consistently, form `groups`.
@@ -402,7 +400,9 @@ export function categoryPlan(vault, ids, locale = 'tr') {
     if (place.category || place.categorySuggestionDismissed || (ids && !ids.has(place.id))) continue;
     considered += 1;
     const direct = googleTypeRule(place.sourceCategory);
-    const rule = suggestedRule(place);
+    const rule = suggestedRule(place, direct);
+    // A name/list conflict is an explicit abstention, not a missing clue to fill from past choices.
+    if (rule === null) continue;
     if (rule) {
       const target = entry(rule.key, names.get(rule.key) || (locale === 'en-US' ? englishCategories.get(rule.name) : rule.name), rule.emoji);
       join(rule === direct ? groups : guesses, target, place);
@@ -433,7 +433,7 @@ export function categoryPlan(vault, ids, locale = 'tr') {
   // Many places of one type the rules do not know, such as wineries or bookshops, can make a category of their own.
   for (const [type, places] of byType) {
     if (places.length < typeGroupMinimum) continue;
-    const target = entry(`type:${type}`, capitalize(places[0].sourceCategory.trim()), '');
+    const target = entry(`type:${type}`, capitalize(places[0].sourceCategory.trim(), locale), '');
     for (const place of places) join(groups, target, place);
   }
   const ordered = map => [...map.values()].sort((left, right) => right.places.length - left.places.length ||

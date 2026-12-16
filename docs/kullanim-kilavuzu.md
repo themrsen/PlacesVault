@@ -78,7 +78,7 @@ Arşiv yalnız bu tarayıcıda saklanır. Sol alttaki yedek durumu son yedeğin 
 
 ## Ekranın düzeni
 
-Dil menüsünden **Türkçe** veya **English (US)** seç. Eklenti penceresi ve arşiv aynı tercihi kullanır. Önceden açık olan sekmeleri yenilediğinde yeni dili görürsün. Tek başına açılan HTML dosyası tercihini ayrı tutar. Dil değişikliği notlarını, listelerini ve kategori adlarını değiştirmez.
+Dil menüsünden **Türkçe** veya **English (US)** seç. Eklenti penceresi ve arşiv aynı tercihi kullanır. Açık arşiv sekmesi boşta olduğunda yeni dile geçer. Bir işlem sürüyorsa işini bitirdikten sonra sekmeyi yenileyebilirsin. Tek başına açılan HTML dosyası tercihini ayrı tutar. Dil değişikliği notlarını, listelerini ve kategori adlarını değiştirmez.
 
 - Kenar çubuğunda görünümler (**Tüm yerler**, **Kategorisiz**, **Otomatik atananlar**), kişisel kategorilerin ve kaynak listelerin var. Altında arşivin bakımı için **Arşiv sağlığı**, **Aktarma geçmişi** ve **Nasıl çalışır?** ile yedek durumu durur.
 - Sayfa başlığında yalnız **İndir** ve **Yer ekle** var. Altındaki tek satırda arama, **Liste / Harita**, sıralama ve **Filtreler** bulunur. Kategori sayfalarında **Sütunlar** da bu satıra gelir.

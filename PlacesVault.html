@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="Google Haritalar listelerini bilgisayarında sakla, düzenle ve indir.">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eiKvWjCw/fb30+UHx6UiOII8e7UNfx5PgjyESBjfwKI=' blob:; style-src 'sha256-1cdAW6p9yrGDeNiilIMBP5VWpQ0gMaslgP3ykn0cJCU='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-t0SR0P//9vaOPoe43ZrgxmHew+CeioWC5a8kSWHcxHg=' blob:; style-src 'sha256-1cdAW6p9yrGDeNiilIMBP5VWpQ0gMaslgP3ykn0cJCU='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>PlacesVault</title>
   <style>
 /* PlacesVault design tokens: shared by the archive and the extension popup. */
@@ -2285,6 +2285,14 @@ function mountLanguage(page, canReload, reportError, locale = uiLocale) {
   });
 }
 
+function followLanguage(view, idle) {
+  view.addEventListener('storage', ({ key, newValue }) => {
+    if (key === languageKey && ['tr', 'en-US'].includes(newValue) && newValue !== uiLocale && idle()) {
+      view.location.reload();
+    }
+  });
+}
+
 const textValue = value => typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
 
 const fold = value => textValue(value).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ı', 'i');
@@ -3075,7 +3083,7 @@ function exportKml(places, title = 'PlacesVault') {
   for (const place of places.filter(hasCoordinates)) groups.set(place.category, [...groups.get(place.category) || [], place]);
   // Categories go in name order with places that have none last. Past the limit,
   // the largest categories keep their own folder and the rest share the last one.
-  const names = [...groups.keys()].sort((left, right) => !left - !right || left.localeCompare(right, 'tr'));
+  const names = [...groups.keys()].sort((left, right) => !left - !right || left.localeCompare(right, uiLocale));
   const kept = names.length <= kmlFolderLimit ? names :
     [...names].sort((left, right) => groups.get(right).length - groups.get(left).length).slice(0, kmlFolderLimit - 1);
   const folders = names.filter(name => kept.includes(name)).map(name => [name || msg('Kategorisiz'), groups.get(name), false]);
@@ -3340,10 +3348,8 @@ function listRule(place, allowed) {
 }
 
 // Google's own type wins. A generic or missing type falls back to the place name and the person's list names.
-function suggestedRule(place) {
-  const label = place.sourceCategory;
-  const direct = googleTypeRule(label);
-  const key = categoryKey(label);
+function suggestedRule(place, direct) {
+  const key = categoryKey(place.sourceCategory);
   if (direct && !sightseeing.has(key)) return direct;
   const generic = foodAndDrink.has(key) ? 'food' : sightseeing.has(key) ? 'sightseeing' : !key ? 'missing' : '';
   if (!generic) return direct;
@@ -3351,7 +3357,7 @@ function suggestedRule(place) {
   const byList = listRule(place, generic === 'food' ? foodRules : generic === 'sightseeing' ? sightseeingRules : null);
   // When the name and the lists point to different kinds of place, leave the decision to the person, except for a
   // hospital, clinic or pharmacy: its name settles it whatever list it was saved in.
-  if (byName && byList && byName !== byList) return byName.key === 'health' ? byName : direct;
+  if (byName && byList && byName !== byList) return byName.key === 'health' ? byName : direct || null;
   return byName || byList || direct;
 }
 
@@ -3384,7 +3390,7 @@ function leader(counts) {
 function learnedRuleNames(places) {
   const votes = new Map();
   for (const place of places.filter(settled)) {
-    const rule = suggestedRule(place);
+    const rule = suggestedRule(place, googleTypeRule(place.sourceCategory));
     if (rule) addVote(votes, rule.key, place.category);
   }
   const names = new Map();
@@ -3470,7 +3476,7 @@ function trainCategories(known) {
 const typeGroupMinimum = 8;
 // The archive's own spelling of each category; the first one wins when two differ only in case.
 const spellings = names => names.reduce((map, name) => map.has(fold(name)) ? map : map.set(fold(name), name), new Map());
-const capitalize = label => label.charAt(0).toLocaleUpperCase('tr') + label.slice(1);
+const capitalize = (label, locale) => label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
 
 // Proposes categories for uncategorized places. Nothing changes until the person applies the plan.
 // Answers read from the Google type, or from a list the person has categorized consistently, form `groups`.
@@ -3503,7 +3509,9 @@ function categoryPlan(vault, ids, locale = 'tr') {
     if (place.category || place.categorySuggestionDismissed || (ids && !ids.has(place.id))) continue;
     considered += 1;
     const direct = googleTypeRule(place.sourceCategory);
-    const rule = suggestedRule(place);
+    const rule = suggestedRule(place, direct);
+    // A name/list conflict is an explicit abstention, not a missing clue to fill from past choices.
+    if (rule === null) continue;
     if (rule) {
       const target = entry(rule.key, names.get(rule.key) || (locale === 'en-US' ? englishCategories.get(rule.name) : rule.name), rule.emoji);
       join(rule === direct ? groups : guesses, target, place);
@@ -3534,7 +3542,7 @@ function categoryPlan(vault, ids, locale = 'tr') {
   // Many places of one type the rules do not know, such as wineries or bookshops, can make a category of their own.
   for (const [type, places] of byType) {
     if (places.length < typeGroupMinimum) continue;
-    const target = entry(`type:${type}`, capitalize(places[0].sourceCategory.trim()), '');
+    const target = entry(`type:${type}`, capitalize(places[0].sourceCategory.trim(), locale), '');
     for (const place of places) join(groups, target, place);
   }
   const ordered = map => [...map.values()].sort((left, right) => right.places.length - left.places.length ||
@@ -4917,7 +4925,7 @@ function aiPlan(vault, answers) {
     if (!rows.has(key)) rows.set(key, { key, name, isNew: !known.has(key), places: [] });
     rows.get(key).places.push(place);
   }
-  const order = (left, right) => right.places.length - left.places.length || left.name.localeCompare(right.name, 'tr');
+  const order = (left, right) => right.places.length - left.places.length || left.name.localeCompare(right.name, uiLocale);
   return { groups: [...groups.values()].sort(order), changes: [...changes.values()].sort(order), from, same };
 }
 
@@ -8571,6 +8579,9 @@ async function start() {
     });
   }
   attachEvents();
+  // A popup can change the language while this tab is open. Protect drafts, selections and undo.
+  followLanguage(window, () => storage.persistent && !busy() && !state.demo && !state.selected.size &&
+    $('notice').hidden && !document.querySelector('dialog[open]'));
   applyRoute();
   render();
   showHistoryFromLink();

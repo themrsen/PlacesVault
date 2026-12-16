@@ -54,3 +54,11 @@ export function mountLanguage(page, canReload, reportError, locale = uiLocale) {
     page.defaultView.location.reload();
   });
 }
+
+export function followLanguage(view, idle) {
+  view.addEventListener('storage', ({ key, newValue }) => {
+    if (key === languageKey && ['tr', 'en-US'].includes(newValue) && newValue !== uiLocale && idle()) {
+      view.location.reload();
+    }
+  });
+}

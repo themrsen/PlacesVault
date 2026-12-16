@@ -1,4 +1,4 @@
-import { msg } from './i18n.mjs';
+import { msg, uiLocale } from './i18n.mjs';
 const textValue = value => typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
 
 export const fold = value => textValue(value).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ı', 'i');
@@ -789,7 +789,7 @@ export function exportKml(places, title = 'PlacesVault') {
   for (const place of places.filter(hasCoordinates)) groups.set(place.category, [...groups.get(place.category) || [], place]);
   // Categories go in name order with places that have none last. Past the limit,
   // the largest categories keep their own folder and the rest share the last one.
-  const names = [...groups.keys()].sort((left, right) => !left - !right || left.localeCompare(right, 'tr'));
+  const names = [...groups.keys()].sort((left, right) => !left - !right || left.localeCompare(right, uiLocale));
   const kept = names.length <= kmlFolderLimit ? names :
     [...names].sort((left, right) => groups.get(right).length - groups.get(left).length).slice(0, kmlFolderLimit - 1);
   const folders = names.filter(name => kept.includes(name)).map(name => [name || msg('Kategorisiz'), groups.get(name), false]);

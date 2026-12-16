@@ -1,4 +1,4 @@
-import { msg, uiLocale, mountLanguage } from './i18n.mjs';
+import { msg, uiLocale, mountLanguage, followLanguage } from './i18n.mjs';
 import { appleMapsLink, categoryIconValue, compatiblePlaceKeys, deletedPlaces, directMapLink, distanceInKilometers, emptyVault, exportCsv, exportGeoJson, exportGpx, exportKml, fold, googlePlaceKeys, hasCoordinates, makePlace, mapsLink, mapTarget, matchesSearch, mergeImport, parseCsv, parseJson, parseRatingLine, personalTagsValue, placeGapFields, ratingValue, reviewCountValue, safeLink, sourceStatusLabels, uniqueLabels, visitStatusLabels, visitStatusValue } from './places.mjs';
 import { applyCategoryPlan, categoryEmoji, categoryPlan, clearCategory, guessCount, planCount, setManualCategory, undoCategoryPlan } from './categorize.mjs';
 import { backupAge, backupContent, backupFileName, backupFolder, backupState, recordBackup, replaceWithBackup, setAutoBackup } from './backup.mjs';
@@ -3406,6 +3406,9 @@ async function start() {
     });
   }
   attachEvents();
+  // A popup can change the language while this tab is open. Protect drafts, selections and undo.
+  followLanguage(window, () => storage.persistent && !busy() && !state.demo && !state.selected.size &&
+    $('notice').hidden && !document.querySelector('dialog[open]'));
   applyRoute();
   render();
   showHistoryFromLink();

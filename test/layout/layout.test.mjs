@@ -344,7 +344,11 @@ test('English popup fits and shares the archive language', async () => {
   assert.equal(await popup.innerText('#capture'), 'Import list');
   await popup.locator('body').screenshot({ path: output + 'popup-en.png' });
   assert.deepEqual(await problems(popup), []);
+  const archiveTab = await context.newPage();
+  await archiveTab.goto(url);
+  await archiveTab.waitForSelector('html[lang="en-US"] #welcome:not([hidden])');
   await popup.selectOption('#language', 'tr');
+  await archiveTab.waitForSelector('html[lang="tr"] #welcome:not([hidden])');
   await popup.waitForSelector('html[lang="tr"] body[data-context="maps"]');
   await popup.goto(url);
   await popup.waitForSelector('#welcome:not([hidden])');

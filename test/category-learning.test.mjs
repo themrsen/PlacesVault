@@ -85,6 +85,8 @@ test('personal evidence suggests unknown types and words only for review', () =>
   assert.deepEqual(places.map(p => proposedCategory(plan, p.id)), ['Evenings', 'Errands']);
   assert.deepEqual([...plan.learnedIds], places.map(p => p.id));
   assert.equal(places[0].category, '');
+  const conflict = makePlace({ name: 'Tramonto Coffee', lists: ['Restaurants'] });
+  assert.deepEqual(decide(known, [conflict]), [''], 'A familiar word cannot settle a name/list conflict');
   const target = places.slice(0, 1);
   assert.deepEqual(decide([...known.slice(0, 2), known[0], settled('Tramonto Quattro', 'Evenings', { categoryNew: true }),
     settled('***', 'Evenings')], target), ['']);
