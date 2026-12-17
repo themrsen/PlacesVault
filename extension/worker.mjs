@@ -249,7 +249,7 @@ async function saveCapture(job, result) {
   };
 }
 
-async function readInTab(job, target, name) {
+async function readInTab(job, target, name = '') {
   await chrome.scripting.executeScript({
     target, func: (id, draft, title) => globalThis.placesVaultMaps.start(id, draft, title), args: [job.id, job.checkpoint, name],
   });

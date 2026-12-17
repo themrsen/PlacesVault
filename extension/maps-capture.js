@@ -106,6 +106,7 @@
   // Observe only after the user opens the popup in this document. The toolbar
   // needs a readiness state, never list names, place data or a new host permission.
   function panelState() {
+    if (current?.progress && !current.result) return 'none';
     const tab = [...document.querySelectorAll('[role="tab"], button, [role="button"]')].find(item =>
       (tabText.test(label(item)) || tabText.test(inline(content(item)))) &&
       isRendered(item) && !item.closest('[role="listitem"]'));
@@ -1182,7 +1183,13 @@
     if (current) current.cancelled = true;
     const job = { id, cancelled: false, finishRequested: false, progress: { found: 0, expected: null, waiting: false, stage: 'loading' }, result: null };
     current = job;
-    void (title ? readBatchList(job, title) : collect(job, draft)).then(result => { job.result = result; }, () => { job.result = { error: 'list-not-readable' }; });
+    if (observer) watchPanel();
+    void (title ? readBatchList(job, title) : collect(job, draft))
+      .catch(() => ({ error: 'list-not-readable' }))
+      .then(result => {
+        job.result = result;
+        if (observer) watchPanel();
+      });
   }
 
   function status(id, includeCheckpoint) {

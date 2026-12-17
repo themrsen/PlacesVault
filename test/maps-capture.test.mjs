@@ -1122,6 +1122,10 @@ test('the tab reports only readiness, reacts to panel changes and clears the bad
   assert.equal(sent.at(-1).state, 'lists');
   main.innerHTML = '<h1 data-list-title>Trip</h1><h2 data-list-count="0"></h2>';
   assert.equal(reader.watchPanel(), 'list');
+  reader.start('ready');
+  assert.equal(sent.at(-1).state, 'none');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(sent.at(-1).state, 'list');
   main.querySelector('h2').dataset.listCount = '2';
   assert.equal(reader.watchPanel(), 'none');
   await new Promise(resolve => setImmediate(resolve));

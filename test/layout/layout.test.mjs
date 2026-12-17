@@ -580,3 +580,70 @@ test('switching languages shows confirmed categories across views without creati
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('seven Saved lists survive a late route and a remounted single dropped pin in Chromium', async () => {
+  const tab = await browser.newPage();
+  try {
+    await tab.route(url + 'seven', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }));
+    await tab.goto(url + 'seven');
+    await tab.addScriptTag({ content: await readFile(new URL('extension/maps-capture.js', root), 'utf8') });
+    const output = await tab.evaluate(async () => {
+      const reader = globalThis.placesVaultMaps;
+      const names = ['Tea', 'Coffee', 'Favoriler', 'Trips', 'Hikes', 'Museums', 'Beach'];
+      const signals = [];
+      globalThis.chrome = { runtime: { id: 'fixture', sendMessage: async message => signals.push(message.state) } };
+      let requests = 0;
+      globalThis.fetch = async address => {
+        requests++;
+        const list = [['pin3']];
+        list[8] = [[null, [null, null, null, null, null, [null, null, 41, 12]], 'İşaretli yer']];
+        list[12] = 1;
+        return new Response(JSON.stringify([list]));
+      };
+      function overview() {
+        history.replaceState(null, '', '/maps/@1,2,3z?authuser=2');
+        document.body.innerHTML = '<main><button role="tab" aria-selected="true">Listeler</button>' +
+          names.map(name => '<div role="listitem"><button class="SMP2wb"></button><div>' + name +
+            '</div><div>Gizli · ' + (name === 'Favoriler' ? 1 : 0) + ' yer</div></div>').join('') + '</main>';
+        document.querySelectorAll('.SMP2wb').forEach((button, index) => {
+          button.onclick = () => {
+            const pin = index === 2;
+            document.body.innerHTML = '<button aria-label="Geri">Back</button><main><h1 data-list-title>' + names[index] +
+              '</h1><h2 data-list-count="' + Number(pin) + '"></h2>' +
+              (pin ? '<section data-list-scroll><article class="BsJqK"><a class="rZF81c" href="/maps/place/Point">İşaretli yer</a></article></section>' : '') + '</main>';
+            document.querySelector('button').onclick = overview;
+            setTimeout(() => history.replaceState(null, '', '/maps/@1,2,3z/data=!11m2!2spin' + (index + 1) + '!3e1?authuser=2'), 320);
+          };
+        });
+      }
+      const initial = reader.watchPanel();
+      overview();
+      const ready = reader.watchPanel();
+      const found = await reader.savedLists('scan', '');
+      const receipts = [];
+      for (const name of found) {
+        if (!await reader.savedLists('open', name)) throw Error('Failed to open ' + name);
+        const state = reader.watchPanel();
+        reader.start('read', null, name);
+        if (name === 'Favoriler') {
+          const main = document.querySelector('main');
+          main.replaceWith(main.cloneNode(true));
+        }
+        let result;
+        for (let i = 0; i < 100 && !result; i++) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+          result = reader.status('read').result;
+        }
+        if (!result || result.error) throw Error(name + ' ' + JSON.stringify(result));
+        receipts.push([result.name, result.listId, result.rows.length, state, result.rows[0]?.latitude ?? null]);
+      }
+      return { initial, ready, requests, receipts, last: signals.at(-1) };
+    });
+    assert.equal(output.initial, 'none');
+    assert.equal(output.ready, 'lists');
+    assert.equal(output.last, 'list');
+    assert.equal(output.requests, 1);
+    assert.deepEqual(output.receipts, ['Tea', 'Coffee', 'Favoriler', 'Trips', 'Hikes', 'Museums', 'Beach']
+      .map((name, i) => [name, 'pin' + (i + 1), i === 2 ? 1 : 0, 'list', i === 2 ? 41 : null]));
+  } finally { await tab.close(); }
+});
