@@ -32,15 +32,15 @@ Keep that folder in the same location. Loading an unpacked copy from another pat
 2. Open PlacesVault from the Chrome toolbar and click **Import list**. Keep the Maps tab open. You can close the popup while the import runs.
 3. Click **View my places** to open your archive. To stop a long import, click **Stop** and choose whether to save the places already read or pause if that option is available.
 
-**Have several lists?** On Google Maps, click **Import all lists**. PlacesVault opens **Saved → Lists** and imports the lists it can identify one at a time in the same tab. If the panel isn't recognized, open it yourself and retry. Keep that tab open and use another tab while it runs. The counter shows overall progress. Each list has a separate receipt in **Import history**.
+**Have several lists?** Open **Saved → Lists** in Maps, then click **Import all lists** in PlacesVault. To import just one list, open it first. Buttons stay disabled until their panel is ready. Once you open the extension on that tab, a green check on its icon shows when an import is available. After a reload, open the extension again.
 
-By default, the extension opens individual place cards when Maps can't supply locations in bulk. This can include every place in a list such as Starred places. Check **Open place cards to look up missing types** before importing if you also want to look up missing Google types. This takes longer and some cards have no type. The receipt counts types read from cards.
+Keep the Maps tab open. PlacesVault imports each list separately. It opens individual cards only when it needs location data, which may include all Starred places. The receipt counts Google types found on those cards.
 
-**Stop → Skip details and save** ends the queue and saves the places already read. A partial import, pause, or error stops the queue. Completed lists stay in the archive. Resume a draft from its own list. Import identical list names individually. Google can change its layout, so compare the detected total with your panel before relying on the result.
+If Maps redraws the same list mid-read, PlacesVault retries once. If that list remains unstable, the queue can continue and the popup names the skipped list for manual import. A list switch, partial result, pause or **Stop → Skip details and save** ends the queue. Completed lists stay in the archive. Check **Import history** and compare the list count with Maps. Import lists with identical names individually.
 
 **On the map**, numbered circles group nearby places. Individual pins show your category emoji when available. Tap a pin for details.
 
-<img src="docs/screenshots/popup.png" width="340" alt="PlacesVault popup with Import list, Import all lists and optional type lookup">
+<img src="docs/screenshots/popup.png" width="340" alt="PlacesVault with Import all lists available on the Saved panel">
 
 For a bulk import, select **Saved** and **Maps (your places)** in [Google Takeout](https://takeout.google.com/). In PlacesVault, choose **Add places → Choose files** and select the ZIP.
 
@@ -71,7 +71,7 @@ Local suggestions run in your browser without an API key or model download. **As
 
 ### Privacy and support
 
-Opening the popup checks for an open list. Only **Import all lists** navigates through saved lists in your existing Google session. There are no ads or analytics. The optional map asks for permission before loading tiles from OpenFreeMap, which can see your IP address and the area you view. The standalone HTML file also downloads and verifies MapLibre from jsDelivr when you enable the map.
+After you open the popup, PlacesVault checks which list panel is visible on that tab to keep the buttons and badge current. Only **Import all lists** navigates through saved lists in your existing Google session. There are no ads or analytics. The optional map asks for permission before loading tiles from OpenFreeMap, which can see your IP address and the area you view. The standalone HTML file also downloads and verifies MapLibre from jsDelivr when you enable the map.
 
 Read the [privacy policy](docs/gizlilik-politikasi.md#english) in English. The [user guide](docs/kullanim-kilavuzu.md) and [changelog](CHANGELOG.md) are in Turkish. [Share an idea](https://github.com/themrsen/PlacesVault/discussions/categories/fikirler), [ask a question](https://github.com/themrsen/PlacesVault/discussions/categories/sorular), or [report a bug](https://github.com/themrsen/PlacesVault/issues/new/choose). For security issues, follow [SECURITY.md](SECURITY.md).
 
@@ -113,11 +113,11 @@ Bu klasörü kurduktan sonra taşıma. Chrome eklentinin kimliğini klasörün y
 2. Chrome’un eklenti menüsünden PlacesVault’u aç ve **Listeyi aktar**’a tıkla. Aktarma bitene kadar Haritalar sekmesini açık tut; eklenti penceresini kapatabilirsin.
 3. **Yerlerimi gör** ile arşivini aç. Her listenin sonucunu **Aktarma geçmişi** bölümünde görebilirsin.
 
-**Birden fazla listen varsa** Haritalar sekmesinde **Tüm listeleri aktar**’a tıkla. PlacesVault **Kaydedilenler → Listeler** panelini açar ve tanıyabildiği listeleri aynı sekmede sırayla aktarır. Panel bulunamazsa kendin açıp tekrar dene. Sekmeyi açık tut ve işlem sürerken başka bir sekme kullan. Google’ın sayfa düzeni değişebildiği için bulunan liste sayısını paneldeki sayıyla karşılaştır.
+**Birden fazla listen varsa** Haritalar’da **Kaydedilenler → Listeler** panelini aç. PlacesVault’ta **Tüm listeleri aktar** etkinleşir. Tek liste aktarmak için önce o listeyi aç. Aktarma düğmeleri ilgili ekran hazır olana kadar pasif kalır. Eklentiyi o sekmede ilk kez açtıktan sonra simgedeki yeşil tik, aktarmaya hazır olduğunu gösterir. Sayfayı yenilersen eklentiyi tekrar aç.
 
-Google konumları toplu veremediğinde yerlerin kartları tek tek açılabilir. Yıldızlı yerler gibi listelerde bu işlem tüm yerleri kapsayabilir. Eksik Google türlerini de aramak istersen başlamadan önce **Eksik yer türleri için kartları tek tek aç** seçeneğini işaretle. Bu işlem daha uzun sürer ve her kartta tür bilgisi bulunmaz. Sonuçta kaç karttan tür okunduğunu görebilirsin.
+Haritalar sekmesini açık tut. PlacesVault listeleri sırayla kaydeder. Konumu toplu okunamayan yerlerin kartları tek tek açılabilir. Yıldızlı yerlerde bu işlem tüm listeyi kapsayabilir. Sonuçta kaç karttan tür bilgisi alındığını görebilirsin.
 
-**Durdur → Ayrıntıları atla, kaydet** sırayı bitirir ve okunan yerleri kaydeder. Kısmi aktarmada, duraklatmada veya hatada sıra durur. Tamamlanan listeler arşivde kalır. Taslağa yalnız ait olduğu listeden devam edebilirsin. Aynı adlı listeleri tek tek aktar.
+Haritalar aynı listeyi yeniden yüklerse PlacesVault bir kez daha dener. Sorun sürerse sıradaki listeye geçebilir ve atlanan listeyi tek başına aktarabilmen için adını gösterir. Liste değiştiğinde, kısmi sonuçta, duraklatmada veya **Durdur → Ayrıntıları atla, kaydet** ile sıra biter. Tamamlanan listeler arşivde kalır. **Aktarma geçmişi** bölümünü kontrol et. Aynı adlı listeleri tek tek aktar.
 
 **Haritada** yakın yerler sayılı gruplar halinde görünür. Tekil iğnelerde varsa kategori emojisi gösterilir. Ayrıntılar için iğneye tıkla.
 
@@ -155,7 +155,7 @@ Arşiv yalnız bu bilgisayardaki Chrome’da durur ve başka bir yere kopyalanma
 
 ### Gizlilik
 
-PlacesVault senden hesap, şifre ya da kişisel bilgi istemez. Geliştiriciye hiçbir veri gelmez; reklam ya da analiz aracı yoktur. Eklenti penceresi açıldığında açık liste olup olmadığı kontrol edilir. Yalnız **Tüm listeleri aktar** seçeneği kayıtlı listeler arasında gezinir. Haritayı açmayı seçersen harita görüntüleri OpenFreeMap’ten indirilir ve bunun için önce onayın sorulur. Yerlerin, notların ve listelerin hiçbir sunucuya gönderilmez. Ayrıntılar [gizlilik politikasında](docs/gizlilik-politikasi.md).
+PlacesVault senden hesap, şifre ya da kişisel bilgi istemez. Geliştiriciye hiçbir veri gelmez; reklam ya da analiz aracı yoktur. Eklentiyi açtıktan sonra düğmeleri ve simgeyi güncellemek için o sekmedeki liste paneli kontrol edilir. Yalnız **Tüm listeleri aktar** seçeneği kayıtlı listeler arasında gezinir. Haritayı açmayı seçersen harita görüntüleri OpenFreeMap’ten indirilir ve bunun için önce onayın sorulur. Yerlerin, notların ve listelerin hiçbir sunucuya gönderilmez. Ayrıntılar [gizlilik politikasında](docs/gizlilik-politikasi.md).
 
 ### Sık sorulanlar
 

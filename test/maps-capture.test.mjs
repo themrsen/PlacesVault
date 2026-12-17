@@ -1145,7 +1145,12 @@ test('batch re-reads one remounted pin, stops on a real switch and bounds retry 
     panel.querySelector('a').textContent = 'İşaretli yer';
     reader.start('job', null, mode === 'wrong' ? 'Other' : 'Favoriler');
     if (mode !== 'wrong') {
-      panel.replaceWith(panel = panel.cloneNode(true));
+      const replacement = panel.cloneNode(true);
+      // jsdom does not carry layout metrics over to the new DOM nodes.
+      replacement.querySelector('section').getBoundingClientRect = scroller.getBoundingClientRect;
+      replacement.querySelector('article').getBoundingClientRect = scroller.firstElementChild.getBoundingClientRect;
+      panel.replaceWith(replacement);
+      panel = replacement;
       if (mode === 'title') panel.querySelector('h1').textContent = 'Other';
       if (mode === 'key') window.history.replaceState(null, '', '/maps/placelists/list/other');
       if (mode === 'cancel' || mode === 'twice') {

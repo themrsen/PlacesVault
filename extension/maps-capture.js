@@ -106,9 +106,9 @@
   // Observe only after the user opens the popup in this document. The toolbar
   // needs a readiness state, never list names, place data or a new host permission.
   function panelState() {
-    const tab = [...document.querySelectorAll('[role="tab"], button[aria-selected]')].find(item =>
-      isRendered(item) && !item.closest('[role="listitem"]') &&
-      (tabText.test(label(item)) || tabText.test(inline(content(item)))));
+    const tab = [...document.querySelectorAll('[role="tab"], button, [role="button"]')].find(item =>
+      (tabText.test(label(item)) || tabText.test(inline(content(item)))) &&
+      isRendered(item) && !item.closest('[role="listitem"]'));
     if (tab && tab.getAttribute('aria-selected') !== 'false') {
       const panel = tab.closest('main, [role="main"]') || document.querySelector('[role="tabpanel"]:not([hidden])');
       if (panel && !panel.querySelector(loaderSelector)) {
@@ -614,7 +614,7 @@
 
   function stillOpen(context, allowPlace = false) {
     const key = listKey();
-    return context.panel.isConnected && inline(content(context.heading)) === context.name && isRendered(context.panel) &&
+    return context.panel.isConnected && context.panel.contains(context.heading) && inline(content(context.heading)) === context.name && isRendered(context.panel) &&
       (key === context.key || (allowPlace && !key && location.pathname.startsWith('/maps/place/')));
   }
 
