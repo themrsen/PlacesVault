@@ -262,3 +262,33 @@ test('a second undo while the first is writing does nothing', async t => {
   await until(() => said(app) === 'Kategorilere ayırma geri alındı.', 'Undo did not finish');
   assert.deepEqual((await app.storage.read()).categories, []);
 });
+
+test('compact categories keep the active item visible and new groups over the limit require opt-in', async t => {
+  const categories = Array.from({ length: 19 }, (_, i) => 'Team ' + (i + 1));
+  const places = [makePlace({ name: 'Office', category: 'Team 19' }), makePlace({ name: 'A', sourceCategory: 'Museum' })];
+  const app = await archive(t, { vault: { places, categories } });
+  const { $, action, fire } = app;
+  assert.equal($('category-nav').children.length, 8);
+  assert.ok($('category-nav').querySelector('[data-name="Team 19"]'));
+  $('category-toggle').click();
+  assert.equal($('category-nav').children.length, 19);
+  $('category-nav').querySelector('[data-name="Team 16"]').click();
+  $('category-toggle').click();
+  assert.equal($('category-nav').children.length, 8);
+  assert.equal($('category-nav').querySelector('[aria-current]').dataset.name, 'Team 16');
+  $('primary-nav').querySelector('[data-view="uncategorized"]').click();
+  $('categorize-page').click();
+  assert.equal($('category-limit-hint').hidden, false);
+  assert.equal($('suggestions-save').disabled, true);
+  const row = $('suggestions-list');
+  const pick = row.querySelector('[data-group-check]');
+  pick.checked = true;
+  fire(pick, 'input');
+  row.querySelector('[data-plan-name]').value = 'Team 1';
+  action('apply-suggestions', $('suggestions-dialog'));
+  await until(() => !$('suggestions-dialog').open, 'Preview did not save');
+  assert.equal((await app.storage.read()).categories.length, 19);
+  assert.match($('health-review-counts').textContent, /Değiştirilen 1/);
+  action('undo-categorize');
+  await until(() => $('health-reviews').hidden, 'Undo must also undo feedback');
+});

@@ -57,6 +57,7 @@
               <button type="button" class="icon-button" data-action="add-category" aria-label="Kategori ekle" title="Kategori ekle"><svg class="icon"><use href="#i-plus"/></svg></button>
             </div>
             <div class="nav-group" id="category-nav"></div>
+            <button type="button" class="category-toggle" id="category-toggle" data-action="toggle-categories" aria-expanded="false" aria-controls="category-nav" hidden></button>
           </section>
           <section class="nav-section" id="list-section" hidden>
             <div class="section-label"><h2><button type="button" class="section-toggle" id="list-toggle" data-action="toggle-lists" aria-expanded="true" aria-controls="list-nav">Kaynak listeler<svg class="icon"><use href="#i-chevron"/></svg></button></h2></div>
@@ -70,6 +71,7 @@
           <button type="button" class="tool-item" id="history-button" data-action="open-history"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg><span class="nav-text">Aktarma geçmişi</span></button>
           <button type="button" class="tool-item help-button" data-action="help"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span class="nav-text">Nasıl çalışır?</span></button>
         </nav>
+        <select id="language" aria-label="Dil"><option value="tr" lang="tr">Türkçe</option><option value="en-US" lang="en-US">English (US)</option></select>
         <button type="button" class="storage-label" id="storage-label" data-action="open-backup" aria-describedby="backup-status-detail" title="Yerlerin hiçbir sunucuya gönderilmez, yalnız bu tarayıcıda durur. Başka bir bilgisayara ya da tarayıcıya taşımak için yedek indir.">
           <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
           <span class="storage-text"><span id="storage-mode">Yalnız bu tarayıcıda</span><small id="backup-status-detail">Henüz yedek yok</small></span>
@@ -354,6 +356,10 @@
           <span class="health-text"><strong id="health-auto-title"></strong><small>PlacesVault’un eski bir sürümü aktarırken atadı</small></span>
           <button type="button" class="button small secondary" data-action="view" data-view="auto" data-name="">Gözden geçir</button>
         </li>
+        <li class="health-row" id="health-reviews" hidden>
+          <span class="health-mark" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+          <span class="health-text"><strong>Yerel kategori önerileri</strong><small id="health-review-counts"></small><small>Yalnızca arşivdeki yerler için onayladığın önerileri kapsar. Doğruluk ölçümü değildir.</small></span>
+        </li>
         <li class="health-row" id="health-uncategorized" hidden>
           <span class="health-mark" aria-hidden="true"><svg class="icon"><use href="#i-sparkle"/></svg></span>
           <span class="health-text"><strong id="health-uncategorized-title"></strong><small id="health-uncategorized-detail"></small></span>
@@ -469,10 +475,11 @@
     <div class="dialog-header"><div class="dialog-heading"><button type="button" class="dialog-back" data-action="back-to-health" hidden><svg class="icon"><use href="#i-arrow"/></svg> Arşiv sağlığı</button><button type="button" class="dialog-return" id="suggestions-ai-back" data-action="back-to-ai" hidden><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg> <span id="suggestions-ai-back-label">Yapay zekanın cevabı</span></button><h2 id="suggestions-title" tabindex="-1">Kategorilere ayır</h2></div><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon"><use href="#i-close"/></svg></button></div>
     <div class="dialog-body">
       <p class="muted" id="suggestions-caption"></p>
+      <p class="field-hint" id="category-limit-hint" hidden>Arşivinde 19 kategoriyi aşacak yeni gruplar işaretlenmedi. İstersen bunları tek tek seçebilir veya mevcut bir kategorinin adını yazabilirsin.</p>
       <ul class="suggestion-groups" id="suggestions-list"></ul>
       <section class="unsure" id="suggestions-unsure" aria-labelledby="unsure-title" hidden>
         <h3 id="unsure-title"><span id="unsure-title-text">Kontrol etmen gerekenler</span> <span class="count-badge" id="unsure-count"></span></h3>
-        <p class="muted field-hint" id="unsure-hint">Google türü olmayan yerlerin kategorisi adlarından ya da liste adlarından tahmin edildi. Doğru bulduğun kategorileri işaretle.</p>
+        <p class="muted field-hint" id="unsure-hint">Bu tahminler yer ve liste adlarına ya da daha önce onayladığın kategorilere dayanıyor. Doğru bulduklarını işaretle.</p>
         <ul class="suggestion-groups" id="unsure-list"></ul>
       </section>
       <p class="form-error" id="suggestions-error" role="status" hidden></p>

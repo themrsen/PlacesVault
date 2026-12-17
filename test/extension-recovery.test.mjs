@@ -39,6 +39,7 @@ test('pause survives worker restart, a different list preserves the draft, and a
     remove: async keys => { for (const key of [keys].flat()) values.delete(key); },
   });
   globalThis.chrome = {
+    i18n: { getMessage: key => key },
     runtime: {
       getURL: path => `chrome-extension://fixture/${path}`,
       onInstalled: { addListener: listener => { onInstall = listener; } },

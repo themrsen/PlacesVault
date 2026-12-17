@@ -1,3 +1,4 @@
+import { msg, uiLocale } from './i18n.mjs';
 const textValue = value => typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
 
 export const fold = value => textValue(value).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ı', 'i');
@@ -142,11 +143,11 @@ export function droppedPin(place) {
 }
 
 export const placeGapFields = Object.freeze({
-  link: { label: 'Harita bağlantısı', missing: place => !directMapLink(place) && !droppedPin(place) },
-  coordinates: { label: 'Koordinat', missing: place => !Number.isFinite(place.latitude) || !Number.isFinite(place.longitude) },
-  rating: { label: 'Google puanı', missing: place => ratingValue(place.rating) === null },
-  reviews: { label: 'Yorum sayısı', missing: place => reviewCountValue(place.reviewCount) === null },
-  category: { label: 'Google kategorisi', missing: place => !textValue(place.sourceCategory) },
+  link: { label: msg('Harita bağlantısı'), missing: place => !directMapLink(place) && !droppedPin(place) },
+  coordinates: { label: msg('Koordinat'), missing: place => !Number.isFinite(place.latitude) || !Number.isFinite(place.longitude) },
+  rating: { label: msg('Google puanı'), missing: place => ratingValue(place.rating) === null },
+  reviews: { label: msg('Yorum sayısı'), missing: place => reviewCountValue(place.reviewCount) === null },
+  category: { label: msg('Google kategorisi'), missing: place => !textValue(place.sourceCategory) },
 });
 
 export function parseRatingLine(value) {
@@ -158,11 +159,11 @@ export function parseRatingLine(value) {
   return rating === null || reviewCount === null ? null : { rating: String(rating), reviewCount: String(reviewCount) };
 }
 
-export const visitStatusLabels = Object.freeze({ planned: 'Planlandı', visited: 'Ziyaret edildi' });
+export const visitStatusLabels = Object.freeze({ planned: msg('Planlandı'), visited: msg('Ziyaret edildi') });
 export const visitStatusValue = value => typeof value === 'string' && Object.hasOwn(visitStatusLabels, value) ? value : '';
 export const sourceStatusLabels = Object.freeze({
-  removed: 'Bu yer artık yok', closed_permanently: 'Kalıcı olarak kapalı',
-  closed_temporarily: 'Geçici olarak kapalı', operational: 'Faaliyette',
+  removed: msg('Bu yer artık yok'), closed_permanently: msg('Kalıcı olarak kapalı'),
+  closed_temporarily: msg('Geçici olarak kapalı'), operational: msg('Faaliyette'),
 });
 const sourceStatusValue = value => {
   const key = textValue(value).toLowerCase();
@@ -186,7 +187,7 @@ export function makePlace(fields) {
   [place.latitude, place.longitude] = exact[0] === null ? coordsInLink(place.mapsUrl) : exact;
   if (!place.name) {
     place.name = place.address || (place.latitude !== null ? `${place.latitude}, ${place.longitude}` : '');
-    if (!place.name && place.mapsUrl) place.name = 'Adsız yer';
+    if (!place.name && place.mapsUrl) place.name = msg('Adsız yer');
   }
   if (!place.name) return null;
 
@@ -211,6 +212,7 @@ export function makePlace(fields) {
     ...(personalTags.length ? { personalTags } : {}),
     ...(visitStatus ? { visitStatus } : {}),
     ...(sourceStatus ? { sourceStatus } : {}),
+    ...((category ? ['kept', 'changed'] : ['removed']).includes(fields.categoryReview) ? { categoryReview: fields.categoryReview } : {}),
     ...(category && fields.categoryNew === true ? { categoryNew: true } : {}),
     ...(!category && fields.categorySuggestionDismissed === true ? { categorySuggestionDismissed: true } : {}),
     ...(myReview.rating !== null || myReview.text ? { myReview } : {}),
@@ -330,15 +332,15 @@ export function parseCsv(input, name, { takeout = false, mapsOnly = false } = {}
     }
   }
   table ||= namesOnly;
-  if (!table) throw new Error('CSV sütunları tanınmadı. Google Takeout veya yer listesi CSV’sini seç.');
+  if (!table) throw new Error(msg('CSV sütunları tanınmadı. Google Takeout veya yer listesi CSV’sini seç.'));
   const rows = csvRows(clean, table.separator);
-  if (!rows) throw new Error('CSV satırlarından birinde kapanmamış tırnak var. Dosyayı düzeltip tekrar seç.');
+  if (!rows) throw new Error(msg('CSV satırlarından birinde kapanmamış tırnak var. Dosyayı düzeltip tekrar seç.'));
 
   const googleList = table.raw.some(value => ['title', 'başlık', 'título', 'titel'].map(fold).includes(fold(value))) &&
     table.raw.some(value => ['url', 'link', 'enlace'].includes(fold(value))) &&
     !table.keys.some(key => ['address', 'latitude', 'city', 'ownCategory'].includes(key));
   if (mapsOnly && (!googleList || !table.keys.includes('note') || !table.keys.includes('comment'))) {
-    throw new Error('Google Kaydedilenler CSV sütunları tanınmadı.');
+    throw new Error(msg('Google Kaydedilenler CSV sütunları tanınmadı.'));
   }
   const places = [];
   const sourceRows = new Map();
@@ -440,7 +442,7 @@ function geoPlace(feature, list, asReview) {
 export function parseJson(input, name, { starred = false, reviews = false } = {}) {
   let data;
   try { data = JSON.parse(input.replace(/^\ufeff/, '')); } catch {
-    throw new Error('JSON dosyası okunamadı.');
+    throw new Error(msg('JSON dosyası okunamadı.'));
   }
   if (data?.format === BACKUP_FORMAT && Array.isArray(data.places)) {
     const places = data.places.map(place => makePlace(place || {})).filter(Boolean);
@@ -454,8 +456,8 @@ export function parseJson(input, name, { starred = false, reviews = false } = {}
     };
   }
   const features = data?.type === 'Feature' ? [data] : data?.features;
-  if (!Array.isArray(features)) throw new Error('PlacesVault yedeği veya GeoJSON konum dosyası seç.');
-  const list = starred ? 'Yıldızlı yerler' : fileLabel(name);
+  if (!Array.isArray(features)) throw new Error(msg('PlacesVault yedeği veya GeoJSON konum dosyası seç.'));
+  const list = starred ? msg('Yıldızlı yerler') : fileLabel(name);
   const places = features.map(feature => geoPlace(feature, list, reviews)).filter(Boolean);
   return { places, categories: [], skipped: features.length - places.length, takeout: starred || reviews };
 }
@@ -541,6 +543,7 @@ export function mergePlace(existing, incoming, { keys, refreshGoogleDetails = fa
   if (!merged.category && !merged.categorySuggestionDismissed && incoming.category) {
     merged.category = incoming.category;
     if (incoming.categoryNew) merged.categoryNew = true;
+    if (incoming.categoryReview) merged.categoryReview = incoming.categoryReview;
   }
   if (!merged.category && incoming.categorySuggestionDismissed) merged.categorySuggestionDismissed = true;
   if (!mapsLink(existing.mapsUrl)) {
@@ -762,7 +765,7 @@ export function exportGpx(places) {
     const name = `<name>${xmlText(place.name)}</name>`;
     const address = place.address ? `<desc>${xmlText(place.address)}</desc>` : '';
     const directLink = directMapLink(place);
-    const link = directLink ? `<link href="${xmlText(directLink)}"><text>Google Haritalar</text></link>` : '';
+    const link = directLink ? msg`<link href="${xmlText(directLink)}"><text>Google Haritalar</text></link>` : '';
     const category = place.category || place.sourceCategory;
     const type = category ? `<type>${xmlText(category)}</type>` : '';
     return `  <wpt lat="${latitude}" lon="${longitude}">${name}${address}${link}${type}</wpt>`;
@@ -788,22 +791,22 @@ export function exportKml(places, title = 'PlacesVault') {
   for (const place of places.filter(hasCoordinates)) groups.set(place.category, [...groups.get(place.category) || [], place]);
   // Categories go in name order with places that have none last. Past the limit,
   // the largest categories keep their own folder and the rest share the last one.
-  const names = [...groups.keys()].sort((left, right) => !left - !right || left.localeCompare(right, 'tr'));
+  const names = [...groups.keys()].sort((left, right) => !left - !right || left.localeCompare(right, uiLocale));
   const kept = names.length <= kmlFolderLimit ? names :
     [...names].sort((left, right) => groups.get(right).length - groups.get(left).length).slice(0, kmlFolderLimit - 1);
-  const folders = names.filter(name => kept.includes(name)).map(name => [name || 'Kategorisiz', groups.get(name), false]);
+  const folders = names.filter(name => kept.includes(name)).map(name => [name || msg('Kategorisiz'), groups.get(name), false]);
   const rest = names.filter(name => !kept.includes(name));
-  if (rest.length) folders.push(['Diğer kategoriler', rest.flatMap(name => groups.get(name)), true]);
+  if (rest.length) folders.push([msg('Diğer kategoriler'), rest.flatMap(name => groups.get(name)), true]);
   const lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<kml xmlns="http://www.opengis.net/kml/2.2">',
     '<Document>', `  <name>${xmlText(title)}</name>`];
   for (const [name, members, mixed] of folders) {
     lines.push('  <Folder>', `    <name>${xmlText(name)}</name>`);
     for (const place of members) {
       const description = [
-        mixed ? `Kategori: ${place.category || 'Kategorisiz'}` : '',
+        mixed ? msg`Kategori: ${place.category || msg('Kategorisiz')}` : '',
         place.address || uniqueLabels([place.city, place.region, place.country]).join(', '),
         ...uniqueLabels([place.note, ...place.sourceNotes.map(note => note.text)]),
-        `Google Haritalar: ${mapTarget(place).url}`, `Apple Haritalar: ${appleMapsLink(place)}`,
+        msg`Google Haritalar: ${mapTarget(place).url}`, msg`Apple Haritalar: ${appleMapsLink(place)}`,
       ].filter(Boolean).join('\n');
       lines.push(`    <Placemark><name>${xmlText(place.name)}</name><description>${xmlText(description)}</description>` +
         `<Point><coordinates>${plainNumber(place.longitude)},${plainNumber(place.latitude)}</coordinates></Point></Placemark>`);

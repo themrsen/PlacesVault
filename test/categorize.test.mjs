@@ -141,7 +141,7 @@ test('category edge cases keep names stable and recognise starred hotel labels',
   assert.equal(renamed.categoryNew, true);
 });
 
-test('longer Google types are read by their head word, and many places of an unknown type make a new category', () => {
+test('longer Google types are read by their head word, and repeated unknown types can only reuse a category', () => {
   const rule = label => categoryPlan({ places: [makePlace({ name: 'Yer', sourceCategory: label })], categories: [] }).groups[0]?.key;
   assert.equal(rule('Arkeoloji müzesi'), 'museums');
   assert.equal(rule('Butik otel'), 'stays');
@@ -158,8 +158,10 @@ test('longer Google types are read by their head word, and many places of an unk
     ['type:sarap imalathanesi', 'Şarap İmalathanesi', '', false, 8],
     ['cafes', 'Kafeler', '☕', true, 2],
   ]);
+  const few = categoryPlan({ places: many('şarap imalathanesi', 7), categories: ['Şarap İmalathanesi'] });
+  assert.equal(few.groups.length, 0, 'Too few examples to default to an arbitrary existing group');
   const fresh = categoryPlan({ places: many('şarap imalathanesi', 8), categories: [] });
-  assert.deepEqual([fresh.groups[0].name, fresh.groups[0].isNew], ['Şarap imalathanesi', true]);
+  assert.deepEqual(fresh.groups, [], 'Volume alone must not create another sidebar category');
 });
 
 test('category names get an emoji: built-in ones their own, others from their words, then from the rules', () => {

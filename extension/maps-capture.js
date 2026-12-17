@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (globalThis.placesVaultMaps?.version === 9) return;
+  if (globalThis.placesVaultMaps?.version === 12) return;
 
   const cardButtons = 'button.SMP2wb, button[data-place-id]';
   const cardRoots = '.BsJqK, .Nv2PK, [role="listitem"]';
@@ -69,6 +69,181 @@
       const knownList = heading.matches(knownHeading) && (key || hasCards || count !== null);
       if (!knownList && !(key && hasCards) && !(hasListControls && count !== null)) continue;
       return { panel, heading, name: inline(content(heading)), key, expected: count };
+    }
+    return null;
+  }
+
+  // Navigate only after the explicit batch action. Never click a place's Save toggle,
+  // the overflow menu, or an arbitrary link. Re-resolve rows after every navigation.
+  const listName = () => activeList()?.name || '';
+  const tabText = /^(lists|listeler|listas)$/iu;
+  const savedText = /^(saved|kaydedildi|kaydedilenler|guardado|guardados)$/iu;
+  const rowMeta = /^(?:(?:gizli|özel|paylaşılan|herkese açık|private|shared|public|privad[ao]|compartid[ao]|públic[ao])(?:\s*[·•].*)?|[\d.,\s]+\s*(?:yer|places?|sitios?|lugares?))$/iu;
+
+  function panelRows(panel) {
+    const rows = new Map();
+    const selector = '[role="listitem"], [role="button"], button, a[href*="/maps/placelists/list/"], .fontHeadlineSmall, .fontTitleMedium, .fontBodyMedium';
+    for (const item of panel.querySelectorAll(selector)) {
+      if (!isRendered(item) || item.closest('[role="menu"], [aria-haspopup], [aria-disabled="true"], [disabled]')) continue;
+      let root = item;
+      for (let depth = 0; depth < 4 && root !== panel; depth++, root = root.parentElement) {
+        const lines = (root.innerText || content(root)).split('\n').map(inline).filter(Boolean);
+        const index = lines.findIndex(line => rowMeta.test(line));
+        if (index < 1 || lines.filter(line => rowMeta.test(line)).length !== 1) continue;
+        const name = lines[index - 1];
+        const control = [...root.querySelectorAll('button:not([aria-haspopup], [disabled])')].find(button =>
+          isRendered(button) && (button.matches('.SMP2wb') || label(button) === name)) || item;
+        if (!control.matches('.SMP2wb') && label(control) !== name &&
+          (label(control) || !inline(content(control)).includes(name))) break;
+        if ([...rows.keys()].some(row => row.contains(root) || root.contains(row))) break;
+        rows.set(root, { name, control });
+        break;
+      }
+    }
+    return [...rows.values()];
+  }
+
+  // Observe only after the user opens the popup in this document. The toolbar
+  // needs a readiness state, never list names, place data or a new host permission.
+  function panelState() {
+    if (current?.progress && !current.result) return 'none';
+    const tab = [...document.querySelectorAll('[role="tab"], button, [role="button"]')].find(item =>
+      (tabText.test(label(item)) || tabText.test(inline(content(item)))) &&
+      isRendered(item) && !item.closest('[role="listitem"]'));
+    if (tab && tab.getAttribute('aria-selected') !== 'false') {
+      const panel = tab.closest('main, [role="main"]') || document.querySelector('[role="tabpanel"]:not([hidden])');
+      if (panel && !panel.querySelector(loaderSelector)) {
+        const rows = panelRows(panel);
+        if (rows.length) return new Set(rows.map(row => row.name)).size === rows.length ? 'lists' : 'duplicate';
+      }
+      return 'none';
+    }
+    const list = activeList();
+    return list && (list.expected === 0 || cardItems(list.panel).length) ? 'list' : 'none';
+  }
+
+  let observer;
+  let previousState;
+  function watchPanel() {
+    function refresh(state = panelState()) {
+      if (state !== previousState) {
+        previousState = state;
+        chrome.runtime.sendMessage({ type: 'maps-panel', state }).catch(() => observer.disconnect());
+      }
+      return state;
+    }
+    if (!observer) {
+      window.addEventListener('pagehide', () => refresh('none'));
+      window.addEventListener('pageshow', () => refresh());
+      let scheduled = false;
+      observer = new MutationObserver(() => {
+        if (scheduled) return;
+        scheduled = true;
+        setTimeout(() => {
+          scheduled = false;
+          if (!chrome.runtime.id) observer.disconnect();
+          else refresh();
+        }, 400);
+      });
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true,
+        attributeFilter: ['aria-selected', 'aria-hidden', 'hidden', 'aria-busy'] });
+    }
+    return refresh();
+  }
+
+  // Maps has separate place and list panes. The rail can be hidden or inert
+  // while either is open. Use the list's Back button before retrying Saved.
+  // Never run browser Back blindly, especially after inspecting place cards.
+  const backLabel = /^(?:back|go back|back to (?:saved|lists)|geri|geri dön|listelere dön|atrás|volver)$/iu;
+  const closeLabel = /^(?:close|close details|kapat|cerrar)$/iu;
+  let overview;
+  async function returnToLists(job) {
+    const list = activeList();
+    const detail = openDetails(list);
+    if (detail) {
+      const close = [...detail.pane.querySelectorAll('button[aria-label]')].find(item => isRendered(item) && closeLabel.test(label(item)));
+      if (close) {
+        close.click();
+        await pause(450);
+      }
+    }
+    if (job.cancelled || !activeList()) return;
+    const back = [...document.querySelectorAll('button[aria-label], [role="button"][aria-label]')].find(item =>
+      isRendered(item) && backLabel.test(label(item)) && !item.closest('[role="dialog"], [role="menu"], [data-place-details]'));
+    if (back) {
+      back.click();
+      await pause(650);
+    }
+    if (job.cancelled || !activeList() || !overview) return;
+    // Only revisit the exact same-document entry seen immediately before opening a list.
+    const nav = globalThis.navigation;
+    if (nav.entries().some(entry => entry.sameDocument && entry.key === overview.key && entry.url === overview.url &&
+        entry.index < nav.currentEntry.index)) {
+      nav.traverseTo(overview.key).finished.catch(() => {});
+      await pause(650);
+    }
+  }
+
+  async function savedLists(id, title) {
+    const job = { id, cancelled: false };
+    current = job;
+    if (!title) overview = null;
+    await returnToLists(job);
+    let opened = false;
+    let selected = false;
+    let last = '';
+    let stable = 0;
+    for (let attempt = 0; attempt < 48 && !job.cancelled; attempt++) {
+      const buttons = [...document.querySelectorAll('button, [role="button"], [role="tab"]')].filter(isRendered);
+      const matches = pattern => button => pattern.test(label(button)) || pattern.test(inline(content(button)));
+      const tab = buttons.find(button => matches(tabText)(button) && !button.closest('[role="listitem"]'));
+      if (!tab && !opened) {
+        const saved = buttons.find(button => matches(savedText)(button) &&
+          !button.matches('[aria-pressed], [aria-checked], [aria-haspopup]') &&
+          !button.closest('[data-place-details], [role="dialog"], [role="menu"]') &&
+          (button.closest('nav, [role="navigation"], [role="menubar"], [role="toolbar"], .wo1ice') ||
+            (!button.closest('main, [role="main"], [role="dialog"]') && label(button) && button.matches('button[jsaction]'))));
+        if (saved) {
+          opened = true;
+          saved.click();
+        }
+      } else if (tab && tab.getAttribute('aria-selected') === 'false' && !selected) {
+        selected = true;
+        tab.click();
+      } else if (tab) {
+        const panel = tab.closest('main, [role="main"]') || document.querySelector('[role="tabpanel"]:not([hidden])');
+        if (panel && !panel.querySelector(loaderSelector)) {
+          const rows = panelRows(panel);
+          const names = rows.map(row => row.name);
+          const signature = JSON.stringify(names);
+          const scroll = scrollerFor(panel);
+          scroll.scrollTop = scroll.scrollHeight;
+          stable = signature === last ? stable + 1 : 0;
+          last = signature;
+          if (stable >= 3 && names.length) {
+            if (new Set(names).size !== names.length) return null;
+            if (!title) return names;
+            const target = rows.find(row => row.name === title);
+            if (!target) return null;
+            overview = globalThis.navigation?.currentEntry;
+            target.control.click();
+            // Maps can update the heading before replacing the old list key or panel.
+            let previous;
+            let settled = 0;
+            for (let wait = 0; wait < 32 && !job.cancelled; wait++) {
+              await pause(220);
+              const list = activeList();
+              if (list?.name === title && previous?.panel === list.panel &&
+                  previous.key === list.key && previous.expected === list.expected) {
+                if (++settled >= 3) return true;
+              } else settled = 0;
+              previous = list;
+            }
+            return null;
+          }
+        }
+      }
+      await pause(250);
     }
     return null;
   }
@@ -440,7 +615,7 @@
 
   function stillOpen(context, allowPlace = false) {
     const key = listKey();
-    return context.panel.isConnected && inline(content(context.heading)) === context.name && isRendered(context.panel) &&
+    return context.panel.isConnected && context.panel.contains(context.heading) && inline(content(context.heading)) === context.name && isRendered(context.panel) &&
       (key === context.key || (allowPlace && !key && location.pathname.startsWith('/maps/place/')));
   }
 
@@ -774,7 +949,10 @@
     applyOpenDetails(records, initialDetail);
     applyOpenDetails(records, openDetails(context));
     await addListData(context, records, job);
-    const queue = [...records].filter(row => row.fields.sourceStatus !== 'removed' && !row.listData && (row.hasOpener || row.detailRead))
+    // Pick up types from cards already needed for locations. Never open
+    // an extra card solely because Maps omitted a type.
+    const queue = [...records].filter(row => row.fields.sourceStatus !== 'removed' &&
+      !row.listData && (row.hasOpener || row.detailRead))
       .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
     let detailStop = '';
     let failures = 0;
@@ -982,11 +1160,36 @@
     }
   }
 
-  function start(id, draft) {
+  // A freshly opened list can be remounted as Maps recenters on its first
+  // pin. Discard the old DOM and retry once only for the same verified list.
+  async function readBatchList(job, title) {
+    const first = activeList();
+    if (first?.name !== title) return { error: 'list-changed' };
+    const matches = () => {
+      const list = activeList();
+      return list?.name === title && list.key === first.key;
+    };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = await collect(job);
+      if (result.error !== 'list-changed' || job.pauseRequested || job.finishRequested) return result;
+      await pause(650);
+      if (job.cancelled) return { error: 'cancelled' };
+      if (!matches()) return result;
+    }
+    return { error: 'unstable-list' };
+  }
+
+  function start(id, draft, title) {
     if (current) current.cancelled = true;
     const job = { id, cancelled: false, finishRequested: false, progress: { found: 0, expected: null, waiting: false, stage: 'loading' }, result: null };
     current = job;
-    void collect(job, draft).then(result => { job.result = result; }, () => { job.result = { error: 'list-not-readable' }; });
+    if (observer) watchPanel();
+    void (title ? readBatchList(job, title) : collect(job, draft))
+      .catch(() => ({ error: 'list-not-readable' }))
+      .then(result => {
+        job.result = result;
+        if (observer) watchPanel();
+      });
   }
 
   function status(id, includeCheckpoint) {
@@ -1011,5 +1214,5 @@
     return true;
   }
 
-  globalThis.placesVaultMaps = { version: 9, start, status, cancel, finishEarly, pauseReading };
+  globalThis.placesVaultMaps = { version: 12, listName, watchPanel, savedLists, start, status, cancel, finishEarly, pauseReading };
 })();

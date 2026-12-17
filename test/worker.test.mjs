@@ -35,6 +35,7 @@ async function worker(t, { local = {}, session = {}, options = {} } = {}) {
     cancel() {}, finishEarly: () => true, pauseReading: () => true,
   };
   const chrome = {
+    i18n: { getMessage: key => key },
     runtime: {
       getURL: path => `${origin}${path}`,
       getContexts: async () => [],
@@ -104,6 +105,7 @@ test('worker routes only popup messages, installs context menus, and cleans up Q
   assert.equal(menus.length, 0);
   delete chrome.runtime.lastError;
   boot.install();
+  assert.deepEqual(menus.map(menu => menu.title), ['fromSelection', 'fromLink']);
   assert.deepEqual(menus.map(menu => menu.id), ['placesvault-add-selection', 'placesvault-add-link']);
   boot.click({ menuItemId: 'unrelated' });
   boot.click({ menuItemId: 'placesvault-add-selection', selectionText: '  ' });
@@ -178,8 +180,9 @@ test('worker saves a receipt when the archive changed but cross-tab notification
   assert.equal(saved.places[0].name, 'Park');
   const receipt = (await send('capture-status')).status;
   assert.equal(receipt.added, 1);
+  assert.equal(receipt.typesFromCards, 1);
   assert.equal(receipt.canResume, true);
-  assert.match(receipt.message, /Konum okuma yarıda bırakıldı/);
+  assert.match(receipt.message, /Ayrıntıları okuma yarıda bırakıldı/);
   assert.equal(receipt.attention, false, 'A pass the person stopped is not a warning');
 });
 
@@ -434,4 +437,100 @@ test('reading a list again says what changed since the last time: nothing, or pl
   assert.equal(receipt.closed, 1);
   assert.doesNotMatch(receipt.message, /değişiklik yok/);
   assert.match(receipt.message, /Haritalar’da kapanan yerleri Arşiv sağlığı listeler\./);
+});
+
+test('batch commits each list separately including empty lists and merges shared places only once', async t => {
+  const { reader, send, storage, entered, when, current } = await worker(t);
+  const names = ['Tea', 'Empty', 'Walks'];
+  let name;
+  reader.savedLists = (_, title) => title ? Boolean(name = title) : names;
+  reader.status = () => ({ result: { name, key: name, listId: name, expected: name === 'Empty' ? 0 : 1,
+    rows: name === 'Empty' ? [] : [{ name: 'Cafe', mapsUrl: 'https://maps.google.com/?cid=1' }] } });
+  assert.equal((await send('start-capture-all')).ok, true);
+  await when(s => s?.phase === 'done', 'batch incomplete');
+  assert.deepEqual(current().batch, { completed: 3, total: 3, added: 1 });
+  assert.equal(new Set(entered.map(([id]) => id)).size, 3);
+  const saved = JSON.parse(storage.get('placesvault-v1'));
+  assert.equal(saved.importHistory.length, 3);
+  assert.deepEqual(saved.places[0].lists.sort(), ['Tea', 'Walks']);
+});
+
+test('a batch stops before reading an unexpected or inaccessible list and retains earlier saves', async t => {
+  const { reader, when, send, current, storage } = await worker(t);
+  reader.savedLists = () => { throw Error(); };
+  await send('start-capture-all');
+  await when(s => s.phase === 'error', 'missing panel');
+  assert.match(current().message, /Listeler okunamadı/);
+  reader.savedLists = (_, title) => title ? false : ['Tea'];
+  await send('start-capture-all');
+  await when(s => s.phase === 'error', 'inaccessible row');
+  reader.savedLists = (_, title) => title ? true : ['Tea', 'Other'];
+  reader.status = () => ({ result: { name: 'Tea', expected: 0, rows: [] } });
+  await send('start-capture-all');
+  await when(s => s.phase === 'error', 'wrong title');
+  assert.equal(current().batch.completed, 1);
+  assert.equal(JSON.parse(storage.get('placesvault-v1')).importHistory.length, 1);
+  reader.status = () => ({ result: { name: 'Tea', expected: 2, rows: [{ name: 'Cafe' }] } });
+  await send('start-capture-all');
+  await when(s => s.phase === 'partial', 'partial import');
+  assert.equal(current().batch.completed, 0);
+  reader.status = () => ({ result: { paused: checkpoint } });
+  await send('start-capture-all');
+  await when(s => s.phase === 'paused', 'paused batch');
+  assert.equal((await send('start-capture-all')).ok, false);
+});
+
+test('cancellation while discovering or opening a list never starts the reader', async t => {
+  const { reader, send, when, entered, chrome } = await worker(t);
+  const run = chrome.scripting.executeScript;
+  for (const stage of ['panel', 'before', 'after']) {
+    chrome.scripting.executeScript = async request => {
+      if (request.func?.toString().includes('savedLists')) {
+        const opening = Boolean(request.args[1]);
+        if (opening === (stage === 'after')) await send('cancel-capture');
+        return [{ result: stage === 'panel' ? null : ['Tea'] }];
+      }
+      return run(request);
+    };
+    await send('start-capture-all');
+    await when(s => s.phase === 'cancelled', 'cancel navigation');
+  }
+  assert.equal(entered.length, 0);
+});
+
+test('only the Maps top frame controls its own green readiness badge', async t => {
+  const { chrome, boot } = await worker(t);
+  const badges = [];
+  chrome.action = {
+    setBadgeBackgroundColor: async data => badges.push(data),
+    setBadgeText: async data => badges.push(data),
+  };
+  const sender = { url: online, frameId: 0, tab: { id: 8 } };
+  for (const state of ['lists', 'list', 'none']) {
+    await new Promise(resolve => assert.equal(boot.message({ type: 'maps-panel', state, tabId: 2 }, sender, resolve), true));
+  }
+  assert.deepEqual(badges.map(entry => entry.tabId), [8, 8, 8, 8, 8]);
+  assert.deepEqual(badges.map(entry => entry.text ?? entry.color), ['#146C43', '✓', '#146C43', '✓', '']);
+  for (const change of [{ frameId: 2 }, { tab: null }, { url: 'https://example.com' }]) {
+    assert.equal(boot.message({ type: 'maps-panel' }, { ...sender, ...change }, () => {}), false);
+  }
+});
+
+test('seven lists continue after an unstable third list without saving or counting it', async t => {
+  const { reader, send, storage, when, current } = await worker(t);
+  const names = ['One', 'Two', 'Favoriler', 'Four', 'Five', 'Six', 'Seven'];
+  let title;
+  reader.start = (_, draft, name) => { title = name; };
+  reader.savedLists = (_, name) => name ? true : names;
+  reader.status = () => ({ result: title === 'Favoriler' ? { error: 'unstable-list' } :
+    { name: title, listId: title, expected: 0, rows: [] } });
+  await send('start-capture-all');
+  await when(s => s?.phase === 'done', 'did not reach final list');
+  assert.equal(current().name, 'Seven');
+  assert.deepEqual(current().batch, { completed: 6, total: 7, added: 0, skipped: ['Favoriler'] });
+  assert.equal(JSON.parse(storage.get('placesvault-v1')).importHistory.length, 6);
+  names.splice(3);
+  await send('start-capture-all');
+  await when(s => s?.phase === 'error', 'unstable last list');
+  assert.deepEqual(current().batch.skipped, ['Favoriler']);
 });

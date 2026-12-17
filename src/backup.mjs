@@ -1,3 +1,4 @@
+import { uiLocale } from './i18n.mjs';
 import { BACKUP_FORMAT, categoryIconsValue, deletedPlaces, timestampValue, uniqueLabels } from './places.mjs';
 import { mergeImportHistory } from './history.mjs';
 
@@ -6,7 +7,7 @@ export const autoBackupInterval = 7 * day;
 // A week without a backup is the point where the archive starts to warn.
 export const backupWarningAge = 7 * day;
 export const backupFolder = 'PlacesVault';
-const relativeTime = new Intl.RelativeTimeFormat('tr', { numeric: 'auto' });
+const relativeTime = new Intl.RelativeTimeFormat(uiLocale, { numeric: 'auto' });
 
 export function backupSettings(vault) {
   const lastAt = timestampValue(vault.backup?.lastAt);
@@ -20,7 +21,7 @@ export function backupContent(vault, now = Date.now()) {
     ...(Object.keys(categoryIcons).length ? { categoryIcons } : {}) }, null, 2);
 }
 
-export const backupFileName = (now = Date.now()) => `PlacesVault-yedek-${new Date(now).toISOString().slice(0, 10)}.json`;
+export const backupFileName = (now = Date.now()) => `PlacesVault-${uiLocale === 'tr' ? 'yedek' : 'backup'}-${new Date(now).toISOString().slice(0, 10)}.json`;
 
 export function backupAge(lastAt, now = Date.now()) {
   const days = Math.floor(Math.max(0, now - lastAt) / day);

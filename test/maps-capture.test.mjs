@@ -942,3 +942,235 @@ test('renamed places pair up by their place in the list order', () => {
   applyListData(new Set(partial), [place('Alpha', 1), place('Beta', 2), place('Missing', 3, 6)]);
   assert.deepEqual(filled(partial), [1, 2, null], 'A conflicting place ID is never paired');
 });
+
+async function panelAction(fixture, title = '') {
+  let answer;
+  const result = fixture.reader.savedLists('panel', title).then(value => { answer = value; });
+  await fixture.advanceUntil(() => answer !== undefined);
+  await result;
+  return answer;
+}
+
+test('Saved navigation opens Lists and reads only visible named rows, including empty and unnumbered lists', async t => {
+  const f = fixture(t);
+  const { reader, window } = f;
+  const body = window.document.body;
+  assert.equal(reader.listName(), 'Weekend');
+  body.innerHTML = '<nav><button aria-pressed="true">Saved</button><button aria-label="Kaydedildi"></button></nav>';
+  assert.equal(reader.listName(), '');
+  body.querySelector('button').onclick = () => assert.fail('place toggle');
+  body.querySelector('[aria-label]').onclick = () => {
+    body.innerHTML = '<main><button role="tab" aria-selected="false">Listeler</button></main>';
+    body.querySelector('button').onclick = event => {
+      event.target.setAttribute('aria-selected', 'true');
+      body.querySelector('main').insertAdjacentHTML('beforeend',
+        '<button>Yeni liste</button><button hidden>Hidden\nPrivate</button><button aria-haspopup="menu">Options</button>' +
+        '<div role="listitem"><button class="SMP2wb"></button>Tea\nGizli ·40 yer</div>' +
+        '<button>Empty\nPaylaşılan · 0 yer</button><button>Stars\nGizli</button>' +
+        '<div role="listitem"><button aria-label="Beaches"></button>Beaches\nPrivate · 12 places</div>' +
+        '<button aria-label="Options">Edit\nPrivate</button>');
+    };
+  };
+  assert.deepEqual([...(await panelAction(f))], ['Tea', 'Empty', 'Stars', 'Beaches']);
+  assert.equal(await panelAction(f, 'Removed'), null);
+  assert.equal(await panelAction(f, 'Stars'), null);
+  body.querySelector('.SMP2wb').onclick = () => { body.innerHTML = '<main><h1 data-list-title>Tea</h1><h2 data-list-count="0"></h2></main>'; };
+  assert.equal(await panelAction(f, 'Tea'), true);
+});
+
+test('missing, busy, duplicate and cancelled Saved panels fail closed', async t => {
+  const f = fixture(t, { hasList: false });
+  const body = f.window.document.body;
+  assert.equal(await panelAction(f), null);
+  body.innerHTML = '<button jsaction="open" aria-label="Saved"></button>';
+  assert.equal(await panelAction(f), null);
+  body.innerHTML = '<button role="tab">Lists</button>';
+  assert.equal(await panelAction(f), null);
+  body.innerHTML += '<section role="tabpanel"><button>Trip\n3 places</button><button>Trip\nShared</button></section>';
+  assert.equal(await panelAction(f), null);
+  body.querySelector('section').innerHTML = '<button>Ruta\nPrivada · 1 sitio</button>';
+  body.querySelector('section button').innerText = 'Ruta\nPrivada · 1 sitio';
+  assert.deepEqual([...(await panelAction(f))], ['Ruta']);
+  body.querySelector('section').innerHTML = '<span role="progressbar"></span>';
+  const job = panelAction(f);
+  f.reader.cancel('panel');
+  assert.equal(await job, null);
+});
+
+test('a missing location also fills the type without visiting other rows', async t => {
+  const places = [1, 2].map(id => ['Place ' + id, 40 + id / 10, -3, ['1', String(id)]]);
+  const { reader, scroller, readResult, window } = fixture(t, { count: 2, listData: {
+    entries: [pageAddress], respond: () => reply(listResponse('fixture', places.slice(1))),
+  } });
+  scroller.querySelector('[data-category]').remove();
+  scroller.querySelector('button').addEventListener('click', () => {
+    window.document.querySelector('[data-place-details]').insertAdjacentHTML('beforeend', '<button class="DkEaL">Bookstore</button>');
+  });
+  reader.start('job');
+  const result = await readResult();
+  assert.equal(result.detailsRead, 1);
+  assert.deepEqual(result.rows.map(row => [row.latitude, row.sourceCategory, row.categoryLabelSource]),
+    [[undefined, 'Bookstore', 'details'], [40.2, 'Cafetería', 'list']]);
+});
+
+test('batch leaves an empty list through Back and closes a split detail pane before the next list', async t => {
+  const f = fixture(t, { hasList: false });
+  const { window } = f;
+  const body = window.document.body;
+  const actions = [];
+  function panel() {
+    body.innerHTML = '<main><button role="tab">Lists</button><button>Empty\nPrivate · 0 places</button>' +
+      '<button>Hills\nShared · 1 place</button><button>Sea\nPrivate</button></main>';
+    for (const button of body.querySelectorAll('button:not([role])')) button.onclick = () => {
+      const title = button.textContent.split('\n')[0];
+      actions.push(title);
+      body.innerHTML = '<button aria-label="Back"></button><main><h1 data-list-title>' + title + '</h1><h2 data-list-count="0"></h2></main>';
+      body.querySelector('button').onclick = () => { actions.push('Back'); panel(); };
+    };
+  }
+  panel();
+  assert.equal(await panelAction(f, 'Empty'), true);
+  assert.equal(await panelAction(f, 'Hills'), true);
+  window.history.replaceState(null, '', '/maps/place/Point');
+  body.insertAdjacentHTML('beforeend', '<main data-place-details><h1>Point</h1><button aria-label="Saved"></button><button aria-label="Kapat"></button></main>');
+  body.querySelector('[aria-label="Saved"]').onclick = () => assert.fail('place action');
+  body.querySelector('[aria-label="Kapat"]').onclick = event => {
+    actions.push('Close');
+    event.target.parentElement.remove();
+  };
+  assert.equal(await panelAction(f, 'Sea'), true);
+  assert.deepEqual(actions, ['Empty', 'Back', 'Hills', 'Close', 'Back', 'Sea']);
+});
+
+test('batch can recover the verified Lists entry when Maps has no usable Back control', async t => {
+  const f = fixture(t, { hasList: false });
+  const { window } = f;
+  const body = window.document.body;
+  const entry = { index: 4, key: 'root', sameDocument: true, url: window.location.href };
+  let traversals = 0;
+  let mode = 'ok';
+  const nav = {
+    currentEntry: entry,
+    entries: () => [{ ...entry, sameDocument: false }, { ...entry, key: 'wrong' }, { ...entry, url: 'other' }, entry],
+    traverseTo(key) {
+      traversals++;
+      assert.equal(key, 'root');
+      if (mode === 'ok') panel();
+      return { finished: mode === 'ok' ? Promise.resolve() : Promise.reject(Error()) };
+    },
+  };
+  Object.defineProperty(window, 'navigation', { value: nav, configurable: true });
+  function panel() {
+    nav.currentEntry = entry;
+    body.innerHTML = '<main><button role="tab">Listeler</button><button>First\nGizli</button><button>Second\nGizli</button></main>';
+    body.querySelectorAll('button:not([role])').forEach(button => button.onclick = () => {
+      body.innerHTML = '<main><h1 data-list-title>' + button.textContent.split('\n')[0] + '</h1><h2 data-list-count="0"></h2></main>';
+      nav.currentEntry = { index: 5 };
+    });
+  }
+  panel();
+  assert.equal(await panelAction(f, 'First'), true);
+  assert.equal(await panelAction(f, 'Second'), true);
+  assert.equal(traversals, 1);
+  nav.currentEntry.index = 4;
+  assert.equal(await panelAction(f, 'First'), null);
+  assert.equal(traversals, 1);
+  nav.currentEntry.index = 5;
+  mode = 'fail';
+  assert.equal(await panelAction(f, 'First'), null);
+  assert.equal(traversals, 2);
+});
+
+test('standard import skips missing types when bulk coordinates are available', async t => {
+  const { reader, scroller, readResult } = fixture(t, { count: 1, listData: {
+    entries: [pageAddress], respond: () => reply(listResponse('fixture', [['Place 1', 42, -3, ['1', '1']]])),
+  } });
+  scroller.querySelector('[data-category]').remove();
+  reader.start('job');
+  const result = await readResult();
+  assert.equal(result.detailsRead, 0);
+  assert.equal(result.rows[0].latitude, 42);
+});
+
+test('the tab reports only readiness, reacts to panel changes and clears the badge on exit', async t => {
+  const { reader, window, pending } = fixture(t);
+  const sent = [];
+  window.chrome = { runtime: { id: 'tab', sendMessage: async message => { sent.push(message); } } };
+  const main = window.document.querySelector('main');
+  assert.equal(reader.watchPanel(), 'list');
+  assert.equal(reader.watchPanel(), 'list');
+  assert.equal(sent.length, 1);
+  assert.deepEqual(Object.keys(sent[0]), ['type', 'state']);
+  main.innerHTML = '<button role="tab" aria-selected="true">Lists</button>';
+  await new Promise(resolve => setImmediate(resolve));
+  main.append(' ');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(pending.length, 1);
+  pending.shift().callback();
+  assert.equal(sent.at(-1).state, 'none');
+  main.innerHTML += '<button>One\nPrivate</button>';
+  assert.equal(reader.watchPanel(), 'lists');
+  main.innerHTML += '<button>One\nShared</button>';
+  assert.equal(reader.watchPanel(), 'duplicate');
+  main.querySelector('[role]').setAttribute('aria-selected', 'false');
+  assert.equal(reader.watchPanel(), 'none');
+  main.innerHTML = '<button role="tab">Listeler</button><button>Tek\nGizli</button>';
+  assert.equal(reader.watchPanel(), 'lists');
+  window.dispatchEvent(new window.Event('pagehide'));
+  assert.equal(sent.at(-1).state, 'none');
+  window.dispatchEvent(new window.Event('pageshow'));
+  assert.equal(sent.at(-1).state, 'lists');
+  main.innerHTML = '<h1 data-list-title>Trip</h1><h2 data-list-count="0"></h2>';
+  assert.equal(reader.watchPanel(), 'list');
+  reader.start('ready');
+  assert.equal(sent.at(-1).state, 'none');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(sent.at(-1).state, 'list');
+  main.querySelector('h2').dataset.listCount = '2';
+  assert.equal(reader.watchPanel(), 'none');
+  await new Promise(resolve => setImmediate(resolve));
+  window.chrome.runtime.id = '';
+  pending.shift().callback();
+});
+
+test('readiness handles a tab disappearing during messaging', async t => {
+  const { window, reader } = fixture(t, { hasList: false });
+  window.chrome = { runtime: { sendMessage: async () => { throw Error('closed'); } } };
+  window.document.body.innerHTML = '<button role="tab">Lists</button><section role="tabpanel"><span aria-busy="true"></span></section>';
+  assert.equal(reader.watchPanel(), 'none');
+  await new Promise(resolve => setImmediate(resolve));
+});
+
+test('batch re-reads one remounted pin, stops on a real switch and bounds retry attempts', async t => {
+  for (const mode of ['once', 'twice', 'title', 'key', 'cancel', 'wrong']) {
+    const { reader, window, scroller, readResult, advanceUntil } = fixture(t, { count: 1, opening: false });
+    let panel = scroller.parentElement;
+    panel.querySelector('h1').textContent = 'Favoriler';
+    panel.querySelector('a').textContent = 'İşaretli yer';
+    reader.start('job', null, mode === 'wrong' ? 'Other' : 'Favoriler');
+    if (mode !== 'wrong') {
+      const replacement = panel.cloneNode(true);
+      // jsdom does not carry layout metrics over to the new DOM nodes.
+      replacement.querySelector('section').getBoundingClientRect = scroller.getBoundingClientRect;
+      replacement.querySelector('article').getBoundingClientRect = scroller.firstElementChild.getBoundingClientRect;
+      panel.replaceWith(replacement);
+      panel = replacement;
+      if (mode === 'title') panel.querySelector('h1').textContent = 'Other';
+      if (mode === 'key') window.history.replaceState(null, '', '/maps/placelists/list/other');
+      if (mode === 'cancel' || mode === 'twice') {
+        await advanceUntil(() => window.Date.now() >= 235);
+        if (mode === 'cancel') reader.cancel('job');
+        else {
+          await advanceUntil(() => window.Date.now() >= 885);
+          panel.replaceWith(panel.cloneNode(true));
+        }
+      }
+    }
+    const result = await readResult();
+    if (mode === 'once') {
+      assert.equal(result.name, 'Favoriler');
+      assert.equal(result.rows.length, 1);
+      assert.equal(result.rows[0].name, 'İşaretli yer');
+    } else assert.equal(result.error, mode === 'twice' ? 'unstable-list' : mode === 'cancel' ? 'cancelled' : 'list-changed', mode);
+  }
+});

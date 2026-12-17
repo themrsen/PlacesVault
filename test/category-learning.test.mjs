@@ -75,3 +75,71 @@ test('places being decided now do not teach themselves, and the whole-archive pr
     [['Sağlık Hizmetleri', ['Northgate']]], 'The toy shop, a kind the list never held, gets no proposal');
   assert.equal(categoryPlan({ places: [makePlace({ name: 'Yer', sourceCategory: 'Ortopedi kliniği' })], categories: [] }).groups[0].key, 'health');
 });
+
+test('personal evidence suggests unknown types and words only for review', () => {
+  const known = ['Uno', 'Due', 'Tre'].map(name => settled('Tramonto ' + name, 'Evenings'));
+  const services = ['North', 'South', 'West'].map(name => settled(name, 'Errands', { sourceCategory: 'Dry cleaner' }));
+  const places = [makePlace({ name: 'Tramonto Roma' }), makePlace({ name: 'Clean', sourceCategory: 'Dry cleaner' })];
+  const plan = categoryPlan({ places: [...known, ...services, ...places], categories: ['Evenings', 'Errands'] });
+  assert.equal(plan.groups.length, 0);
+  assert.deepEqual(places.map(p => proposedCategory(plan, p.id)), ['Evenings', 'Errands']);
+  assert.deepEqual([...plan.learnedIds], places.map(p => p.id));
+  assert.equal(places[0].category, '');
+  const conflict = makePlace({ name: 'Tramonto Coffee', lists: ['Restaurants'] });
+  assert.deepEqual(decide(known, [conflict]), [''], 'A familiar word cannot settle a name/list conflict');
+  const target = places.slice(0, 1);
+  assert.deepEqual(decide([...known.slice(0, 2), known[0], settled('Tramonto Quattro', 'Evenings', { categoryNew: true }),
+    settled('***', 'Evenings')], target), ['']);
+  assert.deepEqual(decide([...known, settled('Tramonto Uno', 'Work')], target), ['']);
+  assert.deepEqual(decide(known, [
+    makePlace({ name: 'Tramonto', city: 'Tramonto' }), makePlace({ name: 'Tramonto', sourceCategory: 'Food' }),
+    makePlace({ name: 'Tramonto', sourceCategory: 'Dry cleaner' }), makePlace({ name: 'Tramonto', sourceCategory: 'Hospital' }),
+    makePlace({ name: 'Tramonto', categorySuggestionDismissed: true }),
+  ]), ['', '', '', 'Sağlık Hizmetleri', '']);
+  const other = ['A', 'B', 'C'].map(name => settled('Zircon ' + name, 'Minerals'));
+  assert.deepEqual(decide([...known, ...other], [makePlace({ name: 'Zircon Tramonto' })]), ['']);
+});
+
+test('English proposals reuse personal labels across locales and preserve custom spelling', () => {
+  const places = ['Hospital', 'Coffee shop', 'Museum', 'Bookstore', 'Bus stop', 'Yoga studio', 'Brewery'].map(sourceCategory =>
+    makePlace({ name: 'One', sourceCategory }));
+  const plan = categoryPlan({ places, categories: ['Kafeler'] }, undefined, 'en-US');
+  assert.deepEqual(places.map(p => proposedCategory(plan, p.id)),
+    ['Health Care', 'Kafeler', 'Museums & Art', 'Shopping', 'Transport', 'Sports & Wellness', 'Bars & Nightlife']);
+  assert.deepEqual(decide([], [places[0]], ['Health Care']), ['Health Care']);
+});
+
+test('typed examples teach names and short phrases for review when the next row lacks a type', () => {
+  const examples = ['Bir', 'İki', 'Üç'].map(branch => settled('Mor Ada ' + branch, 'Local', { sourceCategory: 'Workshop' }));
+  const places = ['Mor Ada Batı', 'Mor', 'Ada', 'Ada Mor', 'Mor Centro Ada'].map(name => makePlace({ name }));
+  places.push(makePlace({ name: 'Mor Ada', sourceCategory: 'Electrician' }));
+  const plan = categoryPlan({ places: [...examples, ...places], categories: ['Local'] });
+  assert.equal(plan.groups.length, 0);
+  assert.deepEqual([...plan.learnedIds], [places[0].id]);
+  assert.deepEqual(decide([...examples, settled('Mor Ada Dört', 'Other')], places), places.map(() => ''));
+  assert.deepEqual(decide(examples.slice(0, 2), places), places.map(() => ''));
+  const typed = examples.map(place => ({ ...place, name: 'Sedefli ' + place.name }));
+  assert.deepEqual(decide(typed, [makePlace({ name: 'Sedefli' })]), ['Local']);
+});
+
+test('multilingual names without a type remain optional and never override explicit types', () => {
+  const names = ['Ada Tantuni', 'Sol Taquería', 'Smith Roastery', 'Mavi Künefe', 'Centro Comercial Sur', 'Σουβλάκι Άλφα', 'Five Guys'];
+  const places = names.map(name => makePlace({ name }));
+  const plan = categoryPlan({ places, categories: [] }, undefined, 'en-US');
+  assert.equal(plan.groups.length, 0);
+  assert.deepEqual(places.map(p => proposedCategory(plan, p.id)), ['Restaurants', 'Restaurants', 'Cafés', 'Bakeries & Desserts', 'Shopping', 'Restaurants', 'Restaurants']);
+  assert.deepEqual(decide([], [makePlace({ name: 'Five Guys', sourceCategory: 'Hospital' })]), ['Sağlık Hizmetleri']);
+});
+
+test('personal votes cannot break ties between competing name signals', () => {
+  const prior = ['One', 'Two', 'Three'].map(name => settled('Tramonto ' + name, 'Evenings', { sourceCategory: 'Workshop' }));
+  const cases = [
+    { name: 'Tramonto Cafe Restaurant' },
+    { name: 'Tramonto Bakery & Coffee' },
+    { name: 'Tramonto Cafe Restaurant', sourceCategory: 'Restaurant' },
+    { name: 'Tramonto Cafe Restaurant', lists: ['Coffee'] },
+    { name: 'Castle Park', sourceCategory: 'Tourist attraction' },
+  ].map(place => makePlace(place));
+  const plan = categoryPlan({ places: [...prior, ...cases], categories: ['Evenings'] }, undefined, 'en-US');
+  assert.deepEqual(cases.map(place => proposedCategory(plan, place.id)), ['', '', 'Restaurants', 'Cafés', 'Attractions']);
+});

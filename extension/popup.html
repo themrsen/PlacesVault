@@ -9,18 +9,20 @@
   <script type="module" src="popup.mjs"></script>
 </head>
 <body>
-  <header class="brand"><img src="icons/icon48.png" alt="" width="32" height="32"><h1>Places<span>Vault</span></h1></header>
+  <header class="brand"><img src="icons/icon48.png" alt="" width="32" height="32"><h1>Places<span>Vault</span></h1><select id="language" aria-label="Dil"><option value="tr" lang="tr">Türkçe</option><option value="en-US" lang="en-US">English (US)</option></select></header>
   <main>
     <div class="intro">
       <h2 id="popup-title">Google Haritalar’dan aktar</h2>
       <ol class="steps" id="steps" aria-label="Nasıl aktarılır">
         <li id="step-open"><span class="step-mark" aria-hidden="true"></span><span>Google Haritalar’ı aç</span></li>
-        <li id="step-list"><span class="step-mark" aria-hidden="true"></span><span><strong>Kaydedilenler</strong>’den bir liste aç</span></li>
-        <li id="step-capture"><span class="step-mark" aria-hidden="true"></span><span><strong>Listeyi aktar</strong>’a tıkla</span></li>
+        <li id="step-list"><span class="step-mark" aria-hidden="true"></span><span>Kaydedilenler → Listeler’i aç</span></li>
+        <li id="step-capture"><span class="step-mark" aria-hidden="true"></span><span>Bir liste aç veya tümünü aktar</span></li>
       </ol>
       <p id="guide" role="status"></p>
     </div>
     <section id="status" class="status" aria-live="polite" hidden>
+      <p id="batch-progress" hidden></p>
+      <p id="skipped-lists" hidden></p>
       <div class="status-head">
         <strong id="status-title"></strong>
         <span id="status-badge" class="status-badge" hidden></span>
@@ -38,11 +40,13 @@
     </section>
     <div class="actions">
       <button id="capture" class="primary" type="button" disabled>Listeyi aktar</button>
+      <button id="capture-all" disabled class="secondary" type="button" aria-describedby="batch-guide" hidden>Tüm listeleri aktar</button>
       <button id="resume" class="primary" type="button" hidden>Aktarmaya devam et</button>
       <a id="open-maps" class="primary" href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer" hidden>Haritalar’ı aç</a>
       <button id="stop" class="secondary" type="button" hidden>Durdur</button>
       <button id="archive" class="secondary" type="button">Yerlerimi gör</button>
     </div>
+    <p id="batch-guide" hidden>Tek liste aktarmak için Haritalar’da o listeyi aç.</p>
     <div id="stop-choices" class="stop-choices" role="group" aria-labelledby="stop-question" hidden>
       <p id="stop-question">Aktarma sürüyor. Nasıl durduralım?</p>
       <button id="finish" type="button">Okunanları kaydet</button>

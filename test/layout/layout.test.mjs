@@ -70,8 +70,8 @@ after(async () => {
   server?.close();
 });
 
-async function open(width, height, data = archive()) {
-  const context = await browser.newContext({ viewport: { width, height }, locale: 'tr-TR', reducedMotion: 'reduce' });
+async function open(width, height, data = archive(), locale = 'tr-TR') {
+  const context = await browser.newContext({ viewport: { width, height }, locale, reducedMotion: 'reduce' });
   const tab = await context.newPage();
   const errors = [];
   tab.on('pageerror', error => errors.push(error.message));
@@ -143,7 +143,7 @@ function problems(tab) {
 // Every button that can be pressed, hovered in turn: its text must stay readable on the colour hovering gives it.
 async function hoverProblems(tab) {
   const found = [];
-  const buttons = await tab.$$('button:not(:disabled):visible, a.button:visible');
+  const buttons = await tab.$$('button:not(:disabled):visible, a.button:visible, .actions a:visible, summary:visible, select:visible');
   for (const button of buttons) {
     await button.hover({ timeout: 2000 }).catch(() => {});
     const result = await button.evaluate(element => {
@@ -161,7 +161,7 @@ async function hoverProblems(tab) {
       const [light, dark] = [luminance(text), luminance(background || [255, 255, 255])].sort((a, b) => b - a);
       const ratio = (light + 0.05) / (dark + 0.05);
       const name = (element.getAttribute('aria-label') || element.textContent).trim().replace(/\s+/g, ' ').slice(0, 32);
-      return ratio < 3 && element.textContent.trim() ? `“${name}” is hard to read on hover (${ratio.toFixed(1)}:1)` : '';
+      return ratio < 4.5 && element.textContent.trim() ? `“${name}” is hard to read on hover (${ratio.toFixed(1)}:1)` : '';
     });
     if (result) found.push(result);
   }
@@ -271,4 +271,412 @@ test('buttons stay readable while the pointer is on them, in the archive and in 
     assert.deepEqual(await hoverProblems(window), [], `popup ${name}`);
     await popup.close();
   }
+});
+
+// Small fictional archive for documentation. Keep the stress fixtures above separate.
+function sampleArchive() {
+  const examples = [
+    ['Alba Coffee', 'Coffee shop', 'Cafés', 'Madrid weekend'],
+    ['Atelier Norte', 'Art gallery', 'Museums & Art', 'Madrid weekend'],
+    ['Brisa Bakery', 'Bakery', 'Bakeries & Desserts', 'Lisbon trip'],
+    ['Casa Laurel', 'Tapas bar', 'Restaurants', 'Madrid weekend'],
+    ['Duna Beach', 'Beach', 'Beaches', 'Lisbon trip'],
+    ['Estrela Garden', 'Garden', 'Parks & Nature', 'Lisbon trip'],
+    ['Finca Verde', 'Restaurant', '', 'Madrid weekend'],
+    ['Jasmine Coffee', 'Café', '', 'Madrid weekend'],
+    ['Lago Museum', 'Museum', '', 'Lisbon trip'],
+    ['Luna Espresso', '', '', 'Lisbon trip'],
+    ['Maré Bakery', 'Bakery', '', 'Lisbon trip'],
+    ['Olive Grove', 'Park', '', 'Madrid weekend'],
+    ['Terra Coffee', 'Café', '', 'Lisbon trip'],
+  ];
+  const places = examples.map(([name, sourceCategory, category, list], index) => makePlace({
+    name, sourceCategory, category, lists: [list], city: list.startsWith('Madrid') ? 'Madrid' : 'Lisbon',
+    mapsUrl: 'https://maps.google.com/?cid=' + (100 + index),
+    rating: [4.6, 4.8, 4.7, 4.5][index % 4], reviewCount: 1234 - index * 89,
+  }));
+  return { places, categories: places.slice(0, 6).map(place => place.category), importHistory: [] };
+}
+
+test('US English archive, category preview, map consent and language change preserve the route', async () => {
+  for (const [width, height] of [[640, 740], [1280, 800]]) {
+    const { tab, context, errors } = await open(width, height, sampleArchive(), 'en-US');
+    assert.equal(await tab.locator('html').getAttribute('lang'), 'en-US');
+    assert.equal(await tab.innerText('#view-title'), 'All places');
+    await look(tab, 'archive-en-' + width);
+    await tab.click('#show-map');
+    await tab.waitForSelector('#map-consent');
+    assert.match(await tab.innerText('#map-consent'), /OpenFreeMap/);
+    await tab.click('#show-list');
+    await tab.click('[data-view="uncategorized"]');
+    await tab.click('#categorize-page');
+    await tab.waitForSelector('#suggestions-dialog[open]');
+    assert.equal(await tab.innerText('#suggestions-title'), 'Categorize');
+    await look(tab, 'preview-en-' + width);
+    await tab.keyboard.press('Escape');
+    await tab.click('[data-view="all"]');
+    await tab.click('#export-places');
+    await tab.waitForSelector('#export-dialog[open]');
+    await look(tab, 'export-en-' + width);
+    await tab.keyboard.press('Escape');
+    await tab.click('[data-view="uncategorized"]');
+    await tab.selectOption('#language', 'tr');
+    await tab.waitForSelector('html[lang="tr"] #categorize-bar:not([hidden])');
+    assert.equal(await tab.innerText('#view-title'), 'Kategorisiz');
+    assert.equal(await tab.locator('#places-body tr').count(), 7);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test('Turkish archive and dialogs show localized defaults with the original list names', async () => {
+  const data = sampleArchive();
+  const types = ['Kahve dükkanı', 'Sanat galerisi', 'Fırın', 'Tapas bar', 'Plaj', 'Bahçe',
+    'Restoran', 'Kafe', 'Müze', '', 'Fırın', 'Park', 'Kafe'];
+  data.places.forEach((place, i) => {
+    place.sourceCategory = types[i];
+    place.lists = [place.lists[0].startsWith('Madrid') ? 'Madrid gezisi' : 'Lizbon gezisi'];
+    if (place.category) place.categoryReview = 'kept';
+  });
+  const { tab, context, errors } = await open(1360, 800, data, 'tr-TR');
+  try {
+    assert.equal(await tab.innerText('#view-title'), 'Tüm yerler');
+    assert.equal(await tab.locator('.category-text').first().textContent(), 'Kafeler');
+    assert.match(await tab.locator('#places-body tr').first().innerText(), /Madrid gezisi/);
+    await look(tab, 'archive-tr');
+    await tab.click('[data-view="uncategorized"]');
+    await tab.click('#categorize-page');
+    await tab.waitForSelector('#suggestions-dialog[open]');
+    assert.equal(await tab.innerText('#suggestions-title'), 'Kategorilere ayır');
+    await look(tab, 'categories-tr');
+    await tab.keyboard.press('Escape');
+    await tab.click('[data-view="all"]');
+    await tab.click('#export-places');
+    await tab.waitForSelector('#export-dialog[open]');
+    await look(tab, 'export-tr');
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('English popup fits and shares the archive language', async () => {
+  const context = await browser.newContext({ viewport: { width: 340, height: 600 }, locale: 'en-US', reducedMotion: 'reduce' });
+  await context.addInitScript(() => {
+    globalThis.chrome = {
+      tabs: { query: async () => [{ id: 1, url: 'https://www.google.com/maps/' }] },
+      runtime: { onMessage: { addListener(fn) { globalThis.signal = fn; } }, sendMessage: async () => ({}) },
+      storage: { session: { onChanged: { addListener() {} } } },
+    };
+  });
+  const popup = await context.newPage();
+  await popup.goto(url + 'extension/popup.html');
+  await popup.waitForSelector('body[data-context="maps"]');
+  assert.equal(await popup.innerText('#capture'), 'Import list');
+  assert.equal(await popup.locator('#extra-types').count(), 0);
+  assert.ok(await popup.isDisabled('#capture') && await popup.isDisabled('#capture-all'));
+  const signal = state => popup.evaluate(state => globalThis.signal({ type: 'maps-panel', state }, { tab: { id: 1 } }), state);
+  await signal('list');
+  assert.ok(await popup.isEnabled('#capture') && await popup.isDisabled('#capture-all'));
+  await signal('lists');
+  assert.ok(await popup.isDisabled('#capture') && await popup.isEnabled('#capture-all'));
+  assert.equal(await popup.locator('#language').evaluate(select => parseFloat(getComputedStyle(select).paddingRight)), 32);
+  await popup.locator('body').screenshot({ path: output + 'popup-en.png' });
+  assert.deepEqual(await problems(popup), []);
+  const archiveTab = await context.newPage();
+  await archiveTab.goto(url);
+  await archiveTab.waitForSelector('html[lang="en-US"] #welcome:not([hidden])');
+  await popup.selectOption('#language', 'tr');
+  await archiveTab.waitForSelector('html[lang="tr"] #welcome:not([hidden])');
+  await popup.waitForSelector('html[lang="tr"] body[data-context="maps"]');
+  await signal('lists');
+  assert.equal(await popup.innerText('#capture-all'), 'Tüm listeleri aktar');
+  assert.ok(await popup.isDisabled('#capture') && await popup.isEnabled('#capture-all'));
+  await popup.locator('body').screenshot({ path: output + 'popup-tr.png' });
+  await popup.goto(url);
+  await popup.waitForSelector('#welcome:not([hidden])');
+  assert.equal(await popup.locator('#language').inputValue(), 'tr');
+  await context.close();
+});
+
+test('both popup languages stay usable across capture, stop, draft, error and receipt states', async () => {
+  for (const locale of ['tr-TR', 'en-US']) {
+    const context = await browser.newContext({ viewport: { width: 340, height: 480 }, locale, reducedMotion: 'reduce' });
+    await context.addInitScript(() => {
+      globalThis.chrome = {
+        tabs: { query: async () => [{ id: 1, url: 'https://www.google.com/maps/' }] },
+        runtime: { onMessage: { addListener(fn) { globalThis.signal = fn; } }, sendMessage: async () => ({}) },
+        storage: { session: { onChanged: { addListener(callback) { globalThis.emitStatus = callback; } } } },
+      };
+    });
+    const popup = await context.newPage();
+    const errors = [];
+    popup.on('pageerror', error => errors.push(error.message));
+    await popup.goto(url + 'extension/popup.html');
+    await popup.waitForSelector('body[data-context="maps"]');
+    const { captureKey } = await import('../../extension/context.mjs');
+    const state = status => popup.evaluate(([key, newValue]) => globalThis.emitStatus({ [key]: { newValue } }), [captureKey, status]);
+    const check = async name => {
+      assert.deepEqual(await problems(popup), [], locale + name);
+      assert.deepEqual(await hoverProblems(popup), [], locale + name);
+      await popup.screenshot({ path: output + 'popup-' + locale + '-' + name + '.png', fullPage: true });
+    };
+    await check('start');
+    assert.equal(await popup.innerText('#capture-all'), locale === 'tr-TR' ? 'Tüm listeleri aktar' : 'Import all lists');
+    await state({ phase: 'running', stage: 'lists', name: 'Third list', batch: { total: 15, completed: 2, added: 130 } });
+    await check('queue');
+    assert.equal(await popup.isVisible('#capture-all'), false);
+    await state({ phase: 'running', found: 0 });
+    await popup.click('#stop');
+    assert.equal(await popup.evaluate(() => document.activeElement.id), 'stop-keep');
+    await popup.keyboard.press('Escape');
+    assert.equal(await popup.evaluate(() => document.activeElement.id), 'stop');
+    await state({ phase: 'running', name: 'Sample list', found: 15, expected: 71, canPause: true });
+    await popup.click('#stop');
+    await check('stop');
+    await popup.click('#stop-keep');
+    await state({ phase: 'paused', canResume: true, found: 15, expected: 71 });
+    await popup.click('#discard');
+    await check('discard');
+    await popup.keyboard.press('Escape');
+    assert.equal(await popup.evaluate(() => document.activeElement.id), 'discard');
+    await state({ phase: 'error', message: 'Liste sekmesine erişilemedi.' });
+    await check('error');
+    await state({ phase: 'partial', name: 'Sample list', rejected: true, expected: 20, found: 29 });
+    assert.equal(await popup.innerText('#capture'), locale === 'tr-TR' ? 'Yeniden dene' : 'Try again');
+    await check('retry');
+    await state({ phase: 'partial', name: 'LongList'.repeat(10), found: 29, expected: 40, added: 11,
+      duplicates: 2, merged: 16, pending: 2, suggested: 12, attention: true,
+      coverage: { total: 29, incomplete: 7, missing: { coordinates: 6, rating: 1 } } });
+    await popup.click('#status-coverage-title');
+    await check('receipt');
+    await popup.locator('#archive').scrollIntoViewIfNeeded();
+    assert.ok(await popup.locator('#archive').evaluate(button => button.getBoundingClientRect().bottom <= innerHeight));
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test('compact sidebar, keyboard navigation and a small viewport preserve category context', async () => {
+  for (const [width, height] of [[640, 560], [1024, 540]]) {
+    const { tab, context, errors } = await open(width, height, archive(), 'en-US');
+    assert.equal(await tab.locator('#category-nav button').count(), 8);
+    await tab.focus('#category-toggle');
+    await tab.keyboard.press('Enter');
+    assert.equal(await tab.locator('#category-nav button').count(), categories.length);
+    await tab.click('#category-nav [data-name="' + longCategory + '"]');
+    await tab.click('#category-toggle');
+    assert.equal(await tab.locator('#category-nav [aria-current]').getAttribute('data-name'), longCategory);
+    await tab.click('#show-map');
+    await tab.waitForSelector('#map-consent');
+    await tab.click('#show-list');
+    await tab.click('[data-view="uncategorized"]');
+    await tab.goBack();
+    await tab.waitForSelector('#category-nav [aria-current]');
+    await look(tab, 'compact-' + width);
+    await tab.goForward();
+    await tab.waitForSelector('#categorize-bar:not([hidden])');
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test('the real map draws a single emoji and opens its card without sending place data', async () => {
+  const cafe = makePlace({ name: 'Test Coffee', latitude: 40, longitude: -3, category: 'Kafeler' });
+  const { tab, context, errors } = await open(1100, 760, { places: [cafe], categories: ['Kafeler'], importHistory: [] });
+  const external = [];
+  await context.route(/^https:/, async route => {
+    const target = new URL(route.request().url());
+    const headers = { 'access-control-allow-origin': '*' };
+    if (target.host === 'cdn.jsdelivr.net') {
+      const file = target.pathname.split('/').pop();
+      return route.fulfill({ path: fileURLToPath(new URL('vendor/maplibre-gl/' + file, root)), headers, contentType: types[extname(file)] });
+    }
+    external.push(target.href);
+    if (target.pathname === '/styles/positron') {
+      return route.fulfill({ headers, json: { version: 8, sources: {}, layers: [], glyphs: 'https://tiles.openfreemap.org/{fontstack}/{range}.pbf' } });
+    }
+    return route.abort();
+  });
+  const rendered = [];
+  tab.on('console', message => { if (message.type() === 'error') rendered.push(message.text()); });
+  await tab.evaluate(() => {
+    const originalFetch = globalThis.fetch;
+    globalThis.requested = [];
+    globalThis.fetch = (input, options) => {
+      globalThis.requested.push(String(input));
+      return originalFetch(input, options);
+    };
+    const draw = OffscreenCanvasRenderingContext2D.prototype.fillText;
+    globalThis.badges = [];
+    OffscreenCanvasRenderingContext2D.prototype.fillText = function (...args) {
+      globalThis.badges.push(args[0]);
+      return draw.apply(this, args);
+    };
+  });
+  try {
+    await tab.click('#show-map');
+    await tab.click('[data-action="allow-map"]');
+    await tab.waitForFunction(() => globalThis.badges.includes('☕'), null, { timeout: 10000 });
+    const canvas = tab.locator('#map-canvas canvas').first();
+    for (let tryPin = 0; tryPin < 10 && !await tab.locator('.map-card-title').isVisible(); tryPin++) {
+      await canvas.click();
+      await tab.waitForTimeout(250);
+    }
+    assert.equal(await tab.locator('.map-card-title').textContent({ timeout: 2000 }), cafe.name);
+    await tab.screenshot({ path: output + 'map-pin.png' });
+    const styles = await tab.evaluate(() => requested.filter(value => value.startsWith('https://tiles.')));
+    assert.deepEqual(styles, ['https://tiles.openfreemap.org/styles/positron']);
+    assert.deepEqual(external, styles);
+    assert.deepEqual(errors, []);
+  } catch (error) {
+    throw Error(JSON.stringify({ errors, rendered, external, error: error.message }));
+  } finally { await context.close(); }
+});
+
+test('Maps navigation in Chromium reads structured rows and skips menu and place controls', async () => {
+  const tab = await browser.newPage();
+  await tab.route(url + 'panel', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+  await tab.goto(url + 'panel');
+  await tab.setContent('<nav><button aria-pressed="true">Saved</button><button aria-label="Kaydedildi"></button></nav><main></main>');
+  await tab.addScriptTag({ content: await readFile(new URL('extension/maps-capture.js', root), 'utf8') });
+  const answer = await tab.evaluate(async () => {
+    const main = document.querySelector('main');
+    let unexpected = 0;
+    document.querySelector('[aria-pressed]').onclick = () => unexpected++;
+    let returns = 0;
+    let closes = 0;
+    const saved = document.querySelector('[aria-label]');
+    saved.onclick = function showLists() {
+      saved.hidden = true;
+      main.innerHTML = '<button role="tab" aria-selected="true">Listeler</button><button>Yeni liste</button>' +
+        ['Breakfast', 'Day trips', 'Starred'].map((name, i) =>
+          '<div role="listitem"><button class="SMP2wb" aria-label="' + name + '"></button><div class="fontTitleMedium">' + name +
+          '</div><div class="fontBodyMedium">' + ['Gizli ·40 yer', 'Paylaşılan ·0 yer', 'Gizli'][i] +
+          '</div><button aria-haspopup="menu">More</button></div>').join('');
+      main.querySelectorAll('[aria-haspopup]').forEach(button => button.onclick = () => unexpected++);
+      main.querySelectorAll('.SMP2wb').forEach(button => button.onclick = () => {
+        const title = button.getAttribute('aria-label');
+        main.innerHTML = '<button aria-label="Geri"></button><h1 data-list-title>' + title + '</h1><h2 data-list-count="0"></h2>';
+        main.querySelector('button').onclick = () => {
+          returns++;
+          if (document.querySelector('[data-place-details]')) unexpected++;
+          showLists();
+        };
+        if (title === 'Day trips') {
+          history.pushState({}, '', '/maps/place/Point');
+          main.insertAdjacentHTML('afterend', '<main data-place-details><h1>Point</h1><button aria-label="Close"></button></main>');
+          document.querySelector('[aria-label="Close"]').onclick = event => {
+            closes++;
+            event.target.parentElement.remove();
+          };
+        }
+      });
+    };
+    const api = globalThis.placesVaultMaps;
+    const names = await api.savedLists('scan', '');
+    const opened = [];
+    for (const name of names) if (await api.savedLists('open', name)) opened.push(api.listName());
+    return { names, opened, unexpected, returns, closes };
+  });
+  const names = ['Breakfast', 'Day trips', 'Starred'];
+  assert.deepEqual(answer, { names, opened: names, unexpected: 0, returns: 2, closes: 1 });
+  await tab.close();
+});
+
+test('switching languages shows confirmed categories across views without creating a second folder', async () => {
+  const places = [
+    makePlace({ name: 'Ada', category: 'Restoranlar', categoryReview: 'kept', sourceCategory: 'Türk restoranı' }),
+    makePlace({ name: 'Bora', category: 'Trips' }),
+    makePlace({ name: 'Cem', sourceCategory: 'Pizzeria' }),
+  ];
+  const { tab, context, errors } = await open(1100, 760, { places, categories: ['Trips', 'Restoranlar'] }, 'en-US');
+  const folder = tab.locator('#category-nav [data-name="Restoranlar"]');
+  assert.equal(await folder.locator('.nav-text').innerText(), 'Restaurants');
+  assert.equal(await tab.locator('.category-text').first().textContent(), 'Restaurants');
+  await tab.locator('.category-pick').first().click();
+  assert.equal(await tab.inputValue('#category-name'), 'Restaurants');
+  await tab.keyboard.press('Escape');
+  await tab.keyboard.press('Escape');
+  await tab.waitForSelector('#category-dialog', { state: 'hidden' });
+  await tab.click('[data-view="uncategorized"]');
+  await tab.click('#categorize-page');
+  assert.equal(await tab.locator('[data-plan-name]').first().inputValue(), 'Restaurants');
+  await tab.click('#suggestions-save');
+  await tab.waitForSelector('#suggestions-dialog:not([open])', { state: 'attached' });
+  await folder.click();
+  assert.equal(await tab.innerText('#view-title'), 'Restaurants');
+  assert.equal(await tab.locator('#places-body tr').count(), 2);
+  assert.equal(await tab.locator('#category-nav button').count(), 2);
+  await tab.selectOption('#language', 'tr');
+  await tab.waitForSelector('html[lang="tr"] #category-nav [aria-current]');
+  assert.equal(await tab.innerText('#view-title'), 'Restoranlar');
+  assert.equal(await tab.locator('#category-nav button').count(), 2);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('seven Saved lists survive a late route and a remounted single dropped pin in Chromium', async () => {
+  const tab = await browser.newPage();
+  try {
+    await tab.route(url + 'seven', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }));
+    await tab.goto(url + 'seven');
+    await tab.addScriptTag({ content: await readFile(new URL('extension/maps-capture.js', root), 'utf8') });
+    const output = await tab.evaluate(async () => {
+      const reader = globalThis.placesVaultMaps;
+      const names = ['Tea', 'Coffee', 'Favoriler', 'Trips', 'Hikes', 'Museums', 'Beach'];
+      const signals = [];
+      globalThis.chrome = { runtime: { id: 'fixture', sendMessage: async message => signals.push(message.state) } };
+      let requests = 0;
+      globalThis.fetch = async address => {
+        requests++;
+        const list = [['pin3']];
+        list[8] = [[null, [null, null, null, null, null, [null, null, 41, 12]], 'İşaretli yer']];
+        list[12] = 1;
+        return new Response(JSON.stringify([list]));
+      };
+      function overview() {
+        history.replaceState(null, '', '/maps/@1,2,3z?authuser=2');
+        document.body.innerHTML = '<main><button role="tab" aria-selected="true">Listeler</button>' +
+          names.map(name => '<div role="listitem"><button class="SMP2wb"></button><div>' + name +
+            '</div><div>Gizli · ' + (name === 'Favoriler' ? 1 : 0) + ' yer</div></div>').join('') + '</main>';
+        document.querySelectorAll('.SMP2wb').forEach((button, index) => {
+          button.onclick = () => {
+            const pin = index === 2;
+            document.body.innerHTML = '<button aria-label="Geri">Back</button><main><h1 data-list-title>' + names[index] +
+              '</h1><h2 data-list-count="' + Number(pin) + '"></h2>' +
+              (pin ? '<section data-list-scroll><article class="BsJqK"><a class="rZF81c" href="/maps/place/Point">İşaretli yer</a></article></section>' : '') + '</main>';
+            document.querySelector('button').onclick = overview;
+            setTimeout(() => history.replaceState(null, '', '/maps/@1,2,3z/data=!11m2!2spin' + (index + 1) + '!3e1?authuser=2'), 320);
+          };
+        });
+      }
+      const initial = reader.watchPanel();
+      overview();
+      const ready = reader.watchPanel();
+      const found = await reader.savedLists('scan', '');
+      const receipts = [];
+      for (const name of found) {
+        if (!await reader.savedLists('open', name)) throw Error('Failed to open ' + name);
+        const state = reader.watchPanel();
+        reader.start('read', null, name);
+        if (name === 'Favoriler') {
+          const main = document.querySelector('main');
+          main.replaceWith(main.cloneNode(true));
+        }
+        let result;
+        for (let i = 0; i < 100 && !result; i++) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+          result = reader.status('read').result;
+        }
+        if (!result || result.error) throw Error(name + ' ' + JSON.stringify(result));
+        receipts.push([result.name, result.listId, result.rows.length, state, result.rows[0]?.latitude ?? null]);
+      }
+      return { initial, ready, requests, receipts, last: signals.at(-1) };
+    });
+    assert.equal(output.initial, 'none');
+    assert.equal(output.ready, 'lists');
+    assert.equal(output.last, 'list');
+    assert.equal(output.requests, 1);
+    assert.deepEqual(output.receipts, ['Tea', 'Coffee', 'Favoriler', 'Trips', 'Hikes', 'Museums', 'Beach']
+      .map((name, i) => [name, 'pin' + (i + 1), i === 2 ? 1 : 0, 'list', i === 2 ? 41 : null]));
+  } finally { await tab.close(); }
 });

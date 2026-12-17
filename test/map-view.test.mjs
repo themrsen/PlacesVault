@@ -118,7 +118,7 @@ test('the map draws the places, opens their cards and follows the list', async t
   view.show(mapPoints(places));
   assert.equal(map.sources.size, 0);
   await map.fire('load');
-  assert.deepEqual(map.layers.map(layer => layer.id), ['place-clusters', 'place-cluster-count', 'place-points']);
+  assert.deepEqual(map.layers.map(layer => layer.id), ['place-clusters', 'place-cluster-count', 'place-points', 'place-emoji']);
   assert.deepEqual(map.layers[1].layout['text-font'], ['Test Sans']);
   const source = map.getSource('places');
   assert.deepEqual([source.options.cluster, source.options.clusterMaxZoom], [true, 14]);
@@ -237,4 +237,31 @@ test('moving the map offers its area, and places narrowed to it leave the map wh
   view.show(mapPoints([{ id: 'a', latitude: 40.5, longitude: -3.5 }]), true);
   assert.equal(map.fits.length, 1, 'An area search moved the map');
   assert.equal(map.getSource('places').data.features.length, 1);
+});
+
+test('single pins use local category sprites, keep click targets, and update in place', async t => {
+  const container = page(t).getElementById('map');
+  const library = fakeMapLibrary();
+  useMapRuntime(t, fakeMapNetwork());
+  const view = await openPlaceMap(library, container);
+  const [map] = library.maps;
+  const images = [];
+  map.addImage = (...args) => images.push(args);
+  const places = ['Tea', 'Tea', '', 'Other'].map((category, id) => ({ id, category, latitude: 41, longitude: id }));
+  const points = mapPoints(places, name => name === 'Tea' ? '🍵' : '');
+  assert.deepEqual(points.features.map(p => p.properties.icon), ['vault:🍵', 'vault:🍵', undefined, undefined]);
+  assert.equal(mapPoints(places).features[0].properties.icon, undefined);
+  view.show(points);
+  await map.fire('load');
+  let context = null;
+  setGlobals(t, { OffscreenCanvas: class { getContext() { return context; } } });
+  view.show(points);
+  assert.equal(images.length, 0);
+  context = { beginPath() {}, arc() {}, fill() {}, fillText(value) { this.value = value; }, getImageData() { return this.value; } };
+  view.show(points);
+  view.show(points);
+  view.show(mapPoints(places, () => '☕'));
+  assert.deepEqual(images, [['vault:🍵', '🍵', { pixelRatio: 2 }], ['vault:☕', '☕', { pixelRatio: 2 }]]);
+  assert.equal(map.fits.length, 1);
+  assert.deepEqual(map.layers.at(-1).filter, ['has', 'icon']);
 });

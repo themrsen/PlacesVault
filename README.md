@@ -1,78 +1,112 @@
 # PlacesVault
 
-Google Haritalar’da kaydettiğin yerleri bilgisayarındaki kişisel bir arşive al. Listelerini tek yerde topla, kategorilere ayır, haritada gör, yedekle ve CSV, KML ya da GPX olarak dışa aktar.
+[English](#english) · [Türkçe](#türkçe) · [Download ZIP / ZIP’i indir][zip]
 
-PlacesVault ücretsiz ve açık kaynak bir Chrome eklentisi. Sunucusu yok, hesap açmazsın. Yerlerin yalnız kendi tarayıcında durur.
+## English
 
-> **In English:** PlacesVault is a free, open-source Chrome extension that copies the places you saved in Google Maps into a private archive in your own browser. You can sort them into categories, see them on a map, back them up and export them as CSV, KML or GPX. It has no server and no account. The interface is in Turkish for now.
+**Keep your saved Google Maps places in one searchable archive.** Find a café across several lists, add a note, or see your picks on a map. Your edits stay in your browser and leave Google Maps unchanged.
 
-## Ne işe yarar?
+PlacesVault is a free, open-source extension for desktop Chrome. Switch between **English (US)** and **Türkçe** in the popup or archive.
 
-Haritalar’da kaydettiğin yerler zamanla onlarca listeye dağılır ve Google’ın dışına almak zordur. PlacesVault bu kayıtların bir kopyasını senin bilgisayarında tutar.
+![PlacesVault archive showing saved places, ratings, source lists, and categories](docs/screenshots/archive.png)
 
-- Açtığın Haritalar listesini adres, konum, puan ve yer türüyle birlikte arşive aktarır.
-- Google Takeout ZIP’ini, CSV ve GeoJSON dosyalarını da okur.
-- Yerleri kategorilere ayırmayı önerir. Son kararı sen verirsin.
-- Ülkeye, şehre, puana ya da ziyaret durumuna göre filtreler ve yerleri haritada gösterir.
-- Her yere kendi notunu, etiketini ve ziyaret durumunu (Planlandı, Ziyaret edildi) eklersin.
-- Aynı listeyi yeniden aktardığında neyin eklendiğini, neyin listeden çıktığını ve hangi yerlerin kalıcı olarak kapandığını söyler.
-- Arşivi tek bir JSON dosyasına yedekler. Yerleri Google My Maps, Google Earth ve Organic Maps için KML ya da GPX, tablolar için CSV olarak verir.
+### Install in Chrome
 
-## Kurulum
+1. [Download the ZIP][zip] and extract it to a folder you’ll keep.
+2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
+3. Click **Load unpacked** and select the folder containing `manifest.json`.
 
-PlacesVault Chrome Web Store’da yok, bu sayfadan kurulur.
+Want to try it first? Download [PlacesVault.html](PlacesVault.html) and open it in your browser. It uses a separate archive. Direct imports from Google Maps require the extension.
 
-1. [ZIP’i indir](https://github.com/themrsen/PlacesVault/archive/refs/heads/main.zip) ve bir klasöre aç. Git kullanıyorsan `git clone https://github.com/themrsen/PlacesVault.git` da olur.
-2. Chrome’da `chrome://extensions` adresini aç ve sağ üstten **Geliştirici modu**nu aç.
-3. **Paketlenmemiş öğe yükle** (Load unpacked) düğmesine tıkla ve içinde `manifest.json` olan klasörü seç (`PlacesVault-main` ya da `PlacesVault`).
+### Import from Google Maps
 
-Bu klasörü kurduktan sonra taşıma. Chrome eklentinin kimliğini klasörün yolundan belirler ve arşiv o kimliğe bağlıdır; başka bir yoldan yüklenen kopya boş bir arşivle açılır.
+Open the screen below in [Google Maps][maps] before clicking the PlacesVault icon in Chrome. Each import button becomes available when its panel is ready.
 
-## İlk aktarma
+| To import | Open in Google Maps | Click in PlacesVault |
+| --- | --- | --- |
+| One list | **Saved → Lists**, then open the list | **Import list** |
+| All lists | **Saved → Lists** and stay on that screen | **Import all lists** |
 
-1. Google Haritalar’da **Kaydedilenler**’den bir liste aç. Paylaşım bağlantısıyla açtığın bir liste de olur.
-2. Chrome’un eklenti menüsünden PlacesVault’u aç ve **Listeyi aktar**’a tıkla. Aktarma bitene kadar Haritalar sekmesini açık tut; eklenti penceresini kapatabilirsin.
-3. **Yerlerimi gör** ile arşivini aç. Başka listeler için aynı adımları tekrarla.
+Keep the Maps tab open until the import finishes. You can close the popup. Click **View my places** to see your archive.
 
-Büyük listelerde yer ayrıntılarının okunması birkaç dakika sürer. Durdurursan o ana kadar okunanları kaydedebilir ya da daha sonra kaldığın yerden devam edebilirsin.
+### Organize and back up
 
-Bütün kayıtlarını bir seferde almak istersen [Google Takeout](https://takeout.google.com/)’ta **Saved** ve **Maps (your places)** seçeneklerini işaretle, indirdiğin ZIP’i arşivde **Yer ekle → Dosya seç** ile ekle.
+- Review suggestions under **Uncategorized → Categorize** or create your own categories. PlacesVault learns from your choices in your browser.
+- Import a [Google Takeout][takeout] ZIP with **Add places → Choose files**. Use **Download** to export CSV, KML, GPX, or GeoJSON.
+- Choose **Download → JSON backup** before updating or removing PlacesVault. Removing the extension deletes your local archive.
 
-Eklentiyi kurmadan denemek için [PlacesVault.html](PlacesVault.html) dosyasını indirip tarayıcında açabilirsin. Bu dosya Takeout ve diğer dosyalarla çalışır; Haritalar’dan doğrudan aktarma için eklenti gerekir.
+<details>
+<summary>Screenshots and update instructions</summary>
 
-## Arşivini koru
+**To update**, copy the new files into the original folder, reload PlacesVault at `chrome://extensions`, then refresh Google Maps.
 
-Arşiv yalnız bu bilgisayardaki Chrome’da durur ve başka bir yere kopyalanmaz. Yedeği sen alırsın:
+<img src="docs/screenshots/popup.png" width="340" alt="Import all lists enabled on the Lists screen">
 
-- Sol alttaki yedek durumuna tıkla ve **Yedek indir** ile tek bir JSON dosyası al. Bir haftadan uzun süre yedek almazsan bu alan turuncuya döner.
-- **Her hafta otomatik yedekle**’yi açarsan Chrome yedeği haftada bir, İndirilenler klasöründeki `PlacesVault` klasörüne kaydeder.
-- Eklentiyi Chrome’dan **Kaldır** ile silersen arşiv de silinir. Önce yedek al; yedeği yeni arşive **Yedekten geri yükle** ile eklersin.
+![Reviewing category suggestions before applying them](docs/screenshots/categories.png)
 
-## Güncelleme
+![Download options for spreadsheets, maps, and backups](docs/screenshots/export.png)
 
-Önce bir yedek al. ZIP ile kurduysan yeni ZIP’teki dosyaları eski klasörün üzerine kopyala, `git clone` ile kurduysan klasörde `git pull` çalıştır. Sonra `chrome://extensions` sayfasında PlacesVault’u yeniden yükle ve Haritalar sekmesini yenile. Her sürümde neyin değiştiği [CHANGELOG.md](CHANGELOG.md)’de.
+</details>
 
-## Gizlilik
+[Privacy][privacy-en] · [Report a bug][bugs] · [Ask a question][questions] · [Contribute](CONTRIBUTING.md)
 
-PlacesVault senden hesap, şifre ya da kişisel bilgi istemez. Geliştiriciye hiçbir veri gelmez; reklam ya da analiz aracı yoktur. Aktarırken liste, açık Haritalar sekmesinde senin Google oturumunla okunur. Haritayı açmayı seçersen harita görüntüleri OpenFreeMap’ten indirilir ve bunun için önce onayın sorulur. Yerlerin, notların ve listelerin hiçbir sunucuya gönderilmez. Ayrıntılar [gizlilik politikasında](docs/gizlilik-politikasi.md).
+## Türkçe
 
-## Sık sorulanlar
+**Google Haritalar’da kaydettiğin yerleri tek bir arşivde topla.** Hangi listeye kaydettiğini hatırlamadığın bir kafeyi bul, not ekle veya seçtiğin yerleri haritada gör. Değişiklikler tarayıcında kalır ve Google Haritalar’daki listelerini etkilemez.
 
-**Telefonda çalışır mı?** Hayır, PlacesVault masaüstündeki Chrome için. Yerlerini telefonda kullanmak için KML ya da GPX olarak dışa aktarıp Google My Maps’e veya Organic Maps gibi çevrimdışı çalışan bir harita uygulamasına ekleyebilirsin.
+PlacesVault, masaüstü Chrome için ücretsiz ve açık kaynaklı bir eklentidir. Eklenti penceresinden veya arşivden **Türkçe** ya da **English (US)** seçebilirsin.
 
-**Haritalar’daki listelerimi değiştirir mi?** Hayır. PlacesVault listeleri yalnız okur. Arşivde yaptığın düzenlemeler Google’a yazılmaz.
+![PlacesVault arşivinde kayıtlı yerler, puanları, kaynak listeleri ve kategorileri](docs/screenshots/archive-tr.png)
 
-**Arayüz başka dillerde var mı?** Şimdilik yalnız Türkçe.
+### Chrome’a kur
 
-**Ücretli mi?** Hayır. MIT lisanslı: kullanabilir, değiştirebilir ve paylaşabilirsin.
+1. [ZIP’i indir][zip] ve dosyaları kalıcı olarak kullanacağın bir klasöre çıkar.
+2. Chrome’da `chrome://extensions` adresine git ve **Geliştirici modu** seçeneğini aç.
+3. **Paketlenmemiş öğe yükle** düğmesine tıkla ve içinde `manifest.json` bulunan klasörü seç.
 
-## Daha fazlası
+Kurulumdan önce denemek istersen [PlacesVault.html](PlacesVault.html) dosyasını indirip tarayıcında aç. Bu dosya ayrı bir arşiv kullanır. Google Haritalar’dan doğrudan aktarım için eklenti gerekir.
 
-- [Kullanım kılavuzu](docs/kullanim-kilavuzu.md): filtreler, kategoriler, yapay zekayla kategori önerisi, harita, Takeout ile eksikleri tamamlama, kopya kayıtlar, dışa aktarma ve yazdırma. Arşivdeki **Nasıl çalışır?** penceresi de kısa bir özet verir.
-- Bir fikrin varsa [Tartışmalar’daki Fikirler](https://github.com/themrsen/PlacesVault/discussions/categories/fikirler) bölümünde paylaş ya da başkalarının fikirlerine oy ver. Kurulum ve kullanım soruları [Sorular](https://github.com/themrsen/PlacesVault/discussions/categories/sorular) bölümüne.
-- Hata bulduysan bir [konu (issue)](https://github.com/themrsen/PlacesVault/issues/new/choose) aç. Kod göndermek istersen [CONTRIBUTING.md](CONTRIBUTING.md)’ye bak.
-- Güvenlik açıklarını herkese açık bir konuda yazma; nasıl bildirileceği [SECURITY.md](SECURITY.md)’de.
+### Google Haritalar’dan aktar
 
-## Lisans
+Önce [Google Haritalar’da][maps] aşağıdaki ekranlardan birini aç, ardından Chrome araç çubuğundaki PlacesVault simgesine tıkla. Ekran hazır olduğunda ilgili düğme etkinleşir.
 
-PlacesVault [MIT lisansıyla](LICENSE) dağıtılır. İçindeki başka projelerin kendi lisansları geçerlidir: harita çizimi için MapLibre GL JS (BSD-3-Clause, `vendor/maplibre-gl/`) ve ülke sınırları için Natural Earth (kamu malı). Harita görüntüleri ve verisi: © [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), © [OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright).
+| Ne aktarmak istiyorsun? | Google Haritalar’da | PlacesVault’ta |
+| --- | --- | --- |
+| Tek liste | **Kaydedildi → Listeler** bölümünden bir liste aç | **Listeyi aktar** |
+| Tüm listeler | **Kaydedildi → Listeler** ekranında kal | **Tüm listeleri aktar** |
+
+Aktarım bitene kadar Haritalar sekmesini açık tut. Eklenti penceresini kapatabilirsin. Arşivini açmak için **Yerlerimi gör** düğmesine tıkla.
+
+### Düzenle ve yedekle
+
+- **Kategorisiz → Kategorilere ayır** bölümünde önerileri incele veya kendi kategorilerini oluştur. PlacesVault, onayladığın kategorilerden yararlanarak yeni önerileri tarayıcında hazırlar.
+- [Google Takeout][takeout] ZIP dosyanı **Yer ekle → Dosya seç** ile arşivine ekle. **İndir** menüsünden yerlerini CSV, KML, GPX veya GeoJSON olarak kaydet.
+- Güncellemeden veya eklentiyi kaldırmadan önce **İndir → JSON yedeği** ile arşivini yedekle. Eklentiyi kaldırdığında yerel arşivin de silinir.
+
+<details>
+<summary>Ekran görüntüleri ve güncelleme adımları</summary>
+
+**Güncellemek için** yeni dosyaları ilk kurulumdaki klasöre kopyala. `chrome://extensions` sayfasında PlacesVault’u yeniden yükle ve Google Haritalar sekmesini yenile.
+
+<img src="docs/screenshots/popup-tr.png" width="340" alt="Listeler ekranında etkinleşen Tüm listeleri aktar düğmesi">
+
+![Kategori önerilerini onaylamadan önce inceleme ekranı](docs/screenshots/categories-tr.png)
+
+![Tablo, harita ve yedek indirme seçenekleri](docs/screenshots/export-tr.png)
+
+</details>
+
+[Kullanım kılavuzu](docs/kullanim-kilavuzu.md) · [Gizlilik][privacy-tr] · [Hata bildir][bugs] · [Soru sor][questions] · [Katkıda bulun](CONTRIBUTING.md)
+
+---
+
+[MIT](LICENSE) · [Security / Güvenlik](SECURITY.md) · [MapLibre GL JS](vendor/maplibre-gl/) (BSD-3-Clause) · [Natural Earth](https://www.naturalearthdata.com/) (public domain)<br>
+© [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+
+[zip]: https://github.com/themrsen/PlacesVault/archive/refs/heads/main.zip
+[maps]: https://www.google.com/maps/
+[takeout]: https://takeout.google.com/
+[privacy-en]: docs/gizlilik-politikasi.md#english
+[privacy-tr]: docs/gizlilik-politikasi.md#türkçe
+[bugs]: https://github.com/themrsen/PlacesVault/issues/new/choose
+[questions]: https://github.com/themrsen/PlacesVault/discussions/categories/sorular

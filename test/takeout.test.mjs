@@ -173,3 +173,15 @@ test('a Takeout row that matches two archived copies of the same place waits for
   assert.deepEqual(plan.choices[0].candidates.map(place => place.id), [first.id, copy.id]);
   assert.equal(plan.vault.places.every(place => !place.address), true);
 });
+
+test('list aliases match across languages without renaming the original list', () => {
+  const cafe = makePlace({ name: 'Cafe', lists: ['Favorites', 'Want to go'], mapsUrl: maps(21) });
+  const first = planCapturedPlaces(emptyVault(), [cafe]);
+  assert.deepEqual(first.vault.places[0].lists, ['Favorites', 'Want to go']);
+  const park = makePlace({ name: 'Park', mapsUrl: maps(22), lists: ['Favoriler', 'Default list(1)'] });
+  const again = planTakeout(first.vault, batchWith([park]));
+  assert.deepEqual(again.vault.places[1].lists, ['Favorites', 'Kaydedilen yerler']);
+  const unknown = [23, 24].map(cid => makePlace({ mapsUrl: maps(cid), name: 'Unnamed place', lists: ['A'] }));
+  const two = planTakeout({ ...emptyVault(), places: unknown.slice(0, 1) }, batchWith(unknown.slice(1)));
+  assert.equal(two.vault.places.length, 2);
+});

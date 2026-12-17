@@ -4,7 +4,7 @@
   --ink: #202a23;
   --ink-soft: #3e4e41;
   --muted: #56665a;
-  --faint: #5f6d63;
+  --faint: #5c6a60;
 
   /* Brand: one green for filled controls, one for text and icons, one for the focus ring. */
   --brand: #1d553d;
@@ -26,7 +26,7 @@
   --line: #dce4da;
   --line-soft: #e8eee7;
   --line-strong: #b6c8b7;
-  --line-control: #7f9082;
+  --line-control: #778779;
 
   /* Status */
   --success-bg: #eef5eb;
@@ -103,4 +103,27 @@
   --duration-fast: 120ms;
   --duration: 180ms;
   --duration-slow: 260ms;
+}
+
+#language {
+  color: var(--ink-soft);
+  background-color: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius);
+  min-height: var(--control-sm);
+  appearance: none;
+  padding: 4px 32px 4px 10px;
+  background-image: linear-gradient(45deg, transparent 47%, currentColor 50% 68%, transparent 71%),
+    linear-gradient(-45deg, transparent 47%, currentColor 50% 68%, transparent 71%);
+  background-repeat: no-repeat;
+  background-size: 6px 6px;
+  background-position: right 16px center, right 11px center;
+  font: var(--weight-medium) var(--text-md)/1.4 var(--font);
+  cursor: pointer;
+}
+#language:hover { border-color: var(--brand); }
+#language:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (forced-colors: active) {
+  #language { appearance: auto; background-image: none; padding-right: 8px; }
 }

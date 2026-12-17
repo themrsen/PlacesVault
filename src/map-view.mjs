@@ -1,3 +1,4 @@
+import { msg } from './i18n.mjs';
 import { hasCoordinates } from './places.mjs';
 
 // The map view draws the places of the current view on an OpenStreetMap map. MapLibre GL draws it and OpenFreeMap
@@ -57,12 +58,15 @@ export function areaValue(text) {
 }
 
 // The places that have a position, as map points, and how many have none.
-export function mapPoints(places) {
+export function mapPoints(places, iconFor) {
   const features = [];
   for (const place of places) {
     if (!hasCoordinates(place)) continue;
+    const properties = { id: place.id };
+    const emoji = place.category && iconFor?.(place.category);
+    if (emoji) properties.icon = 'vault:' + emoji;
     features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [place.longitude, place.latitude] },
-      properties: { id: place.id } });
+      properties });
   }
   return { type: 'FeatureCollection', features, missing: places.length - features.length };
 }
@@ -118,8 +122,8 @@ export async function loadMapLibrary(base) {
 
 // MapLibre's own buttons and labels, in Turkish.
 const mapLocale = {
-  'AttributionControl.ToggleAttribution': 'Harita kaynaklarını göster', 'AttributionControl.MapFeedback': 'Harita hakkında geri bildirim',
-  'Map.Title': 'Harita', 'NavigationControl.ZoomIn': 'Yakınlaştır', 'NavigationControl.ZoomOut': 'Uzaklaştır', 'Popup.Close': 'Kartı kapat',
+  'AttributionControl.ToggleAttribution': msg('Harita kaynaklarını göster'), 'AttributionControl.MapFeedback': msg('Harita hakkında geri bildirim'),
+  'Map.Title': msg('Harita'), 'NavigationControl.ZoomIn': msg('Yakınlaştır'), 'NavigationControl.ZoomOut': msg('Uzaklaştır'), 'Popup.Close': msg('Kartı kapat'),
 };
 
 // The cluster numbers use a font the map style already lists, because the map can only draw fonts its server has.
@@ -156,7 +160,25 @@ export async function openPlaceMap(library, container, describe, moved) {
     popup?.remove();
     popup = null;
   };
+  // Local emoji sprites sit over the circle hit targets. No font service sees categories.
+  const sprites = new Set();
   const draw = () => {
+    for (const { properties: { icon } } of points.features) {
+      if (!icon || sprites.has(icon) || typeof OffscreenCanvas === 'undefined') continue;
+      const ctx = new OffscreenCanvas(68, 68).getContext('2d');
+      if (!ctx) continue;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(34, 34, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '40px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = pinColor;
+      ctx.fillText(icon.slice(6), 34, 35, 46);
+      map.addImage(icon, ctx.getImageData(0, 0, 68, 68), { pixelRatio: 2 });
+      sprites.add(icon);
+    }
     map.getSource('places').setData(points);
     const ids = points.features.map(feature => feature.properties.id).join('\n');
     if (ids === shownIds) return;
@@ -178,7 +200,10 @@ export async function openPlaceMap(library, container, describe, moved) {
       'text-field': ['get', 'point_count_abbreviated'], 'text-font': labelFont(style), 'text-size': 12, 'text-allow-overlap': true,
     }, paint: { 'text-color': '#fff' } });
     map.addLayer({ id: 'place-points', type: 'circle', source: 'places', filter: ['!', ['has', 'point_count']], paint: {
-      'circle-color': pinColor, 'circle-radius': 7, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2,
+      'circle-color': pinColor, 'circle-radius': ['case', ['has', 'icon'], 17, 7], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2,
+    } });
+    map.addLayer({ id: 'place-emoji', type: 'symbol', source: 'places', filter: ['has', 'icon'], layout: {
+      'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
     } });
     ready = true;
     draw();

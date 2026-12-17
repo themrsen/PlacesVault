@@ -1,13 +1,14 @@
+import { msg } from './i18n.mjs';
 import { fold, parseCsv, parseJson } from './places.mjs';
 import { mergeImportHistory } from './history.mjs';
 
 const decoder = new TextDecoder();
 const fileLimit = 24 * 1024 * 1024;
 const expandedLimit = 64 * 1024 * 1024;
-const zipError = 'ZIP arşivi okunamadı. Arşivi açıp CSV veya JSON dosyalarını ayrı ayrı seç.';
-const largeZip = 'ZIP64 veya bu ZIP dizini desteklenmiyor. Arşivi açıp CSV veya JSON dosyalarını ayrı ayrı seç.';
-const textLimit = 'Dosya 24 MB sınırını aşıyor. Daha küçük dosyalar seç.';
-const batchLimit = 'Okunacak konum dosyaları toplamda 64 MB sınırını aşıyor. Daha az dosya seçip tekrar dene.';
+const zipError = msg('ZIP arşivi okunamadı. Arşivi açıp CSV veya JSON dosyalarını ayrı ayrı seç.');
+const largeZip = msg('ZIP64 veya bu ZIP dizini desteklenmiyor. Arşivi açıp CSV veya JSON dosyalarını ayrı ayrı seç.');
+const textLimit = msg('Dosya 24 MB sınırını aşıyor. Daha küçük dosyalar seç.');
+const batchLimit = msg('Okunacak konum dosyaları toplamda 64 MB sınırını aşıyor. Daha az dosya seçip tekrar dene.');
 const checksumTable = Uint32Array.from({ length: 256 }, (_, value) => {
   for (let bit = 0; bit < 8; bit += 1) value = value & 1 ? (value >>> 1) ^ 0xedb88320 : value >>> 1;
   return value;
@@ -60,7 +61,7 @@ async function zipDirectory(file) {
 
 async function zipText(archive, entry, signal) {
   signal?.throwIfAborted();
-  if (entry.flags & 1) throw new Error('ZIP parola korumalı. Arşivi açıp dosyaları ayrı ayrı seç.');
+  if (entry.flags & 1) throw new Error(msg('ZIP parola korumalı. Arşivi açıp dosyaları ayrı ayrı seç.'));
   const header = new DataView(await archive.slice(entry.offset, entry.offset + 30).arrayBuffer());
   if (header.byteLength !== 30 || header.getUint32(0, true) !== 0x04034b50 ||
     header.getUint16(8, true) !== entry.method || (header.getUint16(6, true) & 1)) throw new Error(zipError);
@@ -73,7 +74,7 @@ async function zipText(archive, entry, signal) {
   } else if (entry.method === 8) {
     let decompressor;
     try { decompressor = new DecompressionStream('deflate-raw'); } catch {
-      throw new Error('Bu tarayıcı ZIP açamıyor. Arşivi açıp dosyaları ayrı ayrı seç.');
+      throw new Error(msg('Bu tarayıcı ZIP açamıyor. Arşivi açıp dosyaları ayrı ayrı seç.'));
     }
     const reader = blob.stream().pipeThrough(decompressor).getReader();
     bytes = new Uint8Array(entry.expanded);
@@ -137,7 +138,7 @@ function parseText(input, name, takeout, mapsOnly = false) {
     if (result.backup) return result;
     return { ...result, takeout: takeout || result.takeout, reviews };
   }
-  throw new Error('ZIP, CSV, JSON veya GeoJSON dosyası seç.');
+  throw new Error(msg('ZIP, CSV, JSON veya GeoJSON dosyası seç.'));
 }
 
 export async function readFiles(files, { takeout: takeoutMode = false, signal, onProgress } = {}) {
@@ -181,7 +182,7 @@ export async function readFiles(files, { takeout: takeoutMode = false, signal, o
         /\.csv$/i.test(entry.name) && isPlaceEntry(entry.name, false) : isPlaceEntry(entry.name, takeout));
       if (googleSaved && entries.some(entry => googleSavedManifest(entry.name)) &&
         entries.every(entry => entry.name.endsWith('/') || googleSavedManifest(entry.name))) continue;
-      if (!candidates.length) throw new Error('Arşivde kaydedilmiş yer dosyası bulunamadı. Arşivi açıp ilgili CSV veya JSON dosyalarını seç.');
+      if (!candidates.length) throw new Error(msg('Arşivde kaydedilmiş yer dosyası bulunamadı. Arşivi açıp ilgili CSV veya JSON dosyalarını seç.'));
       if (takeout && !googleSaved) {
         // Takeout splits saved lists and starred places into two products that are easy to miss.
         const parts = results.takeoutParts ??= { lists: false, starred: false, reviews: false };

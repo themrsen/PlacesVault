@@ -1,3 +1,4 @@
+import { msg } from './i18n.mjs';
 import { compatiblePlaceKeys, deletedMatcher, deletedPlaces, directMapLink, emptyVault, fold, googlePlaceKeys, mergeImport, mergePlace, newId, uniqueLabels } from './places.mjs';
 
 const listAliases = [
@@ -18,7 +19,7 @@ function placeNames(place) {
     const sourceName = /^maps-row:[^|]+\|(.+)\|\d+$/.exec(identity)?.[1];
     if (sourceName) names.push(matchingName(sourceName));
   }
-  return [...new Set(names)].filter(name => name && name !== 'adsiz yer');
+  return [...new Set(names)].filter(name => name && name !== 'adsiz yer' && name !== 'unnamed place');
 }
 
 function preciseKeys(place) {
@@ -110,7 +111,7 @@ function useArchiveListNames(place, target, listNames) {
   const targetLists = new Map((target?.lists || []).map(list => [canonicalList(list), list]));
   return {
     ...place,
-    lists: uniqueLabels(place.lists.map(list => targetLists.get(canonicalList(list)) || listNames.get(canonicalList(list)) || canonicalLists.get(fold(list)) || list)),
+    lists: uniqueLabels(place.lists.map(list => targetLists.get(canonicalList(list)) || listNames.get(canonicalList(list)))),
   };
 }
 
@@ -159,6 +160,12 @@ export function planTakeout(vault, batch, { decisions = new Map(), includeReview
   const listNames = new Map();
   for (const place of places.values()) for (const list of place.lists) {
     if (!listNames.has(canonicalList(list))) listNames.set(canonicalList(list), list);
+  }
+  // Aliases match the same list across languages. Use its saved spelling or the first incoming
+  // name instead of exposing an internal matching key as the person's list name.
+  for (const place of incoming) for (const list of place.lists) {
+    const key = canonicalList(list);
+    if (!listNames.has(key)) listNames.set(key, /^default list ?\(1\)$/i.test(list) ? msg('Kaydedilen yerler') : list);
   }
   const choices = [];
   const { observed } = baseline;

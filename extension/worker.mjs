@@ -20,10 +20,10 @@ const linkMenu = 'placesvault-add-link';
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     if (chrome.runtime.lastError) return;
-    chrome.contextMenus.create({ id: selectionMenu, title: 'Seçili metinden yer ekle', contexts: ['selection'] },
+    chrome.contextMenus.create({ id: selectionMenu, title: chrome.i18n.getMessage('fromSelection'), contexts: ['selection'] },
       () => { void chrome.runtime.lastError; });
     chrome.contextMenus.create({
-      id: linkMenu, title: 'Haritalar bağlantısından yer ekle', contexts: ['link'],
+      id: linkMenu, title: chrome.i18n.getMessage('fromLink'), contexts: ['link'],
       targetUrlPatterns: ['https://*.google.com/maps*', 'https://*.google.es/maps*', 'https://*.google.com.tr/maps*',
         'https://*.google.co.uk/maps*', 'https://maps.google.com/*', 'https://maps.app.goo.gl/*', 'https://goo.gl/maps/*'],
     }, () => { void chrome.runtime.lastError; });
@@ -165,9 +165,9 @@ function normalizeCapture(result) {
 
 // Said after the receipt, so the person knows why locations are missing and that the places were still saved.
 const detailNotes = {
-  failed: 'Bazı yerlerin konumu ve harita bağlantısı okunamadı: üç yer üst üste açılamayınca bu adım durdu. Yerler yine de kaydedildi.',
-  'list-closed': 'Liste kapandığı için konum okuma durdu. Yerler yine de kaydedildi.',
-  stopped: 'Konum okuma yarıda bırakıldı. Yerler yine de kaydedildi.',
+  failed: 'Üç yer üst üste açılamadığı için bazı ayrıntılar eksik kaldı. Yerler yine de kaydedildi.',
+  'list-closed': 'Liste kapandığı için ayrıntılar okunamadı. Yerler yine de kaydedildi.',
+  stopped: 'Ayrıntıları okuma yarıda bırakıldı. Yerler yine de kaydedildi.',
 };
 
 async function saveCapture(job, result) {
@@ -200,6 +200,7 @@ async function saveCapture(job, result) {
       const forgottenIds = rejected ? [] : plan.forgotten;
       receipt = { found, added, merged: matched, pending, rejected, duplicates: plan.duplicates,
         forgotten: forgottenIds.length,
+        typesFromCards: rejected ? 0 : places.filter(place => place.categoryLabelSource === 'details' && place.sourceCategory).length,
         unseen: unseenIds.length, detailsRead: rejected ? 0 : result.detailsRead || 0,
         phase: rejected || partial || pending ? 'partial' : 'done' };
       const saved = recordImport(vault, rejected ? vault : plan.vault, {
@@ -242,15 +243,15 @@ async function saveCapture(job, result) {
   if (receipt.forgotten) notes.push('Daha önce sildiğin yerler eklenmedi. İstersen Aktarma geçmişi’nden geri getirebilirsin.');
   if (receipt.suggested) notes.push('Arşivin Kategorisiz sayfasındaki Kategorilere ayır düğmesiyle önerileri önizleyip uygulayabilirsin.');
   if (cleanupFailed) notes.push('Aktarma sonucu kaydedildi. Eski taslak kapatılamadı.');
-  await publish(job, {
-    ...receipt, name: result.name, expected, canResume: Boolean(job.checkpoint), message: notes.join(' '),
+  return {
+    ...receipt, name: result.name, expected, canResume: Boolean(job.checkpoint), notes, message: notes.join(' '),
     attention: !receipt.rejected && ['failed', 'list-closed'].includes(result.detailStop),
-  });
+  };
 }
 
-async function readInTab(job, target) {
+async function readInTab(job, target, name = '') {
   await chrome.scripting.executeScript({
-    target, func: (id, draft) => globalThis.placesVaultMaps.start(id, draft), args: [job.id, job.checkpoint],
+    target, func: (id, draft, title) => globalThis.placesVaultMaps.start(id, draft, title), args: [job.id, job.checkpoint, name],
   });
   let checkpointAt = 0;
   while (!job.cancelled) {
@@ -272,6 +273,72 @@ async function readInTab(job, target) {
   return { error: 'cancelled' };
 }
 
+async function readOne(job, target, name) {
+  let result;
+  try {
+    result = await readInTab(job, target, name);
+  } catch {
+    throw new Error('Aktarma kesildi. Listeyi açık tutup tekrar dene.');
+  }
+  if (job.cancelled || result?.error === 'cancelled') {
+    await clearCheckpoint(job);
+    await publish(job, { phase: 'cancelled', message: 'Liste arşive eklenmedi.' });
+  } else if (result?.paused) {
+    await rememberCheckpoint(job, result.paused);
+    if (!job.checkpoint) throw new Error('Taslak kaydedilemedi. Listeyi yeniden okuyabilirsin.');
+    await publish(job, pausedStatus(job.checkpoint));
+  } else if (name && result?.error === 'unstable-list') {
+    await clearCheckpoint(job);
+    return { skipped: true, name, added: 0 };
+  } else if (result?.error) {
+    throw new Error(pageErrors[result.error] || 'Liste okunamadı. Google Haritalar’ı yenileyip tekrar dene.');
+  } else if (!result?.name || !Array.isArray(result.rows)) {
+    throw new Error('Liste okunamadı. Google Haritalar’ı yenileyip tekrar dene.');
+  } else {
+    if (name && name !== result.name) throw new Error(pageErrors['list-changed']);
+    return saveCapture(job, result);
+  }
+}
+
+async function navigate(job, target, name) {
+  try {
+    const [{ result }] = await chrome.scripting.executeScript({
+      target, func: (id, title) => globalThis.placesVaultMaps.savedLists(id, title), args: [job.id, name],
+    });
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+async function captureLists(job, target) {
+  const names = await navigate(job, target, '');
+  if (!job.cancelled && !names?.length) throw new Error('Listeler okunamadı. Kaydedilenler > Listeler bölümünü açıp tekrar dene. Aynı adlı listeleri tek tek aktar.');
+  const batch = { total: names?.length || 0, completed: 0, added: 0 };
+  for (let index = 0; index < batch.total; index++) {
+    const name = names[index];
+    job.id = crypto.randomUUID();
+    job.saving = false;
+    job.status = { phase: 'running' };
+    await publish(job, { batch: { ...batch }, name, stage: 'lists', found: 0, expected: null });
+    if (job.cancelled) break;
+    const opened = await navigate(job, target, name);
+    if (job.cancelled) break;
+    if (!opened) throw new Error('Sıradaki liste açılamadı. Tamamlanan listeler kaydedildi. Bu listeyi açıp Listeyi aktar’a tıkla.');
+    const result = await readOne(job, target, name);
+    if (!result) return;
+    if (result.skipped) (batch.skipped ||= []).push(name);
+    if (result.phase === 'done') batch.completed++;
+    batch.added += result.added;
+    if ((!result.skipped && result.phase !== 'done') || result.canResume || job.stopAfterSave || index + 1 === batch.total) {
+      if (result.skipped) await publish(job, { phase: 'error', batch, name, message: pageErrors['list-changed'] });
+      else await publish(job, { ...result, batch });
+      return;
+    }
+  }
+  await publish(job, { phase: 'cancelled', message: 'Liste arşive eklenmedi.' });
+}
+
 async function capture(job) {
   try {
     const tab = await chrome.tabs.get(job.tabId);
@@ -290,25 +357,10 @@ async function capture(job) {
       await publish(job, { phase: 'cancelled', message: 'Liste arşive eklenmedi.' });
       return;
     }
-    let result;
-    try {
-      result = await readInTab(job, target);
-    } catch {
-      throw new Error('Aktarma kesildi. Listeyi açık tutup tekrar dene.');
-    }
-    if (job.cancelled || result?.error === 'cancelled') {
-      await clearCheckpoint(job);
-      await publish(job, { phase: 'cancelled', message: 'Liste arşive eklenmedi.' });
-    } else if (result?.paused) {
-      await rememberCheckpoint(job, result.paused);
-      if (!job.checkpoint) throw new Error('Taslak kaydedilemedi. Listeyi yeniden okuyabilirsin.');
-      await publish(job, pausedStatus(job.checkpoint));
-    } else if (result?.error) {
-      throw new Error(pageErrors[result.error] || 'Liste okunamadı. Google Haritalar’ı yenileyip tekrar dene.');
-    } else if (!result?.name || !Array.isArray(result.rows)) {
-      throw new Error('Liste okunamadı. Google Haritalar’ı yenileyip tekrar dene.');
-    } else {
-      await saveCapture(job, result);
+    if (job.all) await captureLists(job, target);
+    else {
+      const result = await readOne(job, target);
+      if (result) await publish(job, result);
     }
   } catch (error) {
     await publish(job, job.checkpoint ? pausedStatus(job.checkpoint, error.message) : { phase: 'error', message: error.message });
@@ -317,12 +369,13 @@ async function capture(job) {
   }
 }
 
-async function startCapture(tabId, resume = false) {
+async function startCapture(tabId, resume = false, all = false) {
   if (!Number.isInteger(tabId)) throw new Error('Google Haritalar sekmesini açıp tekrar dene.');
   if (discardingCheckpoint || running?.status.phase === 'running') throw new Error('Yürüyen işlem tamamlanınca yeni listeye başlayabilirsin.');
-  const job = { id: crypto.randomUUID(), tabId, cancelled: false, saving: false, status: { phase: 'running' } };
+  const job = { id: crypto.randomUUID(), tabId, all, cancelled: false, saving: false, status: { phase: 'running' } };
   running = job;
   try {
+    if (all) job.status.stage = 'lists';
     job.checkpoint = await loadCheckpoint();
     if (job.checkpoint && !resume) throw new Error('Önce bekleyen taslağa devam et veya taslağı sil.');
     if (resume && !job.checkpoint) throw new Error('Devam edilecek bir taslak bulunamadı.');
@@ -358,6 +411,7 @@ async function finishCapture() {
   });
   if (job.status.phase === 'running' && !job.saving) {
     if (!result) throw new Error('Liste sekmesine erişilemedi. Google Haritalar’da listeyi tekrar aç.');
+    job.stopAfterSave = true;
     await publish(job, { finishing: true });
   }
   return { ok: true };
@@ -389,10 +443,20 @@ async function discardCheckpoint() {
   }
 }
 
+async function showReady(tabId, ready) {
+  if (ready) await chrome.action.setBadgeBackgroundColor({ tabId, color: '#146C43' });
+  await chrome.action.setBadgeText({ tabId, text: ready ? '✓' : '' });
+}
+
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message?.type === 'maps-panel' && sender.frameId === 0 && isMapsPage(sender.url) && Number.isInteger(sender.tab?.id)) {
+    void showReady(sender.tab.id, ['list', 'lists'].includes(message.state)).then(respond, respond);
+    return true;
+  }
   if (sender.url !== popupUrl) return false;
   let operation;
   switch (message?.type) {
+    case 'start-capture-all': operation = startCapture(message.tabId, false, true); break;
     case 'start-capture': operation = startCapture(message.tabId); break;
     case 'resume-capture': operation = startCapture(message.tabId, true); break;
     case 'pause-capture': operation = pauseCapture(); break;
