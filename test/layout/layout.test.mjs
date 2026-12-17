@@ -329,6 +329,35 @@ test('US English archive, category preview, map consent and language change pres
   }
 });
 
+test('Turkish archive and dialogs show localized defaults with the original list names', async () => {
+  const data = sampleArchive();
+  const types = ['Kahve dükkanı', 'Sanat galerisi', 'Fırın', 'Tapas bar', 'Plaj', 'Bahçe',
+    'Restoran', 'Kafe', 'Müze', '', 'Fırın', 'Park', 'Kafe'];
+  data.places.forEach((place, i) => {
+    place.sourceCategory = types[i];
+    place.lists = [place.lists[0].startsWith('Madrid') ? 'Madrid gezisi' : 'Lizbon gezisi'];
+    if (place.category) place.categoryReview = 'kept';
+  });
+  const { tab, context, errors } = await open(1360, 800, data, 'tr-TR');
+  try {
+    assert.equal(await tab.innerText('#view-title'), 'Tüm yerler');
+    assert.equal(await tab.locator('.category-text').first().textContent(), 'Kafeler');
+    assert.match(await tab.locator('#places-body tr').first().innerText(), /Madrid gezisi/);
+    await look(tab, 'archive-tr');
+    await tab.click('[data-view="uncategorized"]');
+    await tab.click('#categorize-page');
+    await tab.waitForSelector('#suggestions-dialog[open]');
+    assert.equal(await tab.innerText('#suggestions-title'), 'Kategorilere ayır');
+    await look(tab, 'categories-tr');
+    await tab.keyboard.press('Escape');
+    await tab.click('[data-view="all"]');
+    await tab.click('#export-places');
+    await tab.waitForSelector('#export-dialog[open]');
+    await look(tab, 'export-tr');
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test('English popup fits and shares the archive language', async () => {
   const context = await browser.newContext({ viewport: { width: 340, height: 600 }, locale: 'en-US', reducedMotion: 'reduce' });
   await context.addInitScript(() => {
@@ -358,6 +387,10 @@ test('English popup fits and shares the archive language', async () => {
   await popup.selectOption('#language', 'tr');
   await archiveTab.waitForSelector('html[lang="tr"] #welcome:not([hidden])');
   await popup.waitForSelector('html[lang="tr"] body[data-context="maps"]');
+  await signal('lists');
+  assert.equal(await popup.innerText('#capture-all'), 'Tüm listeleri aktar');
+  assert.ok(await popup.isDisabled('#capture') && await popup.isEnabled('#capture-all'));
+  await popup.locator('body').screenshot({ path: output + 'popup-tr.png' });
   await popup.goto(url);
   await popup.waitForSelector('#welcome:not([hidden])');
   assert.equal(await popup.locator('#language').inputValue(), 'tr');
