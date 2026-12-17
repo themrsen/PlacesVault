@@ -1,6 +1,6 @@
 import { msg, uiLocale, mountLanguage, followLanguage } from './i18n.mjs';
 import { appleMapsLink, categoryIconValue, compatiblePlaceKeys, deletedPlaces, directMapLink, distanceInKilometers, emptyVault, exportCsv, exportGeoJson, exportGpx, exportKml, fold, googlePlaceKeys, hasCoordinates, makePlace, mapsLink, mapTarget, matchesSearch, mergeImport, parseCsv, parseJson, parseRatingLine, personalTagsValue, placeGapFields, ratingValue, reviewCountValue, safeLink, sourceStatusLabels, uniqueLabels, visitStatusLabels, visitStatusValue } from './places.mjs';
-import { builtInCategories, applyCategoryPlan, categoryEmoji, categoryPlan, clearCategory, guessCount, planCount, setManualCategory, undoCategoryPlan } from './categorize.mjs';
+import { categoryAliases, builtInCategories, applyCategoryPlan, categoryEmoji, categoryPlan, clearCategory, guessCount, planCount, setManualCategory, undoCategoryPlan } from './categorize.mjs';
 import { backupAge, backupContent, backupFileName, backupFolder, backupState, recordBackup, replaceWithBackup, setAutoBackup } from './backup.mjs';
 import { deletePlaces, forgetDeletion, restoreDeleted, restorePlaces } from './deleted.mjs';
 import { duplicateGroups, mergeDuplicates, restoreDuplicates } from './duplicates.mjs';
@@ -99,6 +99,15 @@ let historyLimit = pageSize;
 let pushRoute = false;
 let readVersion = 0;
 const visibleVault = () => state.demo || state.vault;
+const categoryLabelCache = new WeakMap();
+function categoryLabels() {
+  const vault = visibleVault();
+  if (!categoryLabelCache.has(vault)) categoryLabelCache.set(vault, categoryAliases(vault, uiLocale));
+  return categoryLabelCache.get(vault);
+}
+const categoryText = name => categoryLabels().display.get(name) || name;
+const categoryValue = name => categoryLabels().original.get(fold(name)) || name;
+const compareCategory = (a, b) => collator.compare(categoryText(a), categoryText(b));
 // The whole archive's category proposals, read again only when its places or categories change.
 function archivePlan() {
   const vault = visibleVault();
@@ -237,7 +246,7 @@ function renderNavigation(vault) {
     navItem('uncategorized', '', msg('Kategorisiz'), vault.places.filter(place => !place.category).length, 'tag'),
     ...(automatic ? [navItem('auto', '', msg('Otomatik atananlar'), automatic, 'check')] : []),
   );
-  const categories = [...vault.categories].sort(collator.compare);
+  const categories = [...vault.categories].sort(compareCategory);
   const counts = namedCounts(vault.places.map(place => place.category));
   const newCounts = namedCounts(vault.places.filter(place => place.categoryNew).map(place => place.category));
   const toggle = $('category-toggle');
@@ -250,11 +259,11 @@ function renderNavigation(vault) {
     const placesTotal = vault.places.length + 1;
     const rank = name => state.view.type === 'category' && sameLabel(name, state.view.name) ?
       placesTotal : counts.get(fold(name))?.count || 0;
-    visible = categories.sort((a, b) => rank(b) - rank(a)).slice(0, compactCategoryCount).sort(collator.compare);
+    visible = categories.sort((a, b) => rank(b) - rank(a)).slice(0, compactCategoryCount).sort(compareCategory);
   }
   $('category-nav').replaceChildren(...visible.map(name => {
     const key = fold(name);
-    return navItem('category', name, name, counts.get(key)?.count || 0, 'tag', newCounts.get(key)?.count || 0);
+    return navItem('category', name, categoryText(name), counts.get(key)?.count || 0, 'tag', newCounts.get(key)?.count || 0);
   }));
   if (!categories.length) $('category-nav').append(node('p', 'nav-placeholder', msg('Henüz kategori yok')));
   const lists = Array.from(namedCounts(vault.places.flatMap(place => place.lists)).values());
@@ -397,7 +406,7 @@ function render() {
   $('edit-category').hidden = state.view.type !== 'category';
   $('remove-list').hidden = state.view.type !== 'list';
   $('demo-banner').hidden = !state.demo;
-  $('view-title').textContent = onHome ? msg('Tüm yerler') : { uncategorized: msg('Kategorisiz'), auto: msg('Otomatik atananlar') }[state.view.type] || state.view.name;
+  $('view-title').textContent = onHome ? msg('Tüm yerler') : { uncategorized: msg('Kategorisiz'), auto: msg('Otomatik atananlar') }[state.view.type] || (state.view.type === 'category' ? categoryText(state.view.name) : state.view.name);
   const inCategory = state.view.type === 'category';
   $('view-mark').replaceChildren(...(inCategory ? [categoryMark(state.view.name)] : []));
   $('view-mark').hidden = !inCategory;
@@ -715,11 +724,11 @@ function rowFor(place) {
   pick.type = 'button';
   pick.dataset.action = 'row-category';
   pick.dataset.id = place.id;
-  pick.title = place.category ? msg`${place.category} · Kategoriyi değiştir` : msg('Kategori seç');
-  pick.setAttribute('aria-label', place.category ? msg`${place.name} · Kategori: ${place.category}. Değiştir` : msg`${place.name} için kategori seç`);
+  pick.title = place.category ? msg`${categoryText(place.category)} · Kategoriyi değiştir` : msg('Kategori seç');
+  pick.setAttribute('aria-label', place.category ? msg`${place.name} · Kategori: ${categoryText(place.category)}. Değiştir` : msg`${place.name} için kategori seç`);
   if (place.category) {
     const label = node('span', 'category-label');
-    label.append(categoryMark(place.category), node('span', 'category-text', place.category));
+    label.append(categoryMark(place.category), node('span', 'category-text', categoryText(place.category)));
     pick.append(label);
   } else {
     const empty = node('span', 'category-empty');
@@ -752,7 +761,7 @@ function rowFor(place) {
 
 function matchesArchiveSearch(place, query) {
   const country = placeCountry(place);
-  return matchesSearch(place, query, [country, countryLabel(country, uiLocale)]);
+  return matchesSearch(place, query, [country, countryLabel(country, uiLocale), categoryText(place.category)]);
 }
 
 function renderResults(current = viewPlaces(visibleVault().places)) {
@@ -894,7 +903,7 @@ function mapCard(ids) {
   }
   const [place] = places;
   const category = node('span', 'map-card-line');
-  if (place.category) category.append(categoryMark(place.category), node('span', '', place.category));
+  if (place.category) category.append(categoryMark(place.category), node('span', '', categoryText(place.category)));
   else category.append(node('span', 'category-empty', msg('Kategorisiz')));
   card.append(node('strong', 'map-card-title', place.name), category);
   const rating = ratingValue(place.rating);
@@ -1617,7 +1626,7 @@ function printPlaces() {
     }
     if (!grouped) return list;
     const section = node('section', 'printed-group');
-    section.append(node('h2', 'printed-category', msg`${category || msg('Kategorisiz')} · ${amount(members.length)} yer`), list);
+    section.append(node('h2', 'printed-category', msg`${categoryText(category) || msg('Kategorisiz')} · ${amount(members.length)} yer`), list);
     return section;
   });
   $('print-sheet').replaceChildren(header, ...sections);
@@ -1835,7 +1844,7 @@ function placeFormFields(form, initial) {
   const fields = Object.fromEntries(editableFields.map(key => [key, formValue(form, key).value.trim()]));
   const tags = formValue(form, 'personalTags').value;
   return {
-    ...fields, mapsUrl: formValue(form, 'mapsUrl').value.trim(),
+    ...fields, category: categoryValue(fields.category), mapsUrl: formValue(form, 'mapsUrl').value.trim(),
     personalTags: tags === initial.personalTags.join(', ') ? initial.personalTags : personalTagsValue(tags),
     visitStatus: visitStatusValue(formValue(form, 'visitStatus').value),
   };
@@ -1886,7 +1895,7 @@ function editPlace(id, draft) {
   const initial = editablePlace(state.editing);
   const form = $('place-form');
   for (const [key, value] of Object.entries(initial)) {
-    formValue(form, key).value = key === 'personalTags' ? value.join(', ') : value;
+    formValue(form, key).value = key === 'personalTags' ? value.join(', ') : key === 'category' ? categoryText(value) : value;
   }
   for (const field of ['name', 'mapsUrl', 'rating', 'reviewCount']) formValue(form, field).removeAttribute('aria-invalid');
   $('place-title').textContent = place ? msg('Yeri düzenle') : msg('Yeni yer');
@@ -2149,7 +2158,7 @@ function removeFromCategory() {
     }),
   }), () => {
     state.selected.clear();
-    notice(msg`${amount(removed)} yer ${category} kategorisinden çıkarıldı. Yerler arşivinde kategorisiz olarak duruyor.`);
+    notice(msg`${amount(removed)} yer ${categoryText(category)} kategorisinden çıkarıldı. Yerler arşivinde kategorisiz olarak duruyor.`);
   }, msg('Kategori değiştirilemedi.'));
 }
 
@@ -2236,7 +2245,7 @@ function openSuggestions(ids = null, ai = null) {
 // mixed when only some are, empty when none are. A group with several places lists them with their own checkboxes.
 // A row of places an AI answer would move says where each one is now.
 function suggestionRow(group, guess, editable, moving = false, checked = !guess) {
-  const detail = place => moving ? msg`Şu an: ${place.category}` : place.sourceCategory;
+  const detail = place => moving ? msg`Şu an: ${categoryText(place.category)}` : place.sourceCategory;
   const row = node('li', 'suggestion-group');
   const section = guess ? 'guess' : 'plan';
   row.dataset.group = `${section}:${group.key}`;
@@ -2245,24 +2254,24 @@ function suggestionRow(group, guess, editable, moving = false, checked = !guess)
   checkbox.type = 'checkbox';
   checkbox.checked = checked;
   checkbox.dataset.groupCheck = section;
-  checkbox.setAttribute('aria-label', msg`${group.name} kategorisini uygula`);
+  checkbox.setAttribute('aria-label', msg`${categoryText(group.name)} kategorisini uygula`);
   heading.append(checkbox, categoryMark(group.name));
   if (editable) {
     const name = node('input', 'suggestion-name');
     name.type = 'text';
-    name.value = group.name;
+    name.value = categoryText(group.name);
     name.maxLength = 60;
     name.dataset.planName = group.key;
-    name.setAttribute('aria-label', msg`${group.name} için kategori adı`);
+    name.setAttribute('aria-label', msg`${categoryText(group.name)} için kategori adı`);
     heading.append(name);
   } else {
-    const name = node('strong', 'suggestion-label', group.name);
+    const name = node('strong', 'suggestion-label', categoryText(group.name));
     name.dataset.nameFor = group.key;
     heading.append(name);
   }
   if (group.isNew) heading.append(node('span', 'new-label', msg('Yeni')));
   heading.append(node('span', 'muted suggestion-count', msg`${amount(group.places.length)} yer`));
-  const sample = group.places.slice(0, 3).map(place => moving ? msg`${place.name} (şu an ${place.category})` : place.name).join(', ');
+  const sample = group.places.slice(0, 3).map(place => moving ? msg`${place.name} (şu an ${categoryText(place.category)})` : place.name).join(', ');
   const more = group.places.length - 3;
   row.append(heading, node('p', 'muted suggestion-sample', more > 0 ? msg`${sample} ve ${amount(more)} yer daha` : sample));
   if (group.places.some(place => suggestionDraft.learnedIds?.has(place.id))) {
@@ -2310,7 +2319,7 @@ function suggestionChoices() {
   const assignments = new Map();
   for (const row of dialog.querySelectorAll('[data-group]')) {
     const key = row.dataset.group.slice(row.dataset.group.indexOf(':') + 1);
-    for (const pick of row.querySelectorAll('[data-place-check]:checked')) assignments.set(pick.dataset.placeCheck, names.get(key));
+    for (const pick of row.querySelectorAll('[data-place-check]:checked')) assignments.set(pick.dataset.placeCheck, categoryValue(names.get(key)));
   }
   return { names, assignments };
 }
@@ -2575,13 +2584,13 @@ async function undoCategorizing() {
 
 const duplicateConflicts = {
   identity: () => msg('Google kimlikleri tam uyuşmuyor; kayıtları elle kontrol et.'),
-  category: group => msg`Kişisel kategoriler farklı (${group.categories.join(', ')}). Önce kayıtlardan birini düzenle.`,
+  category: group => msg`Kişisel kategoriler farklı (${group.categories.map(categoryText).join(', ')}). Önce kayıtlardan birini düzenle.`,
 };
 
 function duplicateSummary(place) {
   const parts = [];
   if (place.lists.length) parts.push(msg`Liste: ${place.lists.join(', ')}`);
-  if (place.category) parts.push(msg`Kategori: ${place.category}`);
+  if (place.category) parts.push(msg`Kategori: ${categoryText(place.category)}`);
   if (place.visitStatus) parts.push(visitStatusLabels[place.visitStatus]);
   if (place.note) parts.push(msg('Not var'));
   if (ratingValue(place.rating) !== null) parts.push(msg`Puan ${place.rating}${place.reviewCount ? ` (${place.reviewCount})` : ''}`);
@@ -2706,9 +2715,9 @@ function comboOptions(input) {
   const vault = visibleVault();
   const typed = input.value.trim();
   const counts = namedCounts(vault.places.map(place => place.category));
-  const names = [...vault.categories].sort(collator.compare).filter(name => !typed || fold(name).includes(fold(typed)));
-  const options = names.map(name => ({ kind: 'existing', name, count: counts.get(fold(name))?.count || 0 }));
-  if (typed && !vault.categories.some(name => sameLabel(name, typed))) options.unshift({ kind: 'new', name: typed });
+  const names = [...vault.categories].sort(compareCategory).filter(name => !typed || fold(categoryText(name)).includes(fold(typed)));
+  const options = names.map(name => ({ kind: 'existing', name: categoryText(name), count: counts.get(fold(name))?.count || 0 }));
+  if (typed && !vault.categories.some(name => sameLabel(name, categoryValue(typed)))) options.unshift({ kind: 'new', name: typed });
   if (clear) options.push({ kind: 'clear', name: '' });
   return options;
 }
@@ -2726,7 +2735,7 @@ function drawCombo(input, active = 0) {
     row.dataset.index = String(index);
     if (option.kind === 'new') row.append(icon('plus'), msg`“${option.name}” kategorisini oluştur`);
     else if (option.kind === 'clear') row.append(icon('close'), msg('Kategorisiz bırak'));
-    else row.append(categoryMark(option.name), node('span', 'multi-name', option.name), node('span', 'combo-count', msg`${amount(option.count)} yer`));
+    else row.append(categoryMark(categoryValue(option.name)), node('span', 'multi-name', option.name), node('span', 'combo-count', msg`${amount(option.count)} yer`));
     return row;
   }));
   if (!combo.options.length) list.append(node('li', 'combo-empty', msg('Henüz kategori yok. Bir ad yazarak oluştur.')));
@@ -2835,7 +2844,7 @@ function chooseOwnEmoji() {
 // what pressing it will do.
 function updateCategoryForm() {
   const mode = state.categoryMode;
-  const name = $('category-name').value.trim();
+  const name = categoryValue($('category-name').value.trim());
   const existing = visibleVault().categories.find(category => sameLabel(category, name));
   const picking = mode === 'bulk' || mode === 'row';
   $('category-emoji-field').hidden = picking && (!name || Boolean(existing));
@@ -2859,7 +2868,7 @@ function showCategory(mode, id = '') {
   const picking = mode === 'bulk' || mode === 'row';
   $('category-title').textContent = mode === 'edit' ? msg('Kategoriyi düzenle') : mode === 'bulk' ? msg`${amount(state.selected.size)} yere kategori ata` :
     mode === 'row' ? place.name : msg('Kategori ekle');
-  label.value = mode === 'edit' ? state.categoryTarget : place?.category || '';
+  label.value = categoryText(mode === 'edit' ? state.categoryTarget : place?.category || '');
   label.defaultValue = label.value;
   label.required = !picking;
   label.placeholder = picking ? msg('Ara veya yeni bir ad yaz') : msg('Örneğin Kahvaltı yerleri');
@@ -2894,7 +2903,7 @@ function showCategory(mode, id = '') {
 
 function saveCategory(event) {
   event.preventDefault();
-  const label = formValue(event.currentTarget, 'category').value.trim();
+  const label = categoryValue(formValue(event.currentTarget, 'category').value.trim());
   const mode = state.categoryMode;
   const old = state.categoryTarget;
   const targets = mode === 'row' ? new Set([state.categoryTarget]) : new Set(state.selected);
@@ -2929,8 +2938,8 @@ function saveCategory(event) {
   }, () => {
     if (mode === 'bulk') {
       state.selected.clear();
-      notice(label ? msg`Seçili yerler ${label} kategorisine eklendi.` : msg('Seçili yerlerin kategorisi kaldırıldı.'));
-    } else if (mode === 'row') notice(label ? msg`Yer ${label} kategorisine eklendi.` : msg('Yerin kategorisi kaldırıldı.'));
+      notice(label ? msg`Seçili yerler ${categoryText(label)} kategorisine eklendi.` : msg('Seçili yerlerin kategorisi kaldırıldı.'));
+    } else if (mode === 'row') notice(label ? msg`Yer ${categoryText(label)} kategorisine eklendi.` : msg('Yerin kategorisi kaldırıldı.'));
     else {
       state.selected.clear();
       state.view = { type: 'category', name: label };
@@ -2942,7 +2951,7 @@ function saveCategory(event) {
 
 async function deleteCategory() {
   const label = state.categoryTarget;
-  if (!await ask(msg('Kategori silinsin mi?'), msg`${label} kategorisi silinir. Bu kategorideki yerler arşivinde kalır.`, msg('Kategoriyi sil'))) return;
+  if (!await ask(msg('Kategori silinsin mi?'), msg`${categoryText(label)} kategorisi silinir. Bu kategorideki yerler arşivinde kalır.`, msg('Kategoriyi sil'))) return;
   void submitChange('category', vault => ({
     // Deleting a category is not a verdict on its places: they stay open to new proposals.
     places: vault.places.map(place => sameLabel(place.category, label) ? clearCategory(place) : place),

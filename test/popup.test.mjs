@@ -56,7 +56,7 @@ test('popup state table controls status text, progress, and action availability'
     [{ phase: 'running', restarted: true }, /baştan okunuyor/, true, false],
     [{ phase: 'running', stage: 'reading', found: 4, canPause: true }, /kontrol ediliyor: 4 yer/, false, false],
     [{ phase: 'running', stage: 'locations', found: 4 }, /4 yer okundu\. Konumlar ve harita bağlantıları alınıyor/, false, false],
-    [{ phase: 'running', stage: 'details', found: 4, detailAttempted: 2, detailTotal: 4 }, /Kalan yerler tek tek açılıyor: 2 \/ 4/, false, false],
+    [{ phase: 'running', stage: 'details', found: 4, detailAttempted: 2, detailTotal: 4 }, /Eksik konum veya tür bilgisi için yerler tek tek açılıyor: 2 \/ 4/, false, false],
     [{ phase: 'running', stage: 'details', detailTotal: 0 }, /0 \/ 0/, true, false],
     [{ phase: 'running', stage: 'details', found: 3, detailAttempted: 1, detailTotal: 3, keyless: true },
       /^3 yer okundu\. Google bu listenin konumlarını toplu vermiyor; yerler tek tek açılıyor: 1 \/ 3\.$/, false, false],
@@ -118,7 +118,7 @@ test('popup state table controls status text, progress, and action availability'
   assert.equal($('status-badge').hidden, true, 'Without a list name the title already says how it went');
   assert.equal($('archive').className, 'primary');
   assert.equal($('capture').className, 'secondary');
-  assert.equal($('capture').textContent, 'Başka liste aktar');
+  assert.equal($('capture').textContent, 'Listeyi aktar');
   update({ phase: 'partial', found: 3, expected: 2, rejected: true });
   assert.equal($('status-title').textContent, 'Sayı uyuşmadı');
   assert.equal($('status-coverage').hidden, true);
@@ -213,7 +213,7 @@ test('popup fills missing counters with zero and ignores a second action while o
   const { $, update, requests } = ui;
   update({ phase: 'running', stage: 'details', detailTotal: 3 });
   assert.equal($('progress').value, 0);
-  assert.match($('status-detail').textContent, /0 yer okundu\. Kalan yerler tek tek açılıyor: 0 \/ 3/);
+  assert.match($('status-detail').textContent, /0 yer okundu\. Eksik konum veya tür bilgisi için yerler tek tek açılıyor: 0 \/ 3/);
   update({ phase: 'running', stage: 'reading' });
   assert.match($('status-detail').textContent, /kontrol ediliyor: 0 yer/);
   update({ phase: 'running', stage: 'locations' });
@@ -319,7 +319,10 @@ test('the list probe and real progress advance the guide and expose the queue wi
   assert.equal($('step-list').dataset.state, 'done');
   assert.equal($('step-capture').getAttribute('aria-current'), 'step');
   assert.equal($('capture-all').hidden, false);
+  assert.equal($('extra-types').checked, false);
+  $('extra-types').click();
   $('capture-all').click();
+  assert.equal(requests.at(-1).extraTypes, true);
   assert.equal(requests.at(-1).type, 'start-capture-all');
   const batch = { total: 3, completed: 1, added: 9 };
   update({ phase: 'running', batch, stage: 'lists', name: 'Tea' });

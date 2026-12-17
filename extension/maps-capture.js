@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (globalThis.placesVaultMaps?.version === 10) return;
+  if (globalThis.placesVaultMaps?.version === 11) return;
 
   const cardButtons = 'button.SMP2wb, button[data-place-id]';
   const cardRoots = '.BsJqK, .Nv2PK, [role="listitem"]';
@@ -103,9 +103,44 @@
     return [...rows.values()];
   }
 
+  // Maps has separate place and list panes. The rail can be hidden or inert
+  // while either is open. Use the list's Back button before retrying Saved.
+  // Never run browser Back blindly, especially after inspecting place cards.
+  const backLabel = /^(?:back|go back|back to (?:saved|lists)|geri|geri dön|listelere dön|atrás|volver)$/iu;
+  const closeLabel = /^(?:close|close details|kapat|cerrar)$/iu;
+  let overview;
+  async function returnToLists(job) {
+    const list = activeList();
+    const detail = openDetails(list);
+    if (detail) {
+      const close = [...detail.pane.querySelectorAll('button[aria-label]')].find(item => isRendered(item) && closeLabel.test(label(item)));
+      if (close) {
+        close.click();
+        await pause(450);
+      }
+    }
+    if (job.cancelled || !activeList()) return;
+    const back = [...document.querySelectorAll('button[aria-label], [role="button"][aria-label]')].find(item =>
+      isRendered(item) && backLabel.test(label(item)) && !item.closest('[role="dialog"], [role="menu"], [data-place-details]'));
+    if (back) {
+      back.click();
+      await pause(650);
+    }
+    if (job.cancelled || !activeList() || !overview) return;
+    // Only revisit the exact same-document entry seen immediately before opening a list.
+    const nav = globalThis.navigation;
+    if (nav.entries().some(entry => entry.sameDocument && entry.key === overview.key && entry.url === overview.url &&
+        entry.index < nav.currentEntry.index)) {
+      nav.traverseTo(overview.key).finished.catch(() => {});
+      await pause(650);
+    }
+  }
+
   async function savedLists(id, title) {
     const job = { id, cancelled: false };
     current = job;
+    if (!title) overview = null;
+    await returnToLists(job);
     let opened = false;
     let selected = false;
     let last = '';
@@ -113,15 +148,17 @@
     for (let attempt = 0; attempt < 48 && !job.cancelled; attempt++) {
       const buttons = [...document.querySelectorAll('button, [role="button"], [role="tab"]')].filter(isRendered);
       const matches = pattern => button => pattern.test(label(button)) || pattern.test(inline(content(button)));
-      const tab = buttons.find(matches(tabText));
+      const tab = buttons.find(button => matches(tabText)(button) && !button.closest('[role="listitem"]'));
       if (!tab && !opened) {
         const saved = buttons.find(button => matches(savedText)(button) &&
           !button.matches('[aria-pressed], [aria-checked], [aria-haspopup]') &&
+          !button.closest('[data-place-details], [role="dialog"], [role="menu"]') &&
           (button.closest('nav, [role="navigation"], [role="menubar"], [role="toolbar"], .wo1ice') ||
             (!button.closest('main, [role="main"], [role="dialog"]') && label(button) && button.matches('button[jsaction]'))));
-        if (!saved) return null;
-        opened = true;
-        saved.click();
+        if (saved) {
+          opened = true;
+          saved.click();
+        }
       } else if (tab && tab.getAttribute('aria-selected') === 'false' && !selected) {
         selected = true;
         tab.click();
@@ -140,6 +177,7 @@
             if (!title) return names;
             const target = rows.find(row => row.name === title);
             if (!target) return null;
+            overview = globalThis.navigation?.currentEntry;
             target.control.click();
             for (let wait = 0; wait < 32 && !job.cancelled; wait++) {
               await pause(220);
@@ -637,7 +675,7 @@
   function makeCheckpoint(context, records, head, cursor, stage) {
     if (!context.key || !records.size || !cursor || !stillOpen(context, stage !== 'loading')) return null;
     return { listId: context.key, name: context.name, documentId, expected: context.expected,
-      records: [...records], head, stage, ...cursor };
+      extraTypes: context.extraTypes, records: [...records], head, stage, ...cursor };
   }
 
   async function restoreList(context, scroller, visit) {
@@ -858,7 +896,7 @@
     // A coordinate match does not imply a known place type. Fill these gaps after
     // missing locations so a stop still prioritizes getting places onto the map.
     const queue = [...records].filter(row => row.fields.sourceStatus !== 'removed' &&
-      (!row.listData || !row.fields.sourceCategory) && (row.hasOpener || row.detailRead))
+      (!row.listData || (job.extraTypes && !row.fields.sourceCategory)) && (row.hasOpener || row.detailRead))
       .sort((a, b) => Number(Boolean(a.listData)) - Number(Boolean(b.listData)) || (a.position ?? 0) - (b.position ?? 0));
     let detailStop = '';
     let failures = 0;
@@ -960,6 +998,7 @@
       if (context.expected === 0) return listResult({ ...context, initialExpected: 0 }, [], false, 0);
       if (!cardItems(context.panel).length) return { error: 'list-not-readable' };
 
+      context.extraTypes = job.extraTypes;
       context.initialExpected = context.expected;
       context.listData = watchListData();
       scroller = scrollerFor(context.panel);
@@ -1066,9 +1105,9 @@
     }
   }
 
-  function start(id, draft) {
+  function start(id, draft, extraTypes = false) {
     if (current) current.cancelled = true;
-    const job = { id, cancelled: false, finishRequested: false, progress: { found: 0, expected: null, waiting: false, stage: 'loading' }, result: null };
+    const job = { id, extraTypes, cancelled: false, finishRequested: false, progress: { found: 0, expected: null, waiting: false, stage: 'loading' }, result: null };
     current = job;
     void collect(job, draft).then(result => { job.result = result; }, () => { job.result = { error: 'list-not-readable' }; });
   }
@@ -1095,5 +1134,5 @@
     return true;
   }
 
-  globalThis.placesVaultMaps = { version: 10, listName, savedLists, start, status, cancel, finishEarly, pauseReading };
+  globalThis.placesVaultMaps = { version: 11, listName, savedLists, start, status, cancel, finishEarly, pauseReading };
 })();

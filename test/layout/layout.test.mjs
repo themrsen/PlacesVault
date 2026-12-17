@@ -522,3 +522,33 @@ test('Maps navigation in Chromium reads structured rows and skips menu and place
   assert.deepEqual(answer, { names, opened: names, unexpected: 0 });
   await tab.close();
 });
+
+test('switching languages shows confirmed categories across views without creating a second folder', async () => {
+  const places = [
+    makePlace({ name: 'Ada', category: 'Restoranlar', categoryReview: 'kept', sourceCategory: 'Türk restoranı' }),
+    makePlace({ name: 'Bora', category: 'Trips' }),
+    makePlace({ name: 'Cem', sourceCategory: 'Pizzeria' }),
+  ];
+  const { tab, context, errors } = await open(1100, 760, { places, categories: ['Trips', 'Restoranlar'] }, 'en-US');
+  const folder = tab.locator('#category-nav [data-name="Restoranlar"]');
+  assert.equal(await folder.locator('.nav-text').innerText(), 'Restaurants');
+  assert.equal(await tab.locator('.category-text').first().textContent(), 'Restaurants');
+  await tab.locator('.category-pick').first().click();
+  assert.equal(await tab.inputValue('#category-name'), 'Restaurants');
+  await tab.keyboard.press('Escape');
+  await tab.click('[data-view="uncategorized"]');
+  await tab.click('#categorize-page');
+  assert.equal(await tab.locator('[data-plan-name]').first().inputValue(), 'Restaurants');
+  await tab.click('#suggestions-save');
+  await tab.waitForSelector('#suggestions-dialog:not([open])', { state: 'attached' });
+  await folder.click();
+  assert.equal(await tab.innerText('#view-title'), 'Restaurants');
+  assert.equal(await tab.locator('#places-body tr').count(), 2);
+  assert.equal(await tab.locator('#category-nav button').count(), 2);
+  await tab.selectOption('#language', 'tr');
+  await tab.waitForSelector('html[lang="tr"] #category-nav [aria-current]');
+  assert.equal(await tab.innerText('#view-title'), 'Restoranlar');
+  assert.equal(await tab.locator('#category-nav button').count(), 2);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

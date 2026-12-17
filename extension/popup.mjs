@@ -92,7 +92,8 @@ function render() {
   const pausing = active && captureStatus.pausing;
   $('capture').hidden = !maps || active || canResume;
   $('capture').disabled = sending || active || !maps;
-  $('capture-all').hidden = $('capture').hidden;
+  $('capture-all').hidden = $('extra-types-option').hidden = $('capture').hidden;
+  $('extra-types').disabled = sending;
   $('capture-all').disabled = $('capture').disabled;
   $('batch-guide').hidden = $('capture').hidden || Boolean(captureStatus);
   $('stop-question').textContent = captureStatus?.batch
@@ -126,7 +127,7 @@ function render() {
   $('capture').className = settled ? 'secondary' : 'primary';
   $('open-maps').className = settled ? 'secondary' : 'primary';
   $('capture').textContent = captureStatus?.rejected ? msg('Yeniden dene') :
-    settled ? msg('Başka liste aktar') : msg('Listeyi aktar');
+    msg('Listeyi aktar');
 
   const guide = actionError || (canResume && !maps ? msg('Devam etmek için Haritalar’da aynı listeyi aç.') : '');
   $('guide').textContent = guide;
@@ -172,7 +173,7 @@ function render() {
       captureStatus.resuming ? msg('Kaldığın yer bulunuyor.') :
       stage === 'lists' ? msg('Kaydedilen listeler açılıyor. Bu sekmede başka bir işlem yapma.') :
       stage === 'locations' ? msg`${amount(found || 0)} yer okundu. Konumlar ve harita bağlantıları alınıyor.` :
-      stage === 'details' ? msg`${amount(found || 0)} yer okundu. ${keyless ? msg('Google bu listenin konumlarını toplu vermiyor; yerler') : msg('Kalan yerler')} ` +
+      stage === 'details' ? msg`${amount(found || 0)} yer okundu. ${keyless ? msg('Google bu listenin konumlarını toplu vermiyor; yerler') : msg('Eksik konum veya tür bilgisi için yerler')} ` +
         msg`tek tek açılıyor: ${amount(detailAttempted || 0)} / ${amount(detailTotal || 0)}.` :
       stage === 'reading' ? msg`Liste kontrol ediliyor: ${amount(found || 0)} yer.` :
       waiting ? msg('Google Haritalar kalan yerleri yüklüyor.') :
@@ -198,7 +199,9 @@ async function send(type) {
   actionError = '';
   render();
   try {
-    const result = await chrome.runtime.sendMessage({ type, tabId: tab?.id });
+    const request = { type, tabId: tab?.id };
+    if ((type === 'start-capture' || type === 'start-capture-all') && $('extra-types').checked) request.extraTypes = true;
+    const result = await chrome.runtime.sendMessage(request);
     if (!result?.ok) throw new Error(result?.message || msg('İşlem tamamlanamadı. Yeniden dene.'));
     if (type === 'open-archive' || type === 'open-history') window.close();
     if (type === 'clear-status' && captureStatus === previous) captureStatus = undefined;

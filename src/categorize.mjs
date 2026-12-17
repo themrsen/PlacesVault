@@ -7,7 +7,7 @@ const categoryRules = [
   ['cafes', 'Kafeler', 'Cafés', '☕', 'cafe|coffee shop|καφετέρια|καφενείο|kaffeehaus|coffee roastery|cafeteria|cat cafe|tea house|kafe|kafeler|kahve dükkanı|kahve mağazası|kahveci|çay evi|çay bahçesi|cafetería|salón de té|espresso bar|tea room|kahve kavurma yeri|bubble tea store|boba tea shop|coffee roasters|coffee|kahve|kahveciler|coffee shops|juice bar|juice shop|meyve suyu dükkanı|kafeterya|cafeteria restaurant|meyve/sebze suları|kahve kavurma şirketi'],
   ['restaurants', 'Restoranlar', 'Restaurants', '🍽️', 'restaurant|εστιατόριο|ταβέρνα|ristorante|restoran|restoranlar|lokanta|restaurante|yemek salonu|fast food|fast food restoranı|pizza|pizzeria|pizzacı|kebapçı|kebab shop|dönerci|brunch|bistro|bar and grill|steak house|suşi|sushi|sandviç|sandviç dükkanı|sandwich shop|bocatería|tavern|taverna|meyhane|tapas bar|kahvaltı|kahvaltıcı|breakfast|breakfast restaurant|brunch restaurant|hafif yemek büfesi|büfe|snack bar|bar ve ızgara lokantası|biftek restoranı|steakhouse|hamburger restoranı|hamburger restaurant|hamburgerci|diners|diner|food truck|barbecue restaurant|burger joint|hamburguesería|tapas restoranı|tapas restaurant|mantıcı|çorbacı|yeme içme bölümü|meal takeaway|takeout restaurant|food court'],
   ['bakeries', 'Fırınlar ve Tatlıcılar', 'Bakeries & Desserts', '🥐', 'bakery|bakeries|boulangerie|bäckerei|panificio|αρτοποιείο|ζαχαροπλαστείο|pastane|pastaneler|fırın|fırıncı|panadería|pastelería|pâtisserie|cake shop|tatlıcı|dessert shop|ice cream shop|dondurma dükkanı|dondurmacı|heladería|donut shop|cookie shop|chocolate shop|dondurma|gelateria|hamur işi|hamur işi dükkanı|hamur işleri|börekçi|churros shop|tatlı dükkanı|kek dükkanı|kurabiye|kurabiye dükkanı|cookie store|şekerleme dükkanı|şekerlemeci|şekerci|candy store|confectionery|simitçi|bagel shop|donmuş yoğurt|frozen yogurt shop|çikolata dükkanı|çörek|çörekçi'],
-  ['bars', 'Barlar ve Gece Hayatı', 'Bars & Nightlife', '🍸', 'bar|bars|barlar|pubs|pub|cocktail bar|kokteyl bar|wine bar|şarap barı|cervecería|bira bahçesi|brewpub|brewery|taproom|beer garden|night club|nightclub|gece kulübü|discoteca|yemekli birahane|gastropub|birahane|meyhane|şarap evi'],
+  ['bars', 'Barlar ve Gece Hayatı', 'Bars & Nightlife', '🍸', 'bar|bars|barlar|pubs|pub|cocktail bar|kokteyl bar|wine bar|şarap barı|cervecería|bira bahçesi|brewpub|brewery|taproom|beer garden|night club|nightclub|gece kulübü|discoteca|disco|disko|dance club|yemekli birahane|gastropub|birahane|meyhane|şarap evi'],
   ['hiking', 'Yürüyüş', 'Hiking', '🥾', 'hiking area|hiking trail|trailhead|sendero|trekking route|yürüyüş alanı|yürüyüş parkuru|doğa yürüyüşü|yürüyüş|senderismo|zona de senderismo|ruta de senderismo|circuit de randonnée|wandergebiet'],
   ['nature', 'Parklar ve Doğa', 'Parks & Nature', '🌿', 'park|parks|parklar|şehir parkı|city park|parque|parque urbano|garden|bahçe|jardín|botanical garden|botanik bahçesi|national park|milli park|parque nacional|state park|nature preserve|nature reserve|doğa koruma alanı|doğal park|reserva natural|dog park|köpek parkı|picnic ground|piknik alanı|waterfall|şelale|cascada|mountain peak|dağ zirvesi|lake|göl|lago|national forest|ulusal orman|orman|kanyon|canyon|dağ|mountain|vadi|valle|oyun alanı|playground'],
   ['beaches', 'Plajlar', 'Beaches', '🏖️', 'beach|plaj|plajlar|halk plajı|kumsal|playa|plage|strand'],
@@ -15,9 +15,9 @@ const categoryRules = [
   ['museums', 'Müzeler ve Sanat', 'Museums & Art', '🖼️', 'museum|museums|μουσείο|αρχαιολογικό μουσείο|müze|müzeler|museo|museu|musée|art museum|sanat müzesi|history museum|tarih müzesi|art gallery|galería de arte|galería|sanat galerisi|galeri'],
   ['history', 'Tarihî Yerler', 'History & Landmarks', '🏰', 'castle|kale|şato|castillo|château|fortress|hisar|fortaleza|historical landmark|historic landmark|tarihi kalıntı|tarihi eser|historical place|historic site|tarihi yer|tarihî yer|tarihi mekan|tarihi yapı|lugar histórico|monument|anıt|monumento|archaeological site|arkeolojik alan|yacimiento arqueológico|cultural landmark|önemli kültürel nokta'],
   ['worship', 'İbadethaneler', 'Places of Worship', '🛕', 'place of worship|ibadethane|mosque|cami|mezquita|church|kilise|iglesia|cathedral|katedral|catedral|synagogue|sinagog|sinagoga|temple|tapınak|templo|monastery|manastır|monasterio|bazilika|basilica|basílica|abadía|abbey|abadia'],
-  ['stays', 'Oteller ve Konaklama', 'Hotels & Stays', '🛏️', 'hotel|ξενοδοχείο|albergo|tatil evi|günlük kiralık daire|holiday apartment|vacation home rental agency|holiday home|apartamento turístico|casa de vacaciones|oteller|otel|hostel|hostal|motel|resort hotel|tatil köyü|guest house|pansiyon|bed and breakfast|lodging|konaklama|alojamiento|resort|cottage|campground|kamp alanı|camping'],
+  ['stays', 'Oteller ve Konaklama', 'Hotels & Stays', '🛏️', 'hotel|ξενοδοχείο|albergo|student housing center|öğrenci barınma merkezi|residencia de estudiantes|tatil evi|günlük kiralık daire|holiday apartment|vacation home rental agency|holiday home|apartamento turístico|casa de vacaciones|oteller|otel|hostel|hostal|motel|resort hotel|tatil köyü|guest house|pansiyon|bed and breakfast|lodging|konaklama|alojamiento|resort|cottage|campground|kamp alanı|camping'],
   ['shopping', 'Alışveriş', 'Shopping', '🛍️', 'shopping mall|alışveriş merkezi|centro comercial|market|supermarket|süpermarket|mercado|department store|alışveriş|bookstore|farmers market|book store|bookshop|kitapçı|librería|clothing store|giyim mağazası|mağaza|tienda|gift shop|souvenir shop|bridal shop|gelin eşyaları dükkanı|hediyelik eşya dükkanı|hediyelik eşya mağazası|pet store|pet shop|tienda de regalos|tienda de mascotas|peynirci|cheese shop|aktar|herbalist|kuruyemişçi|nut store|bakkal|grocery store|çiçekçi|florist|parfümeri|perfume store|şarküteri|delicatessen'],
-  ['wellness', 'Spor ve Sağlık', 'Sports & Wellness', '🏋️', 'yoga studio|pilates studio|swimming pool|yüzme havuzu|gym|fitness center|spor salonu|gimnasio|sports complex|spor kompleksi|spa|hamam|hammam|massage spa|masaj salonu|sauna|thermal baths|kaplıca|balneario|jimnastik merkezi|gymnastics center|basketbol sahası|basketball court|stadyum|stadium|estadio|futbol sahası|soccer field|spor kulübü|sports club|golf kulübü|golf club|golf course|at binme hizmeti|horseback riding service'],
+  ['wellness', 'Spor ve Sağlık', 'Sports & Wellness', '🏋️', 'yoga studio|pilates studio|swimming pool|yüzme havuzu|gym|fitness center|spor salonu|gimnasio|sports complex|spor kompleksi|spa|hamam|hammam|hair salon|barber shop|barbershop|kuaför|berber dükkanı|peluquería|barbería|massage spa|masaj salonu|sauna|thermal baths|kaplıca|balneario|jimnastik merkezi|gymnastics center|basketbol sahası|basketball court|stadyum|stadium|estadio|futbol sahası|soccer field|spor kulübü|sports club|golf kulübü|golf club|golf course|at binme hizmeti|horseback riding service'],
   ['health', 'Sağlık Hizmetleri', 'Health Care', '🏥', 'hospital|hospitals|hastane|hastaneler|devlet hastanesi|özel hastane|tam teşekküllü hastane|' +
     'üniversite hastanesi|eğitim ve araştırma hastanesi|general hospital|university hospital|private hospital|children\'s hospital|' +
     'hospital universitario|hospital general|hospital privado|clinic|klinik|kliniği|medical clinic|medical center|tıp merkezi|sağlık merkezi|' +
@@ -45,14 +45,14 @@ const cuisineWords = {
     'Gürcü|Ermeni|Kafkas|Azerbaycan|Özbek|İran|Fars|Afgan|Pakistan|Etiyopya|Fas|Tunus|Mısır|Kürt|İsrail|Endonezya|Malezya|' +
     'Filipin|Avustralya|İngiliz|İrlanda|Belçika|Hollanda|Avusturya|İsviçre|İskandinav|Macar|Polonya|Çek|Balkan|Boşnak|Sırp|' +
     'Hırvat|Bulgar|Romen|Arnavut|Bask|Katalan|Küba|Karayip|Kolombiya|Venezuela|Şili|Latin Amerika|Hawaii|Vegan|Vejetaryen|' +
-    'Deniz ürünleri|Füzyon|Helal|Asturyan|Galiçya|Endülüs|Toskana|Biftek|Hamburger|Mantı|Çorba|Pankek|Küçük Porsiyon|Tako|Izgara|Mangal|Doğu Avrupa|Eklektik',
+    'Deniz ürünleri|Füzyon|Helal|Asturyan|Galiçya|Endülüs|Toskana|Biftek|Hamburger|Mantı|Çorba|Pankek|Küçük Porsiyon|Tako|Izgara|Mangal|Doğu Avrupa|Eklektik|Glütensiz|Kaşer|Sağlıklı Besinler',
   en: 'Turkish|Ottoman|Anatolian|Cypriot|Italian|Japanese|Chinese|Korean|Thai|Indian|Mexican|Greek|Spanish|French|German|' +
     'American|Lebanese|Vietnamese|Arab|Arabic|Syrian|Iraqi|Middle Eastern|Mediterranean|Asian|European|Modern European|African|' +
     'Portuguese|Peruvian|Argentinian|Argentine|Brazilian|Russian|Ukrainian|Georgian|Armenian|Caucasian|Azerbaijani|Uzbek|' +
     'Persian|Iranian|Afghan|Afghani|Pakistani|Ethiopian|Moroccan|Tunisian|Egyptian|Kurdish|Israeli|Indonesian|Malaysian|' +
     'Filipino|Australian|British|English|Irish|Scottish|Belgian|Dutch|Austrian|Swiss|Scandinavian|Hungarian|Polish|Czech|' +
     'Balkan|Bosnian|Serbian|Croatian|Bulgarian|Romanian|Albanian|Basque|Catalan|Cuban|Caribbean|Colombian|Venezuelan|' +
-    'Chilean|Latin American|Hawaiian|Cajun|Tex-Mex|Vegan|Vegetarian|Seafood|Fusion|Halal|Kosher|Fine dining|Asturian|Galician|' +
+    'Chilean|Latin American|Hawaiian|Gluten-free|Health food|Cajun|Tex-Mex|Vegan|Vegetarian|Seafood|Fusion|Halal|Kosher|Fine dining|Asturian|Galician|' +
     'Andalusian|Tuscan|Hamburger|Burger|Steak|Tapas|Soup|Pancake',
   es: 'Turco|Otomano|Chipriota|Italiano|Japonés|Chino|Coreano|Tailandés|Indio|Hindú|Mexicano|Griego|Español|Francés|Alemán|' +
     'Americano|Estadounidense|Libanés|Vietnamita|Árabe|Sirio|Iraquí|De Oriente Medio|Mediterráneo|Asiático|Europeo|Africano|' +
@@ -566,6 +566,22 @@ const nameEmojis = [
 
 // The built-in categories by their Turkish name and the English one earlier versions used.
 export const builtInCategories = categoryRules.map(([, name, legacyName]) => ({ name, legacyName }));
+
+// Localize confirmed defaults for display. Storage, icon keys, backups and routes
+// keep their original names. Two existing spellings may represent distinct folders.
+export function categoryAliases(vault, locale) {
+  const confirmed = new Set(vault.places.filter(p => p.categoryReview === 'kept' || p.categoryNew).map(p => p.category));
+  const taken = new Set(vault.categories.map(fold));
+  const display = new Map();
+  const original = new Map();
+  for (const { name, legacyName } of builtInCategories) {
+    const [stored, label] = locale === 'en-US' ? [name, legacyName] : [legacyName, name];
+    if (!confirmed.has(stored) || taken.has(fold(label))) continue;
+    display.set(stored, label);
+    original.set(fold(label), stored);
+  }
+  return { display, original };
+}
 
 const englishCategories = new Map(builtInCategories.map(({ name, legacyName }) => [name, legacyName]));
 

@@ -99,3 +99,7 @@ progress { width: 100%; height: 6px; margin: var(--space-1) 0 0; accent-color: v
 #batch-progress { color: var(--brand-text); font-weight: var(--weight-semibold); }
 #capture-all { flex-basis: 100%; }
 #archive.secondary { order: 1; }
+
+#extra-types-option { display: flex; align-items: flex-start; gap: 8px; color: var(--ink-soft); cursor: pointer; }
+#extra-types { flex: none; width: 16px; height: 16px; margin: 2px 0; accent-color: var(--brand); }
+#extra-types:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

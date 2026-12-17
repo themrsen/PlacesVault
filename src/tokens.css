@@ -111,9 +111,19 @@
   border: 1px solid var(--line-control);
   border-radius: var(--radius);
   min-height: var(--control-sm);
-  padding: 4px 8px;
+  appearance: none;
+  padding: 4px 32px 4px 10px;
+  background-image: linear-gradient(45deg, transparent 47%, currentColor 50% 68%, transparent 71%),
+    linear-gradient(-45deg, transparent 47%, currentColor 50% 68%, transparent 71%);
+  background-repeat: no-repeat;
+  background-size: 6px 6px;
+  background-position: right 16px center, right 11px center;
   font: var(--weight-medium) var(--text-md)/1.4 var(--font);
   cursor: pointer;
 }
 #language:hover { border-color: var(--brand); }
 #language:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (forced-colors: active) {
+  #language { appearance: auto; background-image: none; padding-right: 8px; }
+}

@@ -250,7 +250,7 @@ async function saveCapture(job, result) {
 
 async function readInTab(job, target) {
   await chrome.scripting.executeScript({
-    target, func: (id, draft) => globalThis.placesVaultMaps.start(id, draft), args: [job.id, job.checkpoint],
+    target, func: (id, draft, extra) => globalThis.placesVaultMaps.start(id, draft, extra), args: [job.id, job.checkpoint, job.extraTypes],
   });
   let checkpointAt = 0;
   while (!job.cancelled) {
@@ -320,7 +320,7 @@ async function captureLists(job, target) {
     if (job.cancelled) break;
     const opened = await navigate(job, target, name);
     if (job.cancelled) break;
-    if (!opened) throw new Error(pageErrors['list-changed']);
+    if (!opened) throw new Error('Sıradaki liste açılamadı. Tamamlanan listeler kaydedildi. Bu listeyi açıp Listeyi aktar’a tıkla.');
     const result = await readOne(job, target, name);
     if (!result) return;
     if (result.phase === 'done') batch.completed++;
@@ -363,7 +363,7 @@ async function capture(job) {
   }
 }
 
-async function startCapture(tabId, resume = false, all = false) {
+async function startCapture(tabId, resume = false, all = false, extraTypes = false) {
   if (!Number.isInteger(tabId)) throw new Error('Google Haritalar sekmesini açıp tekrar dene.');
   if (discardingCheckpoint || running?.status.phase === 'running') throw new Error('Yürüyen işlem tamamlanınca yeni listeye başlayabilirsin.');
   const job = { id: crypto.randomUUID(), tabId, all, cancelled: false, saving: false, status: { phase: 'running' } };
@@ -371,6 +371,7 @@ async function startCapture(tabId, resume = false, all = false) {
   try {
     if (all) job.status.stage = 'lists';
     job.checkpoint = await loadCheckpoint();
+    job.extraTypes = Boolean(resume ? job.checkpoint?.extraTypes : extraTypes);
     if (job.checkpoint && !resume) throw new Error('Önce bekleyen taslağa devam et veya taslağı sil.');
     if (resume && !job.checkpoint) throw new Error('Devam edilecek bir taslak bulunamadı.');
     await publish(job, { phase: 'running', found: job.checkpoint?.records.length || 0,
@@ -441,8 +442,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.url !== popupUrl) return false;
   let operation;
   switch (message?.type) {
-    case 'start-capture-all': operation = startCapture(message.tabId, false, true); break;
-    case 'start-capture': operation = startCapture(message.tabId); break;
+    case 'start-capture-all': operation = startCapture(message.tabId, false, true, message.extraTypes); break;
+    case 'start-capture': operation = startCapture(message.tabId, false, false, message.extraTypes); break;
     case 'resume-capture': operation = startCapture(message.tabId, true); break;
     case 'pause-capture': operation = pauseCapture(); break;
     case 'discard-checkpoint': operation = discardCheckpoint(); break;

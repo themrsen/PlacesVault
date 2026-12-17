@@ -55,3 +55,15 @@ test('the dictionary expands recognition without creating raw type categories', 
   assert.deepEqual(other.groups.map(g => g.name), ['Restoranlar']);
   assert.equal(other.guesses.length, 0);
 });
+
+test('automatic categories get reversible display labels without merging personal folders', async () => {
+  const { categoryAliases } = await import('../src/categorize.mjs');
+  const vault = { categories: ['Restoranlar', 'Kafeler', 'Cafés', 'Plajlar', 'Müzeler ve Sanat', 'Shopping'],
+    places: ['Restoranlar', 'Kafeler', 'Cafés', 'Shopping'].map(category => ({ category, categoryReview: 'kept' }))
+      .concat([{ category: 'Plajlar', categoryNew: true }, { category: 'Müzeler ve Sanat' }]) };
+  const en = categoryAliases(vault, 'en-US');
+  assert.deepEqual([...en.display], [['Restoranlar', 'Restaurants'], ['Plajlar', 'Beaches']]);
+  assert.equal(en.original.get('restaurants'), 'Restoranlar');
+  assert.equal(categoryAliases(vault, 'tr').display.get('Shopping'), 'Alışveriş');
+  assert.equal(vault.places[0].category, 'Restoranlar');
+});

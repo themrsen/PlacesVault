@@ -1006,9 +1006,88 @@ test('a bulk coordinate match can still get a missing type from its own detail c
   scroller.querySelector('button').addEventListener('click', () => {
     window.document.querySelector('[data-place-details]').insertAdjacentHTML('beforeend', '<button class="DkEaL">Bookstore</button>');
   });
-  reader.start('job');
+  reader.start('job', null, true);
   const result = await readResult();
   assert.equal(result.detailsRead, 1);
   assert.deepEqual(result.rows.map(row => [row.latitude, row.sourceCategory, row.categoryLabelSource]),
     [[40.1, 'Bookstore', 'details'], [40.2, 'Cafetería', 'list']]);
+});
+
+test('batch leaves an empty list through Back and closes a split detail pane before the next list', async t => {
+  const f = fixture(t, { hasList: false });
+  const { window } = f;
+  const body = window.document.body;
+  const actions = [];
+  function panel() {
+    body.innerHTML = '<main><button role="tab">Lists</button><button>Empty\nPrivate · 0 places</button>' +
+      '<button>Hills\nShared · 1 place</button><button>Sea\nPrivate</button></main>';
+    for (const button of body.querySelectorAll('button:not([role])')) button.onclick = () => {
+      const title = button.textContent.split('\n')[0];
+      actions.push(title);
+      body.innerHTML = '<button aria-label="Back"></button><main><h1 data-list-title>' + title + '</h1><h2 data-list-count="0"></h2></main>';
+      body.querySelector('button').onclick = () => { actions.push('Back'); panel(); };
+    };
+  }
+  panel();
+  assert.equal(await panelAction(f, 'Empty'), true);
+  assert.equal(await panelAction(f, 'Hills'), true);
+  window.history.replaceState(null, '', '/maps/place/Point');
+  body.insertAdjacentHTML('beforeend', '<main data-place-details><h1>Point</h1><button aria-label="Saved"></button><button aria-label="Kapat"></button></main>');
+  body.querySelector('[aria-label="Saved"]').onclick = () => assert.fail('place action');
+  body.querySelector('[aria-label="Kapat"]').onclick = event => {
+    actions.push('Close');
+    event.target.parentElement.remove();
+  };
+  assert.equal(await panelAction(f, 'Sea'), true);
+  assert.deepEqual(actions, ['Empty', 'Back', 'Hills', 'Close', 'Back', 'Sea']);
+});
+
+test('batch can recover the verified Lists entry when Maps has no usable Back control', async t => {
+  const f = fixture(t, { hasList: false });
+  const { window } = f;
+  const body = window.document.body;
+  const entry = { index: 4, key: 'root', sameDocument: true, url: window.location.href };
+  let traversals = 0;
+  let mode = 'ok';
+  const nav = {
+    currentEntry: entry,
+    entries: () => [{ ...entry, sameDocument: false }, { ...entry, key: 'wrong' }, { ...entry, url: 'other' }, entry],
+    traverseTo(key) {
+      traversals++;
+      assert.equal(key, 'root');
+      if (mode === 'ok') panel();
+      return { finished: mode === 'ok' ? Promise.resolve() : Promise.reject(Error()) };
+    },
+  };
+  Object.defineProperty(window, 'navigation', { value: nav, configurable: true });
+  function panel() {
+    nav.currentEntry = entry;
+    body.innerHTML = '<main><button role="tab">Listeler</button><button>First\nGizli</button><button>Second\nGizli</button></main>';
+    body.querySelectorAll('button:not([role])').forEach(button => button.onclick = () => {
+      body.innerHTML = '<main><h1 data-list-title>' + button.textContent.split('\n')[0] + '</h1><h2 data-list-count="0"></h2></main>';
+      nav.currentEntry = { index: 5 };
+    });
+  }
+  panel();
+  assert.equal(await panelAction(f, 'First'), true);
+  assert.equal(await panelAction(f, 'Second'), true);
+  assert.equal(traversals, 1);
+  nav.currentEntry.index = 4;
+  assert.equal(await panelAction(f, 'First'), null);
+  assert.equal(traversals, 1);
+  nav.currentEntry.index = 5;
+  mode = 'fail';
+  assert.equal(await panelAction(f, 'First'), null);
+  assert.equal(traversals, 2);
+});
+
+test('standard import skips missing types when bulk coordinates are available', async t => {
+  const { reader, scroller, readResult } = fixture(t, { count: 1, listData: {
+    entries: [pageAddress], respond: () => reply(listResponse('fixture', [['Place 1', 42, -3, ['1', '1']]])),
+  } });
+  scroller.querySelector('[data-category]').remove();
+  reader.start('job');
+  const result = await readResult();
+  assert.equal(result.detailsRead, 0);
+  assert.equal(result.rows[0].latitude, 42);
 });

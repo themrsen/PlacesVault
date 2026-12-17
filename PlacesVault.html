@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="Google Haritalar listelerini bilgisayarında sakla, düzenle ve indir.">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9yCezktu1lE6RlXv74k+k+20lCcJ30yAG5OD99DM21c=' blob:; style-src 'sha256-stShqPfmfVAykTwOBOqt2vYQHXYqHpmCgp6yHhZbyA8='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zK3t9J3FpKofO0vEZuGDEqeqIJGwFPQdh+U7RxilAqA=' blob:; style-src 'sha256-B+9GKylZ35MpNgr+hgOa1scIVFTzrUTPt4ppiOTHRN4='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>PlacesVault</title>
   <style>
 /* PlacesVault design tokens: shared by the archive and the extension popup. */
@@ -122,12 +122,22 @@
   border: 1px solid var(--line-control);
   border-radius: var(--radius);
   min-height: var(--control-sm);
-  padding: 4px 8px;
+  appearance: none;
+  padding: 4px 32px 4px 10px;
+  background-image: linear-gradient(45deg, transparent 47%, currentColor 50% 68%, transparent 71%),
+    linear-gradient(-45deg, transparent 47%, currentColor 50% 68%, transparent 71%);
+  background-repeat: no-repeat;
+  background-size: 6px 6px;
+  background-position: right 16px center, right 11px center;
   font: var(--weight-medium) var(--text-md)/1.4 var(--font);
   cursor: pointer;
 }
 #language:hover { border-color: var(--brand); }
 #language:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (forced-colors: active) {
+  #language { appearance: auto; background-image: none; padding-right: 8px; }
+}
 
 :root {
   font-family: var(--font);
@@ -1752,7 +1762,9 @@ const english = Object.freeze({
   "Arşivin kenar çubuğundaki Arşiv sağlığı bu yerleri listeler.": "See Archive health in the sidebar for details.",
   "Ayrıntıları atla, kaydet": "Skip details and save",
   "Okunan {0} yeri kaydet": "Save {0} {0:place:places} so far",
-  "Başka liste aktar": "Import another list",
+  "Eksik yer türleri için kartları tek tek aç (daha yavaş)": "Open place cards to look up missing types (slower)",
+  "Eksik konum veya tür bilgisi için yerler": "Looking up missing locations or types by opening places",
+  "Sıradaki liste açılamadı. Tamamlanan listeler kaydedildi. Bu listeyi açıp Listeyi aktar’a tıkla.": "Couldn’t open the next list. Completed imports are saved. Open this list and click Import list.",
   "Devam etmek için Haritalar’da aynı listeyi aç.": "Open the same list in Maps to resume.",
   "Kaydediliyor": "Saving",
   "Duraklatılıyor": "Pausing",
@@ -3145,7 +3157,7 @@ const categoryRules = [
   ['cafes', 'Kafeler', 'Cafés', '☕', 'cafe|coffee shop|καφετέρια|καφενείο|kaffeehaus|coffee roastery|cafeteria|cat cafe|tea house|kafe|kafeler|kahve dükkanı|kahve mağazası|kahveci|çay evi|çay bahçesi|cafetería|salón de té|espresso bar|tea room|kahve kavurma yeri|bubble tea store|boba tea shop|coffee roasters|coffee|kahve|kahveciler|coffee shops|juice bar|juice shop|meyve suyu dükkanı|kafeterya|cafeteria restaurant|meyve/sebze suları|kahve kavurma şirketi'],
   ['restaurants', 'Restoranlar', 'Restaurants', '🍽️', 'restaurant|εστιατόριο|ταβέρνα|ristorante|restoran|restoranlar|lokanta|restaurante|yemek salonu|fast food|fast food restoranı|pizza|pizzeria|pizzacı|kebapçı|kebab shop|dönerci|brunch|bistro|bar and grill|steak house|suşi|sushi|sandviç|sandviç dükkanı|sandwich shop|bocatería|tavern|taverna|meyhane|tapas bar|kahvaltı|kahvaltıcı|breakfast|breakfast restaurant|brunch restaurant|hafif yemek büfesi|büfe|snack bar|bar ve ızgara lokantası|biftek restoranı|steakhouse|hamburger restoranı|hamburger restaurant|hamburgerci|diners|diner|food truck|barbecue restaurant|burger joint|hamburguesería|tapas restoranı|tapas restaurant|mantıcı|çorbacı|yeme içme bölümü|meal takeaway|takeout restaurant|food court'],
   ['bakeries', 'Fırınlar ve Tatlıcılar', 'Bakeries & Desserts', '🥐', 'bakery|bakeries|boulangerie|bäckerei|panificio|αρτοποιείο|ζαχαροπλαστείο|pastane|pastaneler|fırın|fırıncı|panadería|pastelería|pâtisserie|cake shop|tatlıcı|dessert shop|ice cream shop|dondurma dükkanı|dondurmacı|heladería|donut shop|cookie shop|chocolate shop|dondurma|gelateria|hamur işi|hamur işi dükkanı|hamur işleri|börekçi|churros shop|tatlı dükkanı|kek dükkanı|kurabiye|kurabiye dükkanı|cookie store|şekerleme dükkanı|şekerlemeci|şekerci|candy store|confectionery|simitçi|bagel shop|donmuş yoğurt|frozen yogurt shop|çikolata dükkanı|çörek|çörekçi'],
-  ['bars', 'Barlar ve Gece Hayatı', 'Bars & Nightlife', '🍸', 'bar|bars|barlar|pubs|pub|cocktail bar|kokteyl bar|wine bar|şarap barı|cervecería|bira bahçesi|brewpub|brewery|taproom|beer garden|night club|nightclub|gece kulübü|discoteca|yemekli birahane|gastropub|birahane|meyhane|şarap evi'],
+  ['bars', 'Barlar ve Gece Hayatı', 'Bars & Nightlife', '🍸', 'bar|bars|barlar|pubs|pub|cocktail bar|kokteyl bar|wine bar|şarap barı|cervecería|bira bahçesi|brewpub|brewery|taproom|beer garden|night club|nightclub|gece kulübü|discoteca|disco|disko|dance club|yemekli birahane|gastropub|birahane|meyhane|şarap evi'],
   ['hiking', 'Yürüyüş', 'Hiking', '🥾', 'hiking area|hiking trail|trailhead|sendero|trekking route|yürüyüş alanı|yürüyüş parkuru|doğa yürüyüşü|yürüyüş|senderismo|zona de senderismo|ruta de senderismo|circuit de randonnée|wandergebiet'],
   ['nature', 'Parklar ve Doğa', 'Parks & Nature', '🌿', 'park|parks|parklar|şehir parkı|city park|parque|parque urbano|garden|bahçe|jardín|botanical garden|botanik bahçesi|national park|milli park|parque nacional|state park|nature preserve|nature reserve|doğa koruma alanı|doğal park|reserva natural|dog park|köpek parkı|picnic ground|piknik alanı|waterfall|şelale|cascada|mountain peak|dağ zirvesi|lake|göl|lago|national forest|ulusal orman|orman|kanyon|canyon|dağ|mountain|vadi|valle|oyun alanı|playground'],
   ['beaches', 'Plajlar', 'Beaches', '🏖️', 'beach|plaj|plajlar|halk plajı|kumsal|playa|plage|strand'],
@@ -3153,9 +3165,9 @@ const categoryRules = [
   ['museums', 'Müzeler ve Sanat', 'Museums & Art', '🖼️', 'museum|museums|μουσείο|αρχαιολογικό μουσείο|müze|müzeler|museo|museu|musée|art museum|sanat müzesi|history museum|tarih müzesi|art gallery|galería de arte|galería|sanat galerisi|galeri'],
   ['history', 'Tarihî Yerler', 'History & Landmarks', '🏰', 'castle|kale|şato|castillo|château|fortress|hisar|fortaleza|historical landmark|historic landmark|tarihi kalıntı|tarihi eser|historical place|historic site|tarihi yer|tarihî yer|tarihi mekan|tarihi yapı|lugar histórico|monument|anıt|monumento|archaeological site|arkeolojik alan|yacimiento arqueológico|cultural landmark|önemli kültürel nokta'],
   ['worship', 'İbadethaneler', 'Places of Worship', '🛕', 'place of worship|ibadethane|mosque|cami|mezquita|church|kilise|iglesia|cathedral|katedral|catedral|synagogue|sinagog|sinagoga|temple|tapınak|templo|monastery|manastır|monasterio|bazilika|basilica|basílica|abadía|abbey|abadia'],
-  ['stays', 'Oteller ve Konaklama', 'Hotels & Stays', '🛏️', 'hotel|ξενοδοχείο|albergo|tatil evi|günlük kiralık daire|holiday apartment|vacation home rental agency|holiday home|apartamento turístico|casa de vacaciones|oteller|otel|hostel|hostal|motel|resort hotel|tatil köyü|guest house|pansiyon|bed and breakfast|lodging|konaklama|alojamiento|resort|cottage|campground|kamp alanı|camping'],
+  ['stays', 'Oteller ve Konaklama', 'Hotels & Stays', '🛏️', 'hotel|ξενοδοχείο|albergo|student housing center|öğrenci barınma merkezi|residencia de estudiantes|tatil evi|günlük kiralık daire|holiday apartment|vacation home rental agency|holiday home|apartamento turístico|casa de vacaciones|oteller|otel|hostel|hostal|motel|resort hotel|tatil köyü|guest house|pansiyon|bed and breakfast|lodging|konaklama|alojamiento|resort|cottage|campground|kamp alanı|camping'],
   ['shopping', 'Alışveriş', 'Shopping', '🛍️', 'shopping mall|alışveriş merkezi|centro comercial|market|supermarket|süpermarket|mercado|department store|alışveriş|bookstore|farmers market|book store|bookshop|kitapçı|librería|clothing store|giyim mağazası|mağaza|tienda|gift shop|souvenir shop|bridal shop|gelin eşyaları dükkanı|hediyelik eşya dükkanı|hediyelik eşya mağazası|pet store|pet shop|tienda de regalos|tienda de mascotas|peynirci|cheese shop|aktar|herbalist|kuruyemişçi|nut store|bakkal|grocery store|çiçekçi|florist|parfümeri|perfume store|şarküteri|delicatessen'],
-  ['wellness', 'Spor ve Sağlık', 'Sports & Wellness', '🏋️', 'yoga studio|pilates studio|swimming pool|yüzme havuzu|gym|fitness center|spor salonu|gimnasio|sports complex|spor kompleksi|spa|hamam|hammam|massage spa|masaj salonu|sauna|thermal baths|kaplıca|balneario|jimnastik merkezi|gymnastics center|basketbol sahası|basketball court|stadyum|stadium|estadio|futbol sahası|soccer field|spor kulübü|sports club|golf kulübü|golf club|golf course|at binme hizmeti|horseback riding service'],
+  ['wellness', 'Spor ve Sağlık', 'Sports & Wellness', '🏋️', 'yoga studio|pilates studio|swimming pool|yüzme havuzu|gym|fitness center|spor salonu|gimnasio|sports complex|spor kompleksi|spa|hamam|hammam|hair salon|barber shop|barbershop|kuaför|berber dükkanı|peluquería|barbería|massage spa|masaj salonu|sauna|thermal baths|kaplıca|balneario|jimnastik merkezi|gymnastics center|basketbol sahası|basketball court|stadyum|stadium|estadio|futbol sahası|soccer field|spor kulübü|sports club|golf kulübü|golf club|golf course|at binme hizmeti|horseback riding service'],
   ['health', 'Sağlık Hizmetleri', 'Health Care', '🏥', 'hospital|hospitals|hastane|hastaneler|devlet hastanesi|özel hastane|tam teşekküllü hastane|' +
     'üniversite hastanesi|eğitim ve araştırma hastanesi|general hospital|university hospital|private hospital|children\'s hospital|' +
     'hospital universitario|hospital general|hospital privado|clinic|klinik|kliniği|medical clinic|medical center|tıp merkezi|sağlık merkezi|' +
@@ -3183,14 +3195,14 @@ const cuisineWords = {
     'Gürcü|Ermeni|Kafkas|Azerbaycan|Özbek|İran|Fars|Afgan|Pakistan|Etiyopya|Fas|Tunus|Mısır|Kürt|İsrail|Endonezya|Malezya|' +
     'Filipin|Avustralya|İngiliz|İrlanda|Belçika|Hollanda|Avusturya|İsviçre|İskandinav|Macar|Polonya|Çek|Balkan|Boşnak|Sırp|' +
     'Hırvat|Bulgar|Romen|Arnavut|Bask|Katalan|Küba|Karayip|Kolombiya|Venezuela|Şili|Latin Amerika|Hawaii|Vegan|Vejetaryen|' +
-    'Deniz ürünleri|Füzyon|Helal|Asturyan|Galiçya|Endülüs|Toskana|Biftek|Hamburger|Mantı|Çorba|Pankek|Küçük Porsiyon|Tako|Izgara|Mangal|Doğu Avrupa|Eklektik',
+    'Deniz ürünleri|Füzyon|Helal|Asturyan|Galiçya|Endülüs|Toskana|Biftek|Hamburger|Mantı|Çorba|Pankek|Küçük Porsiyon|Tako|Izgara|Mangal|Doğu Avrupa|Eklektik|Glütensiz|Kaşer|Sağlıklı Besinler',
   en: 'Turkish|Ottoman|Anatolian|Cypriot|Italian|Japanese|Chinese|Korean|Thai|Indian|Mexican|Greek|Spanish|French|German|' +
     'American|Lebanese|Vietnamese|Arab|Arabic|Syrian|Iraqi|Middle Eastern|Mediterranean|Asian|European|Modern European|African|' +
     'Portuguese|Peruvian|Argentinian|Argentine|Brazilian|Russian|Ukrainian|Georgian|Armenian|Caucasian|Azerbaijani|Uzbek|' +
     'Persian|Iranian|Afghan|Afghani|Pakistani|Ethiopian|Moroccan|Tunisian|Egyptian|Kurdish|Israeli|Indonesian|Malaysian|' +
     'Filipino|Australian|British|English|Irish|Scottish|Belgian|Dutch|Austrian|Swiss|Scandinavian|Hungarian|Polish|Czech|' +
     'Balkan|Bosnian|Serbian|Croatian|Bulgarian|Romanian|Albanian|Basque|Catalan|Cuban|Caribbean|Colombian|Venezuelan|' +
-    'Chilean|Latin American|Hawaiian|Cajun|Tex-Mex|Vegan|Vegetarian|Seafood|Fusion|Halal|Kosher|Fine dining|Asturian|Galician|' +
+    'Chilean|Latin American|Hawaiian|Gluten-free|Health food|Cajun|Tex-Mex|Vegan|Vegetarian|Seafood|Fusion|Halal|Kosher|Fine dining|Asturian|Galician|' +
     'Andalusian|Tuscan|Hamburger|Burger|Steak|Tapas|Soup|Pancake',
   es: 'Turco|Otomano|Chipriota|Italiano|Japonés|Chino|Coreano|Tailandés|Indio|Hindú|Mexicano|Griego|Español|Francés|Alemán|' +
     'Americano|Estadounidense|Libanés|Vietnamita|Árabe|Sirio|Iraquí|De Oriente Medio|Mediterráneo|Asiático|Europeo|Africano|' +
@@ -3704,6 +3716,22 @@ const nameEmojis = [
 
 // The built-in categories by their Turkish name and the English one earlier versions used.
 const builtInCategories = categoryRules.map(([, name, legacyName]) => ({ name, legacyName }));
+
+// Localize confirmed defaults for display. Storage, icon keys, backups and routes
+// keep their original names. Two existing spellings may represent distinct folders.
+function categoryAliases(vault, locale) {
+  const confirmed = new Set(vault.places.filter(p => p.categoryReview === 'kept' || p.categoryNew).map(p => p.category));
+  const taken = new Set(vault.categories.map(fold));
+  const display = new Map();
+  const original = new Map();
+  for (const { name, legacyName } of builtInCategories) {
+    const [stored, label] = locale === 'en-US' ? [name, legacyName] : [legacyName, name];
+    if (!confirmed.has(stored) || taken.has(fold(label))) continue;
+    display.set(stored, label);
+    original.set(fold(label), stored);
+  }
+  return { display, original };
+}
 
 const englishCategories = new Map(builtInCategories.map(({ name, legacyName }) => [name, legacyName]));
 
@@ -5398,6 +5426,15 @@ let historyLimit = pageSize;
 let pushRoute = false;
 let readVersion = 0;
 const visibleVault = () => state.demo || state.vault;
+const categoryLabelCache = new WeakMap();
+function categoryLabels() {
+  const vault = visibleVault();
+  if (!categoryLabelCache.has(vault)) categoryLabelCache.set(vault, categoryAliases(vault, uiLocale));
+  return categoryLabelCache.get(vault);
+}
+const categoryText = name => categoryLabels().display.get(name) || name;
+const categoryValue = name => categoryLabels().original.get(fold(name)) || name;
+const compareCategory = (a, b) => collator.compare(categoryText(a), categoryText(b));
 // The whole archive's category proposals, read again only when its places or categories change.
 function archivePlan() {
   const vault = visibleVault();
@@ -5536,7 +5573,7 @@ function renderNavigation(vault) {
     navItem('uncategorized', '', msg('Kategorisiz'), vault.places.filter(place => !place.category).length, 'tag'),
     ...(automatic ? [navItem('auto', '', msg('Otomatik atananlar'), automatic, 'check')] : []),
   );
-  const categories = [...vault.categories].sort(collator.compare);
+  const categories = [...vault.categories].sort(compareCategory);
   const counts = namedCounts(vault.places.map(place => place.category));
   const newCounts = namedCounts(vault.places.filter(place => place.categoryNew).map(place => place.category));
   const toggle = $('category-toggle');
@@ -5549,11 +5586,11 @@ function renderNavigation(vault) {
     const placesTotal = vault.places.length + 1;
     const rank = name => state.view.type === 'category' && sameLabel(name, state.view.name) ?
       placesTotal : counts.get(fold(name))?.count || 0;
-    visible = categories.sort((a, b) => rank(b) - rank(a)).slice(0, compactCategoryCount).sort(collator.compare);
+    visible = categories.sort((a, b) => rank(b) - rank(a)).slice(0, compactCategoryCount).sort(compareCategory);
   }
   $('category-nav').replaceChildren(...visible.map(name => {
     const key = fold(name);
-    return navItem('category', name, name, counts.get(key)?.count || 0, 'tag', newCounts.get(key)?.count || 0);
+    return navItem('category', name, categoryText(name), counts.get(key)?.count || 0, 'tag', newCounts.get(key)?.count || 0);
   }));
   if (!categories.length) $('category-nav').append(node('p', 'nav-placeholder', msg('Henüz kategori yok')));
   const lists = Array.from(namedCounts(vault.places.flatMap(place => place.lists)).values());
@@ -5696,7 +5733,7 @@ function render() {
   $('edit-category').hidden = state.view.type !== 'category';
   $('remove-list').hidden = state.view.type !== 'list';
   $('demo-banner').hidden = !state.demo;
-  $('view-title').textContent = onHome ? msg('Tüm yerler') : { uncategorized: msg('Kategorisiz'), auto: msg('Otomatik atananlar') }[state.view.type] || state.view.name;
+  $('view-title').textContent = onHome ? msg('Tüm yerler') : { uncategorized: msg('Kategorisiz'), auto: msg('Otomatik atananlar') }[state.view.type] || (state.view.type === 'category' ? categoryText(state.view.name) : state.view.name);
   const inCategory = state.view.type === 'category';
   $('view-mark').replaceChildren(...(inCategory ? [categoryMark(state.view.name)] : []));
   $('view-mark').hidden = !inCategory;
@@ -6014,11 +6051,11 @@ function rowFor(place) {
   pick.type = 'button';
   pick.dataset.action = 'row-category';
   pick.dataset.id = place.id;
-  pick.title = place.category ? msg`${place.category} · Kategoriyi değiştir` : msg('Kategori seç');
-  pick.setAttribute('aria-label', place.category ? msg`${place.name} · Kategori: ${place.category}. Değiştir` : msg`${place.name} için kategori seç`);
+  pick.title = place.category ? msg`${categoryText(place.category)} · Kategoriyi değiştir` : msg('Kategori seç');
+  pick.setAttribute('aria-label', place.category ? msg`${place.name} · Kategori: ${categoryText(place.category)}. Değiştir` : msg`${place.name} için kategori seç`);
   if (place.category) {
     const label = node('span', 'category-label');
-    label.append(categoryMark(place.category), node('span', 'category-text', place.category));
+    label.append(categoryMark(place.category), node('span', 'category-text', categoryText(place.category)));
     pick.append(label);
   } else {
     const empty = node('span', 'category-empty');
@@ -6051,7 +6088,7 @@ function rowFor(place) {
 
 function matchesArchiveSearch(place, query) {
   const country = placeCountry(place);
-  return matchesSearch(place, query, [country, countryLabel(country, uiLocale)]);
+  return matchesSearch(place, query, [country, countryLabel(country, uiLocale), categoryText(place.category)]);
 }
 
 function renderResults(current = viewPlaces(visibleVault().places)) {
@@ -6193,7 +6230,7 @@ function mapCard(ids) {
   }
   const [place] = places;
   const category = node('span', 'map-card-line');
-  if (place.category) category.append(categoryMark(place.category), node('span', '', place.category));
+  if (place.category) category.append(categoryMark(place.category), node('span', '', categoryText(place.category)));
   else category.append(node('span', 'category-empty', msg('Kategorisiz')));
   card.append(node('strong', 'map-card-title', place.name), category);
   const rating = ratingValue(place.rating);
@@ -6916,7 +6953,7 @@ function printPlaces() {
     }
     if (!grouped) return list;
     const section = node('section', 'printed-group');
-    section.append(node('h2', 'printed-category', msg`${category || msg('Kategorisiz')} · ${amount(members.length)} yer`), list);
+    section.append(node('h2', 'printed-category', msg`${categoryText(category) || msg('Kategorisiz')} · ${amount(members.length)} yer`), list);
     return section;
   });
   $('print-sheet').replaceChildren(header, ...sections);
@@ -7134,7 +7171,7 @@ function placeFormFields(form, initial) {
   const fields = Object.fromEntries(editableFields.map(key => [key, formValue(form, key).value.trim()]));
   const tags = formValue(form, 'personalTags').value;
   return {
-    ...fields, mapsUrl: formValue(form, 'mapsUrl').value.trim(),
+    ...fields, category: categoryValue(fields.category), mapsUrl: formValue(form, 'mapsUrl').value.trim(),
     personalTags: tags === initial.personalTags.join(', ') ? initial.personalTags : personalTagsValue(tags),
     visitStatus: visitStatusValue(formValue(form, 'visitStatus').value),
   };
@@ -7185,7 +7222,7 @@ function editPlace(id, draft) {
   const initial = editablePlace(state.editing);
   const form = $('place-form');
   for (const [key, value] of Object.entries(initial)) {
-    formValue(form, key).value = key === 'personalTags' ? value.join(', ') : value;
+    formValue(form, key).value = key === 'personalTags' ? value.join(', ') : key === 'category' ? categoryText(value) : value;
   }
   for (const field of ['name', 'mapsUrl', 'rating', 'reviewCount']) formValue(form, field).removeAttribute('aria-invalid');
   $('place-title').textContent = place ? msg('Yeri düzenle') : msg('Yeni yer');
@@ -7448,7 +7485,7 @@ function removeFromCategory() {
     }),
   }), () => {
     state.selected.clear();
-    notice(msg`${amount(removed)} yer ${category} kategorisinden çıkarıldı. Yerler arşivinde kategorisiz olarak duruyor.`);
+    notice(msg`${amount(removed)} yer ${categoryText(category)} kategorisinden çıkarıldı. Yerler arşivinde kategorisiz olarak duruyor.`);
   }, msg('Kategori değiştirilemedi.'));
 }
 
@@ -7535,7 +7572,7 @@ function openSuggestions(ids = null, ai = null) {
 // mixed when only some are, empty when none are. A group with several places lists them with their own checkboxes.
 // A row of places an AI answer would move says where each one is now.
 function suggestionRow(group, guess, editable, moving = false, checked = !guess) {
-  const detail = place => moving ? msg`Şu an: ${place.category}` : place.sourceCategory;
+  const detail = place => moving ? msg`Şu an: ${categoryText(place.category)}` : place.sourceCategory;
   const row = node('li', 'suggestion-group');
   const section = guess ? 'guess' : 'plan';
   row.dataset.group = `${section}:${group.key}`;
@@ -7544,24 +7581,24 @@ function suggestionRow(group, guess, editable, moving = false, checked = !guess)
   checkbox.type = 'checkbox';
   checkbox.checked = checked;
   checkbox.dataset.groupCheck = section;
-  checkbox.setAttribute('aria-label', msg`${group.name} kategorisini uygula`);
+  checkbox.setAttribute('aria-label', msg`${categoryText(group.name)} kategorisini uygula`);
   heading.append(checkbox, categoryMark(group.name));
   if (editable) {
     const name = node('input', 'suggestion-name');
     name.type = 'text';
-    name.value = group.name;
+    name.value = categoryText(group.name);
     name.maxLength = 60;
     name.dataset.planName = group.key;
-    name.setAttribute('aria-label', msg`${group.name} için kategori adı`);
+    name.setAttribute('aria-label', msg`${categoryText(group.name)} için kategori adı`);
     heading.append(name);
   } else {
-    const name = node('strong', 'suggestion-label', group.name);
+    const name = node('strong', 'suggestion-label', categoryText(group.name));
     name.dataset.nameFor = group.key;
     heading.append(name);
   }
   if (group.isNew) heading.append(node('span', 'new-label', msg('Yeni')));
   heading.append(node('span', 'muted suggestion-count', msg`${amount(group.places.length)} yer`));
-  const sample = group.places.slice(0, 3).map(place => moving ? msg`${place.name} (şu an ${place.category})` : place.name).join(', ');
+  const sample = group.places.slice(0, 3).map(place => moving ? msg`${place.name} (şu an ${categoryText(place.category)})` : place.name).join(', ');
   const more = group.places.length - 3;
   row.append(heading, node('p', 'muted suggestion-sample', more > 0 ? msg`${sample} ve ${amount(more)} yer daha` : sample));
   if (group.places.some(place => suggestionDraft.learnedIds?.has(place.id))) {
@@ -7609,7 +7646,7 @@ function suggestionChoices() {
   const assignments = new Map();
   for (const row of dialog.querySelectorAll('[data-group]')) {
     const key = row.dataset.group.slice(row.dataset.group.indexOf(':') + 1);
-    for (const pick of row.querySelectorAll('[data-place-check]:checked')) assignments.set(pick.dataset.placeCheck, names.get(key));
+    for (const pick of row.querySelectorAll('[data-place-check]:checked')) assignments.set(pick.dataset.placeCheck, categoryValue(names.get(key)));
   }
   return { names, assignments };
 }
@@ -7874,13 +7911,13 @@ async function undoCategorizing() {
 
 const duplicateConflicts = {
   identity: () => msg('Google kimlikleri tam uyuşmuyor; kayıtları elle kontrol et.'),
-  category: group => msg`Kişisel kategoriler farklı (${group.categories.join(', ')}). Önce kayıtlardan birini düzenle.`,
+  category: group => msg`Kişisel kategoriler farklı (${group.categories.map(categoryText).join(', ')}). Önce kayıtlardan birini düzenle.`,
 };
 
 function duplicateSummary(place) {
   const parts = [];
   if (place.lists.length) parts.push(msg`Liste: ${place.lists.join(', ')}`);
-  if (place.category) parts.push(msg`Kategori: ${place.category}`);
+  if (place.category) parts.push(msg`Kategori: ${categoryText(place.category)}`);
   if (place.visitStatus) parts.push(visitStatusLabels[place.visitStatus]);
   if (place.note) parts.push(msg('Not var'));
   if (ratingValue(place.rating) !== null) parts.push(msg`Puan ${place.rating}${place.reviewCount ? ` (${place.reviewCount})` : ''}`);
@@ -8005,9 +8042,9 @@ function comboOptions(input) {
   const vault = visibleVault();
   const typed = input.value.trim();
   const counts = namedCounts(vault.places.map(place => place.category));
-  const names = [...vault.categories].sort(collator.compare).filter(name => !typed || fold(name).includes(fold(typed)));
-  const options = names.map(name => ({ kind: 'existing', name, count: counts.get(fold(name))?.count || 0 }));
-  if (typed && !vault.categories.some(name => sameLabel(name, typed))) options.unshift({ kind: 'new', name: typed });
+  const names = [...vault.categories].sort(compareCategory).filter(name => !typed || fold(categoryText(name)).includes(fold(typed)));
+  const options = names.map(name => ({ kind: 'existing', name: categoryText(name), count: counts.get(fold(name))?.count || 0 }));
+  if (typed && !vault.categories.some(name => sameLabel(name, categoryValue(typed)))) options.unshift({ kind: 'new', name: typed });
   if (clear) options.push({ kind: 'clear', name: '' });
   return options;
 }
@@ -8025,7 +8062,7 @@ function drawCombo(input, active = 0) {
     row.dataset.index = String(index);
     if (option.kind === 'new') row.append(icon('plus'), msg`“${option.name}” kategorisini oluştur`);
     else if (option.kind === 'clear') row.append(icon('close'), msg('Kategorisiz bırak'));
-    else row.append(categoryMark(option.name), node('span', 'multi-name', option.name), node('span', 'combo-count', msg`${amount(option.count)} yer`));
+    else row.append(categoryMark(categoryValue(option.name)), node('span', 'multi-name', option.name), node('span', 'combo-count', msg`${amount(option.count)} yer`));
     return row;
   }));
   if (!combo.options.length) list.append(node('li', 'combo-empty', msg('Henüz kategori yok. Bir ad yazarak oluştur.')));
@@ -8134,7 +8171,7 @@ function chooseOwnEmoji() {
 // what pressing it will do.
 function updateCategoryForm() {
   const mode = state.categoryMode;
-  const name = $('category-name').value.trim();
+  const name = categoryValue($('category-name').value.trim());
   const existing = visibleVault().categories.find(category => sameLabel(category, name));
   const picking = mode === 'bulk' || mode === 'row';
   $('category-emoji-field').hidden = picking && (!name || Boolean(existing));
@@ -8158,7 +8195,7 @@ function showCategory(mode, id = '') {
   const picking = mode === 'bulk' || mode === 'row';
   $('category-title').textContent = mode === 'edit' ? msg('Kategoriyi düzenle') : mode === 'bulk' ? msg`${amount(state.selected.size)} yere kategori ata` :
     mode === 'row' ? place.name : msg('Kategori ekle');
-  label.value = mode === 'edit' ? state.categoryTarget : place?.category || '';
+  label.value = categoryText(mode === 'edit' ? state.categoryTarget : place?.category || '');
   label.defaultValue = label.value;
   label.required = !picking;
   label.placeholder = picking ? msg('Ara veya yeni bir ad yaz') : msg('Örneğin Kahvaltı yerleri');
@@ -8193,7 +8230,7 @@ function showCategory(mode, id = '') {
 
 function saveCategory(event) {
   event.preventDefault();
-  const label = formValue(event.currentTarget, 'category').value.trim();
+  const label = categoryValue(formValue(event.currentTarget, 'category').value.trim());
   const mode = state.categoryMode;
   const old = state.categoryTarget;
   const targets = mode === 'row' ? new Set([state.categoryTarget]) : new Set(state.selected);
@@ -8228,8 +8265,8 @@ function saveCategory(event) {
   }, () => {
     if (mode === 'bulk') {
       state.selected.clear();
-      notice(label ? msg`Seçili yerler ${label} kategorisine eklendi.` : msg('Seçili yerlerin kategorisi kaldırıldı.'));
-    } else if (mode === 'row') notice(label ? msg`Yer ${label} kategorisine eklendi.` : msg('Yerin kategorisi kaldırıldı.'));
+      notice(label ? msg`Seçili yerler ${categoryText(label)} kategorisine eklendi.` : msg('Seçili yerlerin kategorisi kaldırıldı.'));
+    } else if (mode === 'row') notice(label ? msg`Yer ${categoryText(label)} kategorisine eklendi.` : msg('Yerin kategorisi kaldırıldı.'));
     else {
       state.selected.clear();
       state.view = { type: 'category', name: label };
@@ -8241,7 +8278,7 @@ function saveCategory(event) {
 
 async function deleteCategory() {
   const label = state.categoryTarget;
-  if (!await ask(msg('Kategori silinsin mi?'), msg`${label} kategorisi silinir. Bu kategorideki yerler arşivinde kalır.`, msg('Kategoriyi sil'))) return;
+  if (!await ask(msg('Kategori silinsin mi?'), msg`${categoryText(label)} kategorisi silinir. Bu kategorideki yerler arşivinde kalır.`, msg('Kategoriyi sil'))) return;
   void submitChange('category', vault => ({
     // Deleting a category is not a verdict on its places: they stay open to new proposals.
     places: vault.places.map(place => sameLabel(place.category, label) ? clearCategory(place) : place),
