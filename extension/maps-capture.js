@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (globalThis.placesVaultMaps?.version === 11) return;
+  if (globalThis.placesVaultMaps?.version === 12) return;
 
   const cardButtons = 'button.SMP2wb, button[data-place-id]';
   const cardRoots = '.BsJqK, .Nv2PK, [role="listitem"]';
@@ -103,6 +103,53 @@
     return [...rows.values()];
   }
 
+  // Observe only after the user opens the popup in this document. The toolbar
+  // needs a readiness state, never list names, place data or a new host permission.
+  function panelState() {
+    const tab = [...document.querySelectorAll('[role="tab"], button[aria-selected]')].find(item =>
+      isRendered(item) && !item.closest('[role="listitem"]') &&
+      (tabText.test(label(item)) || tabText.test(inline(content(item)))));
+    if (tab && tab.getAttribute('aria-selected') !== 'false') {
+      const panel = tab.closest('main, [role="main"]') || document.querySelector('[role="tabpanel"]:not([hidden])');
+      if (panel && !panel.querySelector(loaderSelector)) {
+        const rows = panelRows(panel);
+        if (rows.length) return new Set(rows.map(row => row.name)).size === rows.length ? 'lists' : 'duplicate';
+      }
+      return 'none';
+    }
+    const list = activeList();
+    return list && (list.expected === 0 || cardItems(list.panel).length) ? 'list' : 'none';
+  }
+
+  let observer;
+  let previousState;
+  function watchPanel() {
+    function refresh(state = panelState()) {
+      if (state !== previousState) {
+        previousState = state;
+        chrome.runtime.sendMessage({ type: 'maps-panel', state }).catch(() => observer.disconnect());
+      }
+      return state;
+    }
+    if (!observer) {
+      window.addEventListener('pagehide', () => refresh('none'));
+      window.addEventListener('pageshow', () => refresh());
+      let scheduled = false;
+      observer = new MutationObserver(() => {
+        if (scheduled) return;
+        scheduled = true;
+        setTimeout(() => {
+          scheduled = false;
+          if (!chrome.runtime.id) observer.disconnect();
+          else refresh();
+        }, 400);
+      });
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true,
+        attributeFilter: ['aria-selected', 'aria-hidden', 'hidden', 'aria-busy'] });
+    }
+    return refresh();
+  }
+
   // Maps has separate place and list panes. The rail can be hidden or inert
   // while either is open. Use the list's Back button before retrying Saved.
   // Never run browser Back blindly, especially after inspecting place cards.
@@ -179,9 +226,17 @@
             if (!target) return null;
             overview = globalThis.navigation?.currentEntry;
             target.control.click();
+            // Maps can update the heading before replacing the old list key or panel.
+            let previous;
+            let settled = 0;
             for (let wait = 0; wait < 32 && !job.cancelled; wait++) {
               await pause(220);
-              if (listName() === title) return true;
+              const list = activeList();
+              if (list?.name === title && previous?.panel === list.panel &&
+                  previous.key === list.key && previous.expected === list.expected) {
+                if (++settled >= 3) return true;
+              } else settled = 0;
+              previous = list;
             }
             return null;
           }
@@ -675,7 +730,7 @@
   function makeCheckpoint(context, records, head, cursor, stage) {
     if (!context.key || !records.size || !cursor || !stillOpen(context, stage !== 'loading')) return null;
     return { listId: context.key, name: context.name, documentId, expected: context.expected,
-      extraTypes: context.extraTypes, records: [...records], head, stage, ...cursor };
+      records: [...records], head, stage, ...cursor };
   }
 
   async function restoreList(context, scroller, visit) {
@@ -893,11 +948,11 @@
     applyOpenDetails(records, initialDetail);
     applyOpenDetails(records, openDetails(context));
     await addListData(context, records, job);
-    // A coordinate match does not imply a known place type. Fill these gaps after
-    // missing locations so a stop still prioritizes getting places onto the map.
+    // Pick up types from cards already needed for locations. Never open
+    // an extra card solely because Maps omitted a type.
     const queue = [...records].filter(row => row.fields.sourceStatus !== 'removed' &&
-      (!row.listData || (job.extraTypes && !row.fields.sourceCategory)) && (row.hasOpener || row.detailRead))
-      .sort((a, b) => Number(Boolean(a.listData)) - Number(Boolean(b.listData)) || (a.position ?? 0) - (b.position ?? 0));
+      !row.listData && (row.hasOpener || row.detailRead))
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
     let detailStop = '';
     let failures = 0;
     let attempted = queue.filter(row => row.detailRead || row.detailAttempted).length;
@@ -909,7 +964,7 @@
       checkpoint = makeCheckpoint(context, records, head, cursor, 'details') || checkpoint;
       // Lists Google keeps without an ID, such as Starred places, have no response that carries every location.
       job.progress = { name: context.name, expected: context.expected, found: records.size, stage: 'details',
-        canPause: Boolean(checkpoint), extraTypes: job.extraTypes, detailCount, detailAttempted: attempted, detailTotal: queue.length, keyless: !context.key };
+        canPause: Boolean(checkpoint), detailCount, detailAttempted: attempted, detailTotal: queue.length, keyless: !context.key };
     };
     report();
     for (const record of queue) {
@@ -998,7 +1053,6 @@
       if (context.expected === 0) return listResult({ ...context, initialExpected: 0 }, [], false, 0);
       if (!cardItems(context.panel).length) return { error: 'list-not-readable' };
 
-      context.extraTypes = job.extraTypes;
       context.initialExpected = context.expected;
       context.listData = watchListData();
       scroller = scrollerFor(context.panel);
@@ -1105,11 +1159,30 @@
     }
   }
 
-  function start(id, draft, extraTypes = false) {
+  // A freshly opened list can be remounted as Maps recenters on its first
+  // pin. Discard the old DOM and retry once only for the same verified list.
+  async function readBatchList(job, title) {
+    const first = activeList();
+    if (first?.name !== title) return { error: 'list-changed' };
+    const matches = () => {
+      const list = activeList();
+      return list?.name === title && list.key === first.key;
+    };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = await collect(job);
+      if (result.error !== 'list-changed' || job.pauseRequested || job.finishRequested) return result;
+      await pause(650);
+      if (job.cancelled) return { error: 'cancelled' };
+      if (!matches()) return result;
+    }
+    return { error: 'unstable-list' };
+  }
+
+  function start(id, draft, title) {
     if (current) current.cancelled = true;
-    const job = { id, extraTypes, cancelled: false, finishRequested: false, progress: { found: 0, expected: null, waiting: false, stage: 'loading' }, result: null };
+    const job = { id, cancelled: false, finishRequested: false, progress: { found: 0, expected: null, waiting: false, stage: 'loading' }, result: null };
     current = job;
-    void collect(job, draft).then(result => { job.result = result; }, () => { job.result = { error: 'list-not-readable' }; });
+    void (title ? readBatchList(job, title) : collect(job, draft)).then(result => { job.result = result; }, () => { job.result = { error: 'list-not-readable' }; });
   }
 
   function status(id, includeCheckpoint) {
@@ -1134,5 +1207,5 @@
     return true;
   }
 
-  globalThis.placesVaultMaps = { version: 11, listName, savedLists, start, status, cancel, finishEarly, pauseReading };
+  globalThis.placesVaultMaps = { version: 12, listName, watchPanel, savedLists, start, status, cancel, finishEarly, pauseReading };
 })();

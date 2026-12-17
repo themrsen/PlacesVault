@@ -997,20 +997,20 @@ test('missing, busy, duplicate and cancelled Saved panels fail closed', async t 
   assert.equal(await job, null);
 });
 
-test('a bulk coordinate match can still get a missing type from its own detail card', async t => {
+test('a missing location also fills the type without visiting other rows', async t => {
   const places = [1, 2].map(id => ['Place ' + id, 40 + id / 10, -3, ['1', String(id)]]);
   const { reader, scroller, readResult, window } = fixture(t, { count: 2, listData: {
-    entries: [pageAddress], respond: () => reply(listResponse('fixture', places)),
+    entries: [pageAddress], respond: () => reply(listResponse('fixture', places.slice(1))),
   } });
   scroller.querySelector('[data-category]').remove();
   scroller.querySelector('button').addEventListener('click', () => {
     window.document.querySelector('[data-place-details]').insertAdjacentHTML('beforeend', '<button class="DkEaL">Bookstore</button>');
   });
-  reader.start('job', null, true);
+  reader.start('job');
   const result = await readResult();
   assert.equal(result.detailsRead, 1);
   assert.deepEqual(result.rows.map(row => [row.latitude, row.sourceCategory, row.categoryLabelSource]),
-    [[40.1, 'Bookstore', 'details'], [40.2, 'Cafetería', 'list']]);
+    [[undefined, 'Bookstore', 'details'], [40.2, 'Cafetería', 'list']]);
 });
 
 test('batch leaves an empty list through Back and closes a split detail pane before the next list', async t => {
@@ -1090,4 +1090,78 @@ test('standard import skips missing types when bulk coordinates are available', 
   const result = await readResult();
   assert.equal(result.detailsRead, 0);
   assert.equal(result.rows[0].latitude, 42);
+});
+
+test('the tab reports only readiness, reacts to panel changes and clears the badge on exit', async t => {
+  const { reader, window, pending } = fixture(t);
+  const sent = [];
+  window.chrome = { runtime: { id: 'tab', sendMessage: async message => { sent.push(message); } } };
+  const main = window.document.querySelector('main');
+  assert.equal(reader.watchPanel(), 'list');
+  assert.equal(reader.watchPanel(), 'list');
+  assert.equal(sent.length, 1);
+  assert.deepEqual(Object.keys(sent[0]), ['type', 'state']);
+  main.innerHTML = '<button role="tab" aria-selected="true">Lists</button>';
+  await new Promise(resolve => setImmediate(resolve));
+  main.append(' ');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(pending.length, 1);
+  pending.shift().callback();
+  assert.equal(sent.at(-1).state, 'none');
+  main.innerHTML += '<button>One\nPrivate</button>';
+  assert.equal(reader.watchPanel(), 'lists');
+  main.innerHTML += '<button>One\nShared</button>';
+  assert.equal(reader.watchPanel(), 'duplicate');
+  main.querySelector('[role]').setAttribute('aria-selected', 'false');
+  assert.equal(reader.watchPanel(), 'none');
+  main.innerHTML = '<button role="tab">Listeler</button><button>Tek\nGizli</button>';
+  assert.equal(reader.watchPanel(), 'lists');
+  window.dispatchEvent(new window.Event('pagehide'));
+  assert.equal(sent.at(-1).state, 'none');
+  window.dispatchEvent(new window.Event('pageshow'));
+  assert.equal(sent.at(-1).state, 'lists');
+  main.innerHTML = '<h1 data-list-title>Trip</h1><h2 data-list-count="0"></h2>';
+  assert.equal(reader.watchPanel(), 'list');
+  main.querySelector('h2').dataset.listCount = '2';
+  assert.equal(reader.watchPanel(), 'none');
+  await new Promise(resolve => setImmediate(resolve));
+  window.chrome.runtime.id = '';
+  pending.shift().callback();
+});
+
+test('readiness handles a tab disappearing during messaging', async t => {
+  const { window, reader } = fixture(t, { hasList: false });
+  window.chrome = { runtime: { sendMessage: async () => { throw Error('closed'); } } };
+  window.document.body.innerHTML = '<button role="tab">Lists</button><section role="tabpanel"><span aria-busy="true"></span></section>';
+  assert.equal(reader.watchPanel(), 'none');
+  await new Promise(resolve => setImmediate(resolve));
+});
+
+test('batch re-reads one remounted pin, stops on a real switch and bounds retry attempts', async t => {
+  for (const mode of ['once', 'twice', 'title', 'key', 'cancel', 'wrong']) {
+    const { reader, window, scroller, readResult, advanceUntil } = fixture(t, { count: 1, opening: false });
+    let panel = scroller.parentElement;
+    panel.querySelector('h1').textContent = 'Favoriler';
+    panel.querySelector('a').textContent = 'İşaretli yer';
+    reader.start('job', null, mode === 'wrong' ? 'Other' : 'Favoriler');
+    if (mode !== 'wrong') {
+      panel.replaceWith(panel = panel.cloneNode(true));
+      if (mode === 'title') panel.querySelector('h1').textContent = 'Other';
+      if (mode === 'key') window.history.replaceState(null, '', '/maps/placelists/list/other');
+      if (mode === 'cancel' || mode === 'twice') {
+        await advanceUntil(() => window.Date.now() >= 235);
+        if (mode === 'cancel') reader.cancel('job');
+        else {
+          await advanceUntil(() => window.Date.now() >= 885);
+          panel.replaceWith(panel.cloneNode(true));
+        }
+      }
+    }
+    const result = await readResult();
+    if (mode === 'once') {
+      assert.equal(result.name, 'Favoriler');
+      assert.equal(result.rows.length, 1);
+      assert.equal(result.rows[0].name, 'İşaretli yer');
+    } else assert.equal(result.error, mode === 'twice' ? 'unstable-list' : mode === 'cancel' ? 'cancelled' : 'list-changed', mode);
+  }
 });

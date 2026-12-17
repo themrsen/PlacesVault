@@ -497,3 +497,40 @@ test('cancellation while discovering or opening a list never starts the reader',
   }
   assert.equal(entered.length, 0);
 });
+
+test('only the Maps top frame controls its own green readiness badge', async t => {
+  const { chrome, boot } = await worker(t);
+  const badges = [];
+  chrome.action = {
+    setBadgeBackgroundColor: async data => badges.push(data),
+    setBadgeText: async data => badges.push(data),
+  };
+  const sender = { url: online, frameId: 0, tab: { id: 8 } };
+  for (const state of ['lists', 'list', 'none']) {
+    await new Promise(resolve => assert.equal(boot.message({ type: 'maps-panel', state, tabId: 2 }, sender, resolve), true));
+  }
+  assert.deepEqual(badges.map(entry => entry.tabId), [8, 8, 8, 8, 8]);
+  assert.deepEqual(badges.map(entry => entry.text ?? entry.color), ['#146C43', '✓', '#146C43', '✓', '']);
+  for (const change of [{ frameId: 2 }, { tab: null }, { url: 'https://example.com' }]) {
+    assert.equal(boot.message({ type: 'maps-panel' }, { ...sender, ...change }, () => {}), false);
+  }
+});
+
+test('seven lists continue after an unstable third list without saving or counting it', async t => {
+  const { reader, send, storage, when, current } = await worker(t);
+  const names = ['One', 'Two', 'Favoriler', 'Four', 'Five', 'Six', 'Seven'];
+  let title;
+  reader.start = (_, draft, name) => { title = name; };
+  reader.savedLists = (_, name) => name ? true : names;
+  reader.status = () => ({ result: title === 'Favoriler' ? { error: 'unstable-list' } :
+    { name: title, listId: title, expected: 0, rows: [] } });
+  await send('start-capture-all');
+  await when(s => s?.phase === 'done', 'did not reach final list');
+  assert.equal(current().name, 'Seven');
+  assert.deepEqual(current().batch, { completed: 6, total: 7, added: 0, skipped: ['Favoriler'] });
+  assert.equal(JSON.parse(storage.get('placesvault-v1')).importHistory.length, 6);
+  names.splice(3);
+  await send('start-capture-all');
+  await when(s => s?.phase === 'error', 'unstable last list');
+  assert.deepEqual(current().batch.skipped, ['Favoriler']);
+});

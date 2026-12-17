@@ -249,9 +249,9 @@ async function saveCapture(job, result) {
   };
 }
 
-async function readInTab(job, target) {
+async function readInTab(job, target, name) {
   await chrome.scripting.executeScript({
-    target, func: (id, draft, extra) => globalThis.placesVaultMaps.start(id, draft, extra), args: [job.id, job.checkpoint, job.extraTypes],
+    target, func: (id, draft, title) => globalThis.placesVaultMaps.start(id, draft, title), args: [job.id, job.checkpoint, name],
   });
   let checkpointAt = 0;
   while (!job.cancelled) {
@@ -276,7 +276,7 @@ async function readInTab(job, target) {
 async function readOne(job, target, name) {
   let result;
   try {
-    result = await readInTab(job, target);
+    result = await readInTab(job, target, name);
   } catch {
     throw new Error('Aktarma kesildi. Listeyi açık tutup tekrar dene.');
   }
@@ -287,6 +287,9 @@ async function readOne(job, target, name) {
     await rememberCheckpoint(job, result.paused);
     if (!job.checkpoint) throw new Error('Taslak kaydedilemedi. Listeyi yeniden okuyabilirsin.');
     await publish(job, pausedStatus(job.checkpoint));
+  } else if (name && result?.error === 'unstable-list') {
+    await clearCheckpoint(job);
+    return { skipped: true, name, added: 0 };
   } else if (result?.error) {
     throw new Error(pageErrors[result.error] || 'Liste okunamadı. Google Haritalar’ı yenileyip tekrar dene.');
   } else if (!result?.name || !Array.isArray(result.rows)) {
@@ -324,10 +327,12 @@ async function captureLists(job, target) {
     if (!opened) throw new Error('Sıradaki liste açılamadı. Tamamlanan listeler kaydedildi. Bu listeyi açıp Listeyi aktar’a tıkla.');
     const result = await readOne(job, target, name);
     if (!result) return;
+    if (result.skipped) (batch.skipped ||= []).push(name);
     if (result.phase === 'done') batch.completed++;
     batch.added += result.added;
-    if (result.phase !== 'done' || result.canResume || job.stopAfterSave || index + 1 === batch.total) {
-      await publish(job, { ...result, batch });
+    if ((!result.skipped && result.phase !== 'done') || result.canResume || job.stopAfterSave || index + 1 === batch.total) {
+      if (result.skipped) await publish(job, { phase: 'error', batch, name, message: pageErrors['list-changed'] });
+      else await publish(job, { ...result, batch });
       return;
     }
   }
@@ -364,7 +369,7 @@ async function capture(job) {
   }
 }
 
-async function startCapture(tabId, resume = false, all = false, extraTypes = false) {
+async function startCapture(tabId, resume = false, all = false) {
   if (!Number.isInteger(tabId)) throw new Error('Google Haritalar sekmesini açıp tekrar dene.');
   if (discardingCheckpoint || running?.status.phase === 'running') throw new Error('Yürüyen işlem tamamlanınca yeni listeye başlayabilirsin.');
   const job = { id: crypto.randomUUID(), tabId, all, cancelled: false, saving: false, status: { phase: 'running' } };
@@ -372,7 +377,6 @@ async function startCapture(tabId, resume = false, all = false, extraTypes = fal
   try {
     if (all) job.status.stage = 'lists';
     job.checkpoint = await loadCheckpoint();
-    job.extraTypes = Boolean(resume ? job.checkpoint?.extraTypes : extraTypes);
     if (job.checkpoint && !resume) throw new Error('Önce bekleyen taslağa devam et veya taslağı sil.');
     if (resume && !job.checkpoint) throw new Error('Devam edilecek bir taslak bulunamadı.');
     await publish(job, { phase: 'running', found: job.checkpoint?.records.length || 0,
@@ -439,12 +443,21 @@ async function discardCheckpoint() {
   }
 }
 
+async function showReady(tabId, ready) {
+  if (ready) await chrome.action.setBadgeBackgroundColor({ tabId, color: '#146C43' });
+  await chrome.action.setBadgeText({ tabId, text: ready ? '✓' : '' });
+}
+
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message?.type === 'maps-panel' && sender.frameId === 0 && isMapsPage(sender.url) && Number.isInteger(sender.tab?.id)) {
+    void showReady(sender.tab.id, ['list', 'lists'].includes(message.state)).then(respond, respond);
+    return true;
+  }
   if (sender.url !== popupUrl) return false;
   let operation;
   switch (message?.type) {
-    case 'start-capture-all': operation = startCapture(message.tabId, false, true, message.extraTypes); break;
-    case 'start-capture': operation = startCapture(message.tabId, false, false, message.extraTypes); break;
+    case 'start-capture-all': operation = startCapture(message.tabId, false, true); break;
+    case 'start-capture': operation = startCapture(message.tabId); break;
     case 'resume-capture': operation = startCapture(message.tabId, true); break;
     case 'pause-capture': operation = pauseCapture(); break;
     case 'discard-checkpoint': operation = discardCheckpoint(); break;

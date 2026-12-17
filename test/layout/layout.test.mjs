@@ -334,7 +334,7 @@ test('English popup fits and shares the archive language', async () => {
   await context.addInitScript(() => {
     globalThis.chrome = {
       tabs: { query: async () => [{ id: 1, url: 'https://www.google.com/maps/' }] },
-      runtime: { sendMessage: async () => ({}) },
+      runtime: { onMessage: { addListener(fn) { globalThis.signal = fn; } }, sendMessage: async () => ({}) },
       storage: { session: { onChanged: { addListener() {} } } },
     };
   });
@@ -342,7 +342,13 @@ test('English popup fits and shares the archive language', async () => {
   await popup.goto(url + 'extension/popup.html');
   await popup.waitForSelector('body[data-context="maps"]');
   assert.equal(await popup.innerText('#capture'), 'Import list');
-  assert.equal(await popup.isChecked('#extra-types'), false);
+  assert.equal(await popup.locator('#extra-types').count(), 0);
+  assert.ok(await popup.isDisabled('#capture') && await popup.isDisabled('#capture-all'));
+  const signal = state => popup.evaluate(state => globalThis.signal({ type: 'maps-panel', state }, { tab: { id: 1 } }), state);
+  await signal('list');
+  assert.ok(await popup.isEnabled('#capture') && await popup.isDisabled('#capture-all'));
+  await signal('lists');
+  assert.ok(await popup.isDisabled('#capture') && await popup.isEnabled('#capture-all'));
   assert.equal(await popup.locator('#language').evaluate(select => parseFloat(getComputedStyle(select).paddingRight)), 32);
   await popup.locator('body').screenshot({ path: output + 'popup-en.png' });
   assert.deepEqual(await problems(popup), []);
@@ -364,7 +370,7 @@ test('both popup languages stay usable across capture, stop, draft, error and re
     await context.addInitScript(() => {
       globalThis.chrome = {
         tabs: { query: async () => [{ id: 1, url: 'https://www.google.com/maps/' }] },
-        runtime: { sendMessage: async () => ({}) },
+        runtime: { onMessage: { addListener(fn) { globalThis.signal = fn; } }, sendMessage: async () => ({}) },
         storage: { session: { onChanged: { addListener(callback) { globalThis.emitStatus = callback; } } } },
       };
     });

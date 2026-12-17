@@ -12,11 +12,12 @@ async function popup(t, { url = 'https://www.google.com/maps/', status, unavaila
   const { window } = new JSDOM(html);
   t.after(() => window.close());
   let onChanged;
+  let receive;
   let response = { ok: true };
   let closed = 0;
   const requests = [];
   const chrome = { scripting,
-    runtime: { sendMessage: async message => {
+    runtime: { onMessage: { addListener: fn => { receive = fn; } }, sendMessage: async message => {
       requests.push(message);
       if (message.type === 'capture-status') {
         duringStartup?.(onChanged);
@@ -36,7 +37,7 @@ async function popup(t, { url = 'https://www.google.com/maps/', status, unavaila
   await until(() => (unavailable || (status && !duringStartup)) ? $('status').dataset.phase === (unavailable ? 'error' : status.phase) :
     Boolean(window.document.body.dataset.context), 'Popup did not initialize');
   return {
-    $, requests, update: newValue => onChanged({ [captureKey]: { newValue } }),
+    $, requests, receive, update: newValue => onChanged({ [captureKey]: { newValue } }),
     unrelated: () => onChanged({ unrelated: { newValue: 'ignore' } }),
     setResponse: value => { response = value; },
     get closed() { return closed; },
@@ -56,7 +57,7 @@ test('popup state table controls status text, progress, and action availability'
     [{ phase: 'running', restarted: true }, /baştan okunuyor/, true, false],
     [{ phase: 'running', stage: 'reading', found: 4, canPause: true }, /kontrol ediliyor: 4 yer/, false, false],
     [{ phase: 'running', stage: 'locations', found: 4 }, /4 yer okundu\. Konumlar ve harita bağlantıları alınıyor/, false, false],
-    [{ phase: 'running', stage: 'details', extraTypes: true, found: 4, detailAttempted: 2, detailTotal: 4 }, /Eksik konum veya tür bilgisi için yerler tek tek açılıyor: 2 \/ 4/, false, false],
+    [{ phase: 'running', stage: 'details', found: 4, detailAttempted: 2, detailTotal: 4 }, /Eksik konumlar için yerler tek tek açılıyor: 2 \/ 4/, false, false],
     [{ phase: 'running', stage: 'details', detailTotal: 0 }, /0 \/ 0/, true, false],
     [{ phase: 'running', stage: 'details', found: 3, detailAttempted: 1, detailTotal: 3, keyless: true },
       /^3 yer okundu\. Google bu listenin konumlarını toplu vermiyor; yerler tek tek açılıyor: 1 \/ 3\.$/, false, false],
@@ -65,7 +66,8 @@ test('popup state table controls status text, progress, and action availability'
     [{ phase: 'running', found: 4, finishing: true }, /arşive kaydediliyor/, false, true],
   ];
   assert.equal($('guide').hidden, true, 'With nothing to report, the steps say it all');
-  assert.equal($('capture').className, 'primary');
+  assert.ok($('capture').disabled && $('capture-all').disabled);
+  assert.equal($('archive').disabled, false);
   for (const [status, message, finishDisabled, stopDisabled] of cases) {
     update(status);
     assert.equal($('guide').hidden, true);
@@ -142,7 +144,7 @@ test('popup state table controls status text, progress, and action availability'
 });
 
 test('popup forwards each authorized action, recovers from failures, and closes on archive navigation', async t => {
-  const ui = await popup(t);
+  const ui = await popup(t, { scripting: { executeScript: async () => [{ result: 'list' }] } });
   const { $, update, requests } = ui;
   ui.setResponse({ ok: false, message: 'Open a list' });
   $('capture').click();
@@ -209,7 +211,7 @@ test('popup handles startup failure and provides a Maps shortcut on non-Maps tab
 });
 
 test('popup fills missing counters with zero and ignores a second action while one is being sent', async t => {
-  const ui = await popup(t);
+  const ui = await popup(t, { scripting: { executeScript: async () => [{ result: 'list' }] } });
   const { $, update, requests } = ui;
   update({ phase: 'running', stage: 'details', detailTotal: 3 });
   assert.equal($('progress').value, 0);
@@ -232,7 +234,7 @@ test('popup fills missing counters with zero and ignores a second action while o
 });
 
 test('a running capture shows one stop button and asks how to stop only when pressed', async t => {
-  const ui = await popup(t);
+  const ui = await popup(t, { scripting: { executeScript: async () => [{ result: 'list' }] } });
   const { $, update, requests } = ui;
   const focused = () => $('stop').ownerDocument.activeElement;
   update({ phase: 'running', stage: 'reading', found: 3, canPause: true });
@@ -271,7 +273,7 @@ test('popup shows individual capture notes and explains blocked language storage
 });
 
 test('Escape backs out of inline choices and a rejected import prioritizes retry', async t => {
-  const { $, update, requests } = await popup(t);
+  const { $, update, requests } = await popup(t, { scripting: { executeScript: async () => [{ result: 'list' }] } });
   const doc = $('stop').ownerDocument;
   const key = value => doc.dispatchEvent(new doc.defaultView.KeyboardEvent('keydown', { key: value, cancelable: true }));
   assert.ok(key('Escape'));
@@ -314,15 +316,30 @@ test('late popup responses cannot restore a dismissed receipt or hide a new impo
 });
 
 test('the list probe and real progress advance the guide and expose the queue without a second import', async t => {
-  setGlobals(t, { placesVaultMaps: { listName: () => 'Tea' } });
-  const { $, update, requests } = await popup(t, { scripting: { executeScript: async request => [{ result: request.func?.() }] } });
+  setGlobals(t, { placesVaultMaps: { watchPanel: () => 'list' } });
+  const { $, update, requests, receive } = await popup(t, { scripting: { executeScript: async request => [{ result: request.func?.() }] } });
   assert.equal($('step-list').dataset.state, 'done');
   assert.equal($('step-capture').getAttribute('aria-current'), 'step');
   assert.equal($('capture-all').hidden, false);
-  assert.equal($('extra-types').checked, false);
-  $('extra-types').click();
+  assert.equal($('extra-types'), null);
+  assert.equal($('capture').disabled, false);
+  assert.equal($('capture-all').disabled, true);
   $('capture-all').click();
-  assert.equal(requests.at(-1).extraTypes, true);
+  assert.equal(requests.length, 1);
+  const event = state => receive({ type: 'maps-panel', state }, { tab: { id: 5 } });
+  receive({ type: 'other' }, {});
+  receive({ type: 'maps-panel', state: 'lists' }, { tab: { id: 8 } });
+  assert.equal($('capture-all').disabled, true);
+  event('none');
+  assert.ok($('capture').disabled && $('capture-all').disabled);
+  event('duplicate');
+  assert.ok($('capture').disabled && $('capture-all').disabled);
+  assert.match($('batch-guide').textContent, /Aynı adlı/);
+  event('lists');
+  assert.ok($('capture').disabled && !$('capture-all').disabled);
+  assert.equal($('capture-all').className, 'primary');
+  $('capture-all').click();
+  assert.deepEqual(requests.at(-1), { type: 'start-capture-all', tabId: 5 });
   assert.equal(requests.at(-1).type, 'start-capture-all');
   const batch = { total: 3, completed: 1, added: 9 };
   update({ phase: 'running', batch, stage: 'lists', name: 'Tea' });
@@ -333,7 +350,8 @@ test('the list probe and real progress advance the guide and expose the queue wi
   update({ phase: 'running', stage: 'reading', name: 'Tea', found: 3, batch });
   assert.equal($('steps').hidden, false);
   assert.equal($('step-capture').dataset.state, 'done');
-  update({ phase: 'done', name: 'Tea', found: 3, batch, typesFromCards: 2 });
+  update({ phase: 'done', name: 'Tea', found: 3, batch: { ...batch, skipped: ['Travel'] }, typesFromCards: 2 });
+  assert.match($('skipped-lists').textContent, /Travel/);
   assert.match($('status-summary').textContent, /Kartlardan okunan yer türleri2/);
   assert.equal($('step-capture').dataset.state, 'done');
   update({ phase: 'paused', canResume: true });
@@ -341,10 +359,11 @@ test('the list probe and real progress advance the guide and expose the queue wi
   assert.equal($('batch-progress').hidden, true);
 });
 
-test('probe failure leaves manual import available', async t => {
+test('probe failure prevents an invalid action and explains recovery', async t => {
   const { $ } = await popup(t, { scripting: { executeScript: async () => { throw Error('loading'); } } });
   assert.equal($('step-list').dataset.state, 'current');
-  assert.equal($('capture').disabled, false);
+  assert.ok($('capture').disabled && $('capture-all').disabled);
+  assert.match($('guide').textContent, /yenileyip/);
 });
 
 test('reopening the popup while importing does not inject a second reader', async t => {

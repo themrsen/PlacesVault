@@ -5,7 +5,7 @@ import { placeGapFields } from '../src/places.mjs';
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat(uiLocale);
 let tab;
-let openList = false;
+let panel = 'none';
 let captureStatus;
 let statusChanged = false;
 let sending = false;
@@ -68,7 +68,9 @@ function renderSteps(maps) {
   const phase = captureStatus?.phase;
   const reading = phase === 'running' && captureStatus.stage !== 'lists' && Boolean(captureStatus.name);
   const started = reading || phase === 'done' || phase === 'partial' || phase === 'paused';
-  const next = started ? 3 : !maps ? 0 : openList ? 2 : 1;
+  const next = started ? 3 : !maps ? 0 : panel === 'none' ? 1 : 2;
+  $('step-capture').lastElementChild.textContent = panel === 'list' ? msg('Listeyi aktar’a tıkla') :
+    panel === 'duplicate' ? msg('Aktaracağın listeyi aç') : msg('Bir liste aç veya tümünü aktar');
   $('steps').hidden = Boolean(captureStatus) && !started;
   $('steps').classList.toggle('compact', started);
   for (const [index, id] of ['step-open', 'step-list', 'step-capture'].entries()) {
@@ -92,11 +94,13 @@ function render() {
   const finishing = active && captureStatus.finishing;
   const pausing = active && captureStatus.pausing;
   $('capture').hidden = !maps || active || canResume;
-  $('capture').disabled = sending || active || !maps;
-  $('capture-all').hidden = $('extra-types-option').hidden = $('capture').hidden;
-  $('extra-types').disabled = sending;
-  $('capture-all').disabled = $('capture').disabled;
-  $('batch-guide').hidden = $('capture').hidden || Boolean(captureStatus);
+  $('capture').disabled = sending || active || !maps || panel !== 'list';
+  $('capture-all').hidden = $('capture').hidden;
+  $('capture-all').disabled = sending || active || !maps || panel !== 'lists';
+  $('batch-guide').hidden = $('capture').hidden || (panel === 'none' && !captureStatus);
+  $('batch-guide').textContent = panel === 'list' ? msg('Tümünü aktarmak için Haritalar’da Listeler’e dön.') :
+    panel === 'duplicate' ? msg('Aynı adlı listeleri tek tek aktar.') :
+    panel === 'lists' ? msg('Tek liste aktarmak için Haritalar’da o listeyi aç.') : msg('Kaydedilenler → Listeler’i aç');
   $('stop-question').textContent = captureStatus?.batch
     ? msg('Sıra duracak. Önceki listeler arşivde kalır. Açık liste ne olsun?')
     : msg('Aktarma sürüyor. Nasıl durduralım?');
@@ -125,7 +129,8 @@ function render() {
   // After a capture the archive is the natural next step; another capture stays one click away.
   // Only one button is filled at a time, so the next step is never in doubt.
   $('archive').className = settled ? 'primary' : 'secondary';
-  $('capture').className = settled ? 'secondary' : 'primary';
+  $('capture').className = !settled && panel === 'list' ? 'primary' : 'secondary';
+  $('capture-all').className = !settled && panel === 'lists' ? 'primary' : 'secondary';
   $('open-maps').className = settled ? 'secondary' : 'primary';
   $('capture').textContent = captureStatus?.rejected ? msg('Yeniden dene') :
     msg('Listeyi aktar');
@@ -141,6 +146,8 @@ function render() {
   const message = captureStatus.notes?.map(note => msg(note)).join(' ') || msg(captureStatus.message || '');
   const { phase, found, expected, name, rejected, waiting, stage, detailAttempted, detailTotal, keyless } = captureStatus;
   const { batch } = captureStatus;
+  $('skipped-lists').hidden = !batch?.skipped;
+  if (batch?.skipped) $('skipped-lists').textContent = msg`Aktarılamayan listeleri tek tek aktar: ${batch.skipped.join(', ')}`;
   $('batch-progress').hidden = !batch;
   if (batch) {
     $('batch-progress').textContent = msg`${amount(batch.completed)} / ${amount(batch.total)} liste tamamlandı. Toplam ${amount(batch.added)} yeni yer.`;
@@ -174,7 +181,7 @@ function render() {
       captureStatus.resuming ? msg('Kaldığın yer bulunuyor.') :
       stage === 'lists' ? msg('Kaydedilen listeler açılıyor. Bu sekmede başka bir işlem yapma.') :
       stage === 'locations' ? msg`${amount(found || 0)} yer okundu. Konumlar ve harita bağlantıları alınıyor.` :
-      stage === 'details' ? msg`${amount(found || 0)} yer okundu. ${keyless ? msg('Google bu listenin konumlarını toplu vermiyor; yerler') : captureStatus.extraTypes ? msg('Eksik konum veya tür bilgisi için yerler') : msg('Eksik konumlar için yerler')} ` +
+      stage === 'details' ? msg`${amount(found || 0)} yer okundu. ${keyless ? msg('Google bu listenin konumlarını toplu vermiyor; yerler') : msg('Eksik konumlar için yerler')} ` +
         msg`tek tek açılıyor: ${amount(detailAttempted || 0)} / ${amount(detailTotal || 0)}.` :
       stage === 'reading' ? msg`Liste kontrol ediliyor: ${amount(found || 0)} yer.` :
       waiting ? msg('Google Haritalar kalan yerleri yüklüyor.') :
@@ -201,7 +208,6 @@ async function send(type) {
   render();
   try {
     const request = { type, tabId: tab?.id };
-    if ((type === 'start-capture' || type === 'start-capture-all') && $('extra-types').checked) request.extraTypes = true;
     const result = await chrome.runtime.sendMessage(request);
     if (!result?.ok) throw new Error(result?.message || msg('İşlem tamamlanamadı. Yeniden dene.'));
     if (type === 'open-archive' || type === 'open-history') window.close();
@@ -258,18 +264,40 @@ for (const [id, type] of [['finish', 'finish-capture'], ['pause', 'pause-capture
 $('archive').addEventListener('click', () => void send('open-archive'));
 $('clear-status').addEventListener('click', async () => {
   await send('clear-status');
-  [$('capture'), $('open-maps')].find(button => !button.hidden)?.focus();
+  [$('capture'), $('capture-all'), $('open-maps'), $('archive')].find(button => !button.hidden && !button.disabled)?.focus();
 });
 $('history').addEventListener('click', () => void send('open-history'));
+chrome.runtime.onMessage?.addListener((message, sender) => {
+  if (message.type !== 'maps-panel' || !tab || sender.tab?.id !== tab.id) return;
+  panel = message.state;
+  render();
+});
+
 chrome.storage.session.onChanged.addListener(changes => {
   if (!changes[captureKey]) return;
   actionError = '';
   statusChanged = true;
+  const wasRunning = captureStatus?.phase === 'running';
   captureStatus = changes[captureKey].newValue;
+  if (wasRunning && captureStatus?.phase !== 'running' && panel === 'none') void probe();
   if (captureStatus?.phase !== 'running' || captureStatus.pausing || captureStatus.finishing) choosingStop = false;
   if (!captureStatus?.canResume) confirmingDiscard = false;
   render();
 });
+
+async function probe() {
+  if (!isMapsPage(tab?.url) || !chrome.scripting) return;
+  panel = 'none';
+  try {
+    const target = { tabId: tab.id };
+    await chrome.scripting.executeScript({ target, files: ['extension/maps-capture.js'] });
+    const [{ result }] = await chrome.scripting.executeScript({ target, func: () => globalThis.placesVaultMaps.watchPanel() });
+    panel = result;
+  } catch {
+    actionError = msg('Haritalar’ı yenileyip eklentiyi tekrar aç.');
+  }
+  render();
+}
 
 async function startPopup() {
   try {
@@ -279,14 +307,7 @@ async function startPopup() {
     ]);
     [tab] = tabs;
     if (!statusChanged) captureStatus = response?.status;
-    if (isMapsPage(tab?.url) && chrome.scripting && captureStatus?.phase !== 'running') {
-      try {
-        const target = { tabId: tab.id };
-        await chrome.scripting.executeScript({ target, files: ['extension/maps-capture.js'] });
-        const [{ result }] = await chrome.scripting.executeScript({ target, func: () => globalThis.placesVaultMaps.listName() });
-        openList = Boolean(result);
-      } catch { /* Leave manual import available when the page is still loading. */ }
-    }
+    if (captureStatus?.phase !== 'running') await probe();
   } catch {
     captureStatus = { phase: 'error', message: msg('Eklentiyi kapatıp tekrar aç.') };
   }
