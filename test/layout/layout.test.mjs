@@ -342,6 +342,8 @@ test('English popup fits and shares the archive language', async () => {
   await popup.goto(url + 'extension/popup.html');
   await popup.waitForSelector('body[data-context="maps"]');
   assert.equal(await popup.innerText('#capture'), 'Import list');
+  assert.equal(await popup.isChecked('#extra-types'), false);
+  assert.equal(await popup.locator('#language').evaluate(select => parseFloat(getComputedStyle(select).paddingRight)), 32);
   await popup.locator('body').screenshot({ path: output + 'popup-en.png' });
   assert.deepEqual(await problems(popup), []);
   const archiveTab = await context.newPage();
@@ -501,7 +503,11 @@ test('Maps navigation in Chromium reads structured rows and skips menu and place
     const main = document.querySelector('main');
     let unexpected = 0;
     document.querySelector('[aria-pressed]').onclick = () => unexpected++;
-    document.querySelector('[aria-label]').onclick = () => {
+    let returns = 0;
+    let closes = 0;
+    const saved = document.querySelector('[aria-label]');
+    saved.onclick = function showLists() {
+      saved.hidden = true;
       main.innerHTML = '<button role="tab" aria-selected="true">Listeler</button><button>Yeni liste</button>' +
         ['Breakfast', 'Day trips', 'Starred'].map((name, i) =>
           '<div role="listitem"><button class="SMP2wb" aria-label="' + name + '"></button><div class="fontTitleMedium">' + name +
@@ -509,17 +515,31 @@ test('Maps navigation in Chromium reads structured rows and skips menu and place
           '</div><button aria-haspopup="menu">More</button></div>').join('');
       main.querySelectorAll('[aria-haspopup]').forEach(button => button.onclick = () => unexpected++);
       main.querySelectorAll('.SMP2wb').forEach(button => button.onclick = () => {
-        main.innerHTML = '<h1 data-list-title>' + button.getAttribute('aria-label') + '</h1><h2 data-list-count="0"></h2>';
+        const title = button.getAttribute('aria-label');
+        main.innerHTML = '<button aria-label="Geri"></button><h1 data-list-title>' + title + '</h1><h2 data-list-count="0"></h2>';
+        main.querySelector('button').onclick = () => {
+          returns++;
+          if (document.querySelector('[data-place-details]')) unexpected++;
+          showLists();
+        };
+        if (title === 'Day trips') {
+          history.pushState({}, '', '/maps/place/Point');
+          main.insertAdjacentHTML('afterend', '<main data-place-details><h1>Point</h1><button aria-label="Close"></button></main>');
+          document.querySelector('[aria-label="Close"]').onclick = event => {
+            closes++;
+            event.target.parentElement.remove();
+          };
+        }
       });
     };
     const api = globalThis.placesVaultMaps;
     const names = await api.savedLists('scan', '');
     const opened = [];
     for (const name of names) if (await api.savedLists('open', name)) opened.push(api.listName());
-    return { names, opened, unexpected };
+    return { names, opened, unexpected, returns, closes };
   });
   const names = ['Breakfast', 'Day trips', 'Starred'];
-  assert.deepEqual(answer, { names, opened: names, unexpected: 0 });
+  assert.deepEqual(answer, { names, opened: names, unexpected: 0, returns: 2, closes: 1 });
   await tab.close();
 });
 
@@ -536,6 +556,8 @@ test('switching languages shows confirmed categories across views without creati
   await tab.locator('.category-pick').first().click();
   assert.equal(await tab.inputValue('#category-name'), 'Restaurants');
   await tab.keyboard.press('Escape');
+  await tab.keyboard.press('Escape');
+  await tab.waitForSelector('#category-dialog', { state: 'hidden' });
   await tab.click('[data-view="uncategorized"]');
   await tab.click('#categorize-page');
   assert.equal(await tab.locator('[data-plan-name]').first().inputValue(), 'Restaurants');

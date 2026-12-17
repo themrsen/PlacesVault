@@ -6,7 +6,7 @@
 
 Keep a personal copy of your saved Google Maps places in your browser. Bring lists together, organize places into categories, see them on a map, and export them for your next trip.
 
-PlacesVault is a free, open-source Chrome extension. No account, subscription, or PlacesVault server is required. Choose **English (US)** or **Türkçe** in the popup or archive sidebar. Your place names, notes, lists, and personal categories stay as you entered them.
+PlacesVault is a free, open-source Chrome extension. No account, subscription, or PlacesVault server is required. Choose **English (US)** or **Türkçe** in the popup or archive sidebar. Confirmed built-in categories follow the display language. Personal labels, source lists, Google types, and original backup names are preserved.
 
 ![PlacesVault archive with fictional places, source lists, ratings, and personal categories](docs/screenshots/archive.png)
 
@@ -34,11 +34,13 @@ Keep that folder in the same location. Loading an unpacked copy from another pat
 
 **Have several lists?** On Google Maps, click **Import all lists**. PlacesVault opens **Saved → Lists** and imports the lists it can identify one at a time in the same tab. If the panel isn't recognized, open it yourself and retry. Keep that tab open and use another tab while it runs. The counter shows overall progress. Each list has a separate receipt in **Import history**.
 
-When locations or Google types are missing, the extension may open individual place cards. Large lists take longer. **Stop → Skip details and save** ends the queue and saves the places already read. A partial import, pause, or error stops the queue. Completed lists stay in the archive. Resume a draft from its own list. Import identical list names individually. Google can change its layout, so compare the detected total with your panel before relying on the result.
+By default, the extension opens individual place cards when Maps can't supply locations in bulk. This can include every place in a list such as Starred places. Check **Open place cards to look up missing types** before importing if you also want to look up missing Google types. This takes longer and some cards have no type. The receipt counts types read from cards.
+
+**Stop → Skip details and save** ends the queue and saves the places already read. A partial import, pause, or error stops the queue. Completed lists stay in the archive. Resume a draft from its own list. Import identical list names individually. Google can change its layout, so compare the detected total with your panel before relying on the result.
 
 **On the map**, numbered circles group nearby places. Individual pins show your category emoji when available. Tap a pin for details.
 
-<img src="docs/screenshots/popup.png" width="340" alt="PlacesVault popup with Import list and View my places">
+<img src="docs/screenshots/popup.png" width="340" alt="PlacesVault popup with Import list, Import all lists and optional type lookup">
 
 For a bulk import, select **Saved** and **Maps (your places)** in [Google Takeout](https://takeout.google.com/). In PlacesVault, choose **Add places → Choose files** and select the ZIP.
 
@@ -113,7 +115,9 @@ Bu klasörü kurduktan sonra taşıma. Chrome eklentinin kimliğini klasörün y
 
 **Birden fazla listen varsa** Haritalar sekmesinde **Tüm listeleri aktar**’a tıkla. PlacesVault **Kaydedilenler → Listeler** panelini açar ve tanıyabildiği listeleri aynı sekmede sırayla aktarır. Panel bulunamazsa kendin açıp tekrar dene. Sekmeyi açık tut ve işlem sürerken başka bir sekme kullan. Google’ın sayfa düzeni değişebildiği için bulunan liste sayısını paneldeki sayıyla karşılaştır.
 
-Konumu veya Google türü eksik olan yerlerin kartları tek tek açılabilir. **Durdur → Ayrıntıları atla, kaydet** sırayı bitirir ve okunan yerleri kaydeder. Kısmi aktarmada, duraklatmada veya hatada sıra durur. Tamamlanan listeler arşivde kalır. Taslağa yalnız ait olduğu listeden devam edebilirsin. Aynı adlı listeleri tek tek aktar.
+Google konumları toplu veremediğinde yerlerin kartları tek tek açılabilir. Yıldızlı yerler gibi listelerde bu işlem tüm yerleri kapsayabilir. Eksik Google türlerini de aramak istersen başlamadan önce **Eksik yer türleri için kartları tek tek aç** seçeneğini işaretle. Bu işlem daha uzun sürer ve her kartta tür bilgisi bulunmaz. Sonuçta kaç karttan tür okunduğunu görebilirsin.
+
+**Durdur → Ayrıntıları atla, kaydet** sırayı bitirir ve okunan yerleri kaydeder. Kısmi aktarmada, duraklatmada veya hatada sıra durur. Tamamlanan listeler arşivde kalır. Taslağa yalnız ait olduğu listeden devam edebilirsin. Aynı adlı listeleri tek tek aktar.
 
 **Haritada** yakın yerler sayılı gruplar halinde görünür. Tekil iğnelerde varsa kategori emojisi gösterilir. Ayrıntılar için iğneye tıkla.
 
@@ -159,7 +163,7 @@ PlacesVault senden hesap, şifre ya da kişisel bilgi istemez. Geliştiriciye hi
 
 **Haritalar’daki listelerimi değiştirir mi?** Hayır. PlacesVault listeleri yalnız okur. Arşivde yaptığın düzenlemeler Google’a yazılmaz.
 
-**Arayüz başka dillerde var mı?** Türkçe ve Amerikan İngilizcesi var. Dil değişikliği kayıtlı yerlerin, listelerin ve kategorilerin adlarını değiştirmez.
+**Arayüz başka dillerde var mı?** Türkçe ve Amerikan İngilizcesi var. Onaylanan hazır kategoriler seçtiğin dilde görünür. Kişisel adlar, kaynak listeler, Google türleri ve yedekteki özgün adlar korunur.
 
 **Ücretli mi?** Hayır. MIT lisanslı: kullanabilir, değiştirebilir ve paylaşabilirsin.
 

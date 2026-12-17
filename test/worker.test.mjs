@@ -180,6 +180,7 @@ test('worker saves a receipt when the archive changed but cross-tab notification
   assert.equal(saved.places[0].name, 'Park');
   const receipt = (await send('capture-status')).status;
   assert.equal(receipt.added, 1);
+  assert.equal(receipt.typesFromCards, 1);
   assert.equal(receipt.canResume, true);
   assert.match(receipt.message, /Ayrıntıları okuma yarıda bırakıldı/);
   assert.equal(receipt.attention, false, 'A pass the person stopped is not a warning');

@@ -909,7 +909,7 @@
       checkpoint = makeCheckpoint(context, records, head, cursor, 'details') || checkpoint;
       // Lists Google keeps without an ID, such as Starred places, have no response that carries every location.
       job.progress = { name: context.name, expected: context.expected, found: records.size, stage: 'details',
-        canPause: Boolean(checkpoint), detailCount, detailAttempted: attempted, detailTotal: queue.length, keyless: !context.key };
+        canPause: Boolean(checkpoint), extraTypes: job.extraTypes, detailCount, detailAttempted: attempted, detailTotal: queue.length, keyless: !context.key };
     };
     report();
     for (const record of queue) {

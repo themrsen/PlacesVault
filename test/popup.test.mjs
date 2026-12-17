@@ -56,7 +56,7 @@ test('popup state table controls status text, progress, and action availability'
     [{ phase: 'running', restarted: true }, /baştan okunuyor/, true, false],
     [{ phase: 'running', stage: 'reading', found: 4, canPause: true }, /kontrol ediliyor: 4 yer/, false, false],
     [{ phase: 'running', stage: 'locations', found: 4 }, /4 yer okundu\. Konumlar ve harita bağlantıları alınıyor/, false, false],
-    [{ phase: 'running', stage: 'details', found: 4, detailAttempted: 2, detailTotal: 4 }, /Eksik konum veya tür bilgisi için yerler tek tek açılıyor: 2 \/ 4/, false, false],
+    [{ phase: 'running', stage: 'details', extraTypes: true, found: 4, detailAttempted: 2, detailTotal: 4 }, /Eksik konum veya tür bilgisi için yerler tek tek açılıyor: 2 \/ 4/, false, false],
     [{ phase: 'running', stage: 'details', detailTotal: 0 }, /0 \/ 0/, true, false],
     [{ phase: 'running', stage: 'details', found: 3, detailAttempted: 1, detailTotal: 3, keyless: true },
       /^3 yer okundu\. Google bu listenin konumlarını toplu vermiyor; yerler tek tek açılıyor: 1 \/ 3\.$/, false, false],
@@ -213,7 +213,7 @@ test('popup fills missing counters with zero and ignores a second action while o
   const { $, update, requests } = ui;
   update({ phase: 'running', stage: 'details', detailTotal: 3 });
   assert.equal($('progress').value, 0);
-  assert.match($('status-detail').textContent, /0 yer okundu\. Eksik konum veya tür bilgisi için yerler tek tek açılıyor: 0 \/ 3/);
+  assert.match($('status-detail').textContent, /0 yer okundu\. Eksik konumlar için yerler tek tek açılıyor: 0 \/ 3/);
   update({ phase: 'running', stage: 'reading' });
   assert.match($('status-detail').textContent, /kontrol ediliyor: 0 yer/);
   update({ phase: 'running', stage: 'locations' });
@@ -333,7 +333,8 @@ test('the list probe and real progress advance the guide and expose the queue wi
   update({ phase: 'running', stage: 'reading', name: 'Tea', found: 3, batch });
   assert.equal($('steps').hidden, false);
   assert.equal($('step-capture').dataset.state, 'done');
-  update({ phase: 'done', name: 'Tea', found: 3, batch });
+  update({ phase: 'done', name: 'Tea', found: 3, batch, typesFromCards: 2 });
+  assert.match($('status-summary').textContent, /Kartlardan okunan yer türleri2/);
   assert.equal($('step-capture').dataset.state, 'done');
   update({ phase: 'paused', canResume: true });
   assert.equal($('capture-all').hidden, true);

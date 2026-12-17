@@ -200,6 +200,7 @@ async function saveCapture(job, result) {
       const forgottenIds = rejected ? [] : plan.forgotten;
       receipt = { found, added, merged: matched, pending, rejected, duplicates: plan.duplicates,
         forgotten: forgottenIds.length,
+        typesFromCards: rejected ? 0 : places.filter(place => place.categoryLabelSource === 'details' && place.sourceCategory).length,
         unseen: unseenIds.length, detailsRead: rejected ? 0 : result.detailsRead || 0,
         phase: rejected || partial || pending ? 'partial' : 'done' };
       const saved = recordImport(vault, rejected ? vault : plan.vault, {

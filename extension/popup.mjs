@@ -24,6 +24,7 @@ function showReceipt(receipt) {
   if (!rejected && merged) rows.push([msg('Zaten arşivde olan'), amount(merged)]);
   if (expected > found) rows.push([msg('Henüz okunamayan'), amount(expected - found)]);
   if (duplicates) rows.push([msg('Atlanan tekrar satırları'), amount(duplicates)]);
+  if (!rejected && receipt.typesFromCards) rows.push([msg('Kartlardan okunan yer türleri'), amount(receipt.typesFromCards)]);
   if (suggested) rows.push([msg('Kategorisi önerilebilecek'), amount(suggested)]);
   if (pending) rows.push([msg('Eşleşmesi belirsiz olan'), amount(pending)]);
   if (forgotten) rows.push([msg('Daha önce sildiğin için eklenmeyen'), amount(forgotten)]);
@@ -173,7 +174,7 @@ function render() {
       captureStatus.resuming ? msg('Kaldığın yer bulunuyor.') :
       stage === 'lists' ? msg('Kaydedilen listeler açılıyor. Bu sekmede başka bir işlem yapma.') :
       stage === 'locations' ? msg`${amount(found || 0)} yer okundu. Konumlar ve harita bağlantıları alınıyor.` :
-      stage === 'details' ? msg`${amount(found || 0)} yer okundu. ${keyless ? msg('Google bu listenin konumlarını toplu vermiyor; yerler') : msg('Eksik konum veya tür bilgisi için yerler')} ` +
+      stage === 'details' ? msg`${amount(found || 0)} yer okundu. ${keyless ? msg('Google bu listenin konumlarını toplu vermiyor; yerler') : captureStatus.extraTypes ? msg('Eksik konum veya tür bilgisi için yerler') : msg('Eksik konumlar için yerler')} ` +
         msg`tek tek açılıyor: ${amount(detailAttempted || 0)} / ${amount(detailTotal || 0)}.` :
       stage === 'reading' ? msg`Liste kontrol ediliyor: ${amount(found || 0)} yer.` :
       waiting ? msg('Google Haritalar kalan yerleri yüklüyor.') :
