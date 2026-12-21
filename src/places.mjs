@@ -180,6 +180,8 @@ export function makePlace(fields) {
   if (place.sourceCategory && ['list', 'details'].includes(fields.categoryLabelSource)) {
     place.categoryLabelSource = fields.categoryLabelSource;
   }
+  const originalType = textValue(fields.originalSourceCategory);
+  if (place.sourceCategory && originalType && originalType !== place.sourceCategory) place.originalSourceCategory = originalType;
   place.mapsUrl = mapsLink(fields.mapsUrl);
   place.website = safeLink(fields.website) || (!place.mapsUrl ? safeLink(fields.mapsUrl) : '');
   place.photoUrl = safeLink(fields.photoUrl);
@@ -367,7 +369,7 @@ export function parseCsv(input, name, { takeout = false, mapsOnly = false } = {}
       tags: details?.tags || fields.tags,
       personalTags: Array.isArray(details?.personalTags) ? details.personalTags : fields.personalTags,
       categoryNew: details?.categoryNew, categorySuggestionDismissed: details?.categorySuggestionDismissed,
-      categoryLabelSource: details?.categoryLabelSource,
+      categoryLabelSource: details?.categoryLabelSource, originalSourceCategory: details?.originalSourceCategory, categoryReview: details?.categoryReview,
     });
     if (!place) {
       skipped += 1;
@@ -428,6 +430,7 @@ function geoPlace(feature, list, asReview) {
     phone: properties.phone, website: properties.website, hours: properties.hours,
     photoUrl: properties.photoUrl, placeId: properties.placeId,
     sourceCategory: properties.sourceCategory, categoryLabelSource: properties.categoryLabelSource,
+    originalSourceCategory: properties.originalSourceCategory, categoryReview: properties.categoryReview,
     rating: properties.rating, reviewCount: properties.reviewCount,
     sourceNotes: properties.sourceNotes,
     lists: asReview ? [] : properties.lists === undefined ? [list] : properties.lists,
@@ -545,7 +548,10 @@ export function mergePlace(existing, incoming, { keys, refreshGoogleDetails = fa
     if (incoming.categoryNew) merged.categoryNew = true;
     if (incoming.categoryReview) merged.categoryReview = incoming.categoryReview;
   }
-  if (!merged.category && incoming.categorySuggestionDismissed) merged.categorySuggestionDismissed = true;
+  if (!merged.category && incoming.categorySuggestionDismissed) {
+    merged.categorySuggestionDismissed = true;
+    if (incoming.categoryReview === 'removed') merged.categoryReview = 'removed';
+  }
   if (!mapsLink(existing.mapsUrl)) {
     merged.website ||= safeLink(existing.mapsUrl);
     merged.mapsUrl = mapsLink(incoming.mapsUrl);
@@ -558,6 +564,8 @@ export function mergePlace(existing, incoming, { keys, refreshGoogleDetails = fa
   if (incoming.sourceCategory && (!existing.sourceCategory || (refreshGoogleDetails &&
     (incoming.categoryLabelSource === 'details' || existing.categoryLabelSource !== 'details')))) {
     merged.sourceCategory = incoming.sourceCategory;
+    if (incoming.originalSourceCategory) merged.originalSourceCategory = incoming.originalSourceCategory;
+    else delete merged.originalSourceCategory;
     if (incoming.categoryLabelSource) merged.categoryLabelSource = incoming.categoryLabelSource;
     else delete merged.categoryLabelSource;
   }
@@ -706,7 +714,7 @@ export function exportCsv(places) {
       if (field === 'details') return csvCell(JSON.stringify({
         version: 1, lists: place.lists, tags: place.tags, sourceNotes: place.sourceNotes, personalTags: place.personalTags,
         categoryNew: place.categoryNew, categorySuggestionDismissed: place.categorySuggestionDismissed,
-        categoryLabelSource: place.categoryLabelSource,
+        categoryLabelSource: place.categoryLabelSource, originalSourceCategory: place.originalSourceCategory, categoryReview: place.categoryReview,
       }));
       if (field === 'rating') return csvCell(ratingValue(place.rating) ?? place.rating);
       if (field === 'reviewCount') return csvCell(reviewCountValue(place.reviewCount) ?? place.reviewCount);
@@ -728,7 +736,7 @@ export function exportGeoJson(places) {
       name: place.name, address: place.address, city: place.city, region: place.region, country: place.country,
       mapsUrl: directMapLink(place) || mapsLink(place.mapsUrl), lists: place.lists, category: place.category, note: place.note, sourceNotes: place.sourceNotes,
       tags: place.tags, sourceCategory: place.sourceCategory, rating: ratingValue(place.rating), reviewCount: reviewCountValue(place.reviewCount),
-      categoryLabelSource: place.categoryLabelSource,
+      categoryLabelSource: place.categoryLabelSource, originalSourceCategory: place.originalSourceCategory, categoryReview: place.categoryReview,
       personalTags: place.personalTags, visitStatus: place.visitStatus, sourceStatus: place.sourceStatus,
       categoryNew: place.categoryNew, categorySuggestionDismissed: place.categorySuggestionDismissed,
       myReview: place.myReview, phone: place.phone, hours: place.hours, photoUrl: place.photoUrl,

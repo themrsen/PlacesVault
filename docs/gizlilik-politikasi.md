@@ -1,10 +1,10 @@
 # PlacesVault gizlilik politikası
 
-Bu politika PlacesVault'un 0.20.0 sürümünü anlatır. / This policy describes PlacesVault 0.20.0.
+Bu politika PlacesVault'un 0.21.0 sürümünü anlatır. / This policy describes PlacesVault 0.21.0.
 
 ## Türkçe
 
-**Yürürlük tarihi:** 20 Aralık 2026
+**Yürürlük tarihi:** 21 Aralık 2026
 
 PlacesVault, Google Haritalar'da kaydettiğin yerleri kendi bilgisayarında arşivlemene, düzenlemene ve dışa aktarmana yarayan bir Chrome eklentisi ve tek dosyalık bir arşiv sayfasıdır. Bu politika hangi bilgileri işlediğini ve nerede tuttuğunu anlatır.
 
@@ -21,7 +21,7 @@ PlacesVault, Google Haritalar'da kaydettiğin yerleri kendi bilgisayarında arş
 - **Haritalar'dan aktardığın yerler:** Açtığın Google Haritalar listesindeki yerlerin adı, adresi, koordinatı, Google bağlantısı ve yer kimliği, liste adı, Google'da yazdığın notlar, puan ve yorum sayısı, Google'ın yer türü, telefon, web sitesi, çalışma saatleri ve "kalıcı olarak kapandı" gibi durumlar.
 - **Senin eklediklerin:** Kişisel kategori, etiket, not ve ziyaret durumu.
 - **İçe aktardığın dosyalar:** Google Takeout dosyaları, kendi CSV, GeoJSON ve JSON yedeklerin. Dosyalar tarayıcında okunur; hiçbir yere yüklenmez.
-- **Kategori tercihleri:** Onayladığın yerel önerinin kabul edildiği, değiştirildiği veya kaldırıldığı bilgisi ilgili yerle birlikte tutulur. Bu bilgi JSON yedeğine dahildir. Ayrı bir işlem geçmişi tutulmaz.
+- **Kategori tercihleri:** Onayladığın yerel önerinin kabul edildiği, değiştirildiği veya kaldırıldığı bilgisi ilgili yerle birlikte tutulur. Bu bilgi ve varsa özgün kaynak türü JSON yedeğinde, CSV ve GeoJSON çıktılarında yer alır. Yer adı, adres, liste, tür, kategori kararları ve kişisel etiketler öneriler için tarayıcında değerlendirilir. Etiket önerileri yalnız sen ekleyip kaydedersen saklanır. Ayrı bir işlem geçmişi tutulmaz.
 - **Yer önerileri:** Sana özel bölümü tarihleri, kategorileri, koordinatları ve liste üyeliklerini cihazında değerlendirir. Çeşitlilik için son gösterilen en fazla 200 yerin arşiv içi kimlikleri tarayıcı tercihleri arasında saklanır. Bu liste JSON yedeğine dahil değildir.
 - **Kullanım kayıtları:** Aktarma geçmişi (ne zaman, hangi kaynaktan, kaç yer), son yedeğin tarihi ve arayüz tercihleri (dil, gizlediğin sütunlar, harita onayı). Bunlar da yalnız tarayıcında tutulur.
 
@@ -69,7 +69,7 @@ Sorular için GitHub'da bir konu (issue) aç: https://github.com/themrsen/Places
 
 ## English
 
-**Effective date:** 20 December 2026
+**Effective date:** 21 December 2026
 
 PlacesVault is a Chrome extension and a single-file archive page that let you archive, organize and export the places you saved in Google Maps on your own computer. This policy explains what information it handles and where it is kept.
 
@@ -86,7 +86,7 @@ PlacesVault is a Chrome extension and a single-file archive page that let you ar
 - **Places you import from Maps:** For the places in a Google Maps list you open: name, address, coordinates, Google link and place ID, list name, notes you wrote in Google, rating and review count, Google's place type, phone, website, opening hours, and statuses such as "permanently closed".
 - **What you add:** Personal category, tags, notes and visit status.
 - **Files you import:** Google Takeout files and your own CSV, GeoJSON and JSON backups. Files are read in your browser and never uploaded.
-- **Category preferences:** Each place can record whether you accepted, edited, or removed a local suggestion. This status is included in JSON backups. PlacesVault keeps no separate log of these decisions.
+- **Category preferences:** Each place can record whether you accepted, edited, or removed a local suggestion. JSON backups, CSV and GeoJSON exports include this status and the original source type when available. Suggestions use names, addresses, lists, types, category choices and personal tags in your browser. Suggested tags are stored only when you add and save them. PlacesVault keeps no separate log of these decisions.
 - **Place suggestions:** For you uses saved dates, categories, coordinates and list memberships on your device. To vary suggestions, the browser remembers the internal IDs of up to 200 recently suggested places as a preference. This list is excluded from JSON backups.
 - **Activity records:** Import history (when, from which source, how many places), the date of your last backup and interface preferences (language, hidden columns, map consent). These also stay in your browser.
 

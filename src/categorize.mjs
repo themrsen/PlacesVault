@@ -1,4 +1,6 @@
 import { fold, uniqueLabels } from './places.mjs';
+import { placeCity } from './location.mjs';
+import { feedbackKey, namedSubtypes, sourceSubtype, suggestedTags } from './subtypes.mjs';
 
 const categoryKey = value => fold(value).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
@@ -34,6 +36,8 @@ const categoryByLabel = new Map(categoryRules.flatMap(([key, name, legacyName, e
   const rule = { key, name, emoji };
   return [name, legacyName, ...aliases.split('|')].filter(Boolean).map(label => [categoryKey(label), rule]);
 }));
+const byKind = new Map([...categoryByLabel.values()].map(rule => [rule.key, rule]));
+
 const legacyNames = new Map(categoryRules.map(([, name, english]) => [fold(english), name]));
 const localizedCategory = name => legacyNames.get(fold(name)) || name;
 
@@ -110,7 +114,10 @@ export function normalizeVaultLabels(vault, preserveNames = false) {
     const short = cuisineLanguages.has(categoryKey(place.sourceCategory));
     if (short) language ??= mapsLanguage(vault.places);
     const sourceCategory = short ? fullTypeLabel(place.sourceCategory, language) : place.sourceCategory;
-    return category === place.category && sourceCategory === place.sourceCategory ? place : { ...place, category, sourceCategory };
+    if (category === place.category && sourceCategory === place.sourceCategory) return place;
+    const normalized = { ...place, category, sourceCategory };
+    if (sourceCategory !== place.sourceCategory) normalized.originalSourceCategory = place.sourceCategory;
+    return normalized;
   });
   if (!namesChanged && places.every((place, index) => place === vault.places[index])) return vault;
   return { ...vault, categories: namesChanged ? uniqueLabels(names) : vault.categories, places };
@@ -208,7 +215,9 @@ function headRule(key) {
     categoryByLabel.get(last.replace(/(?:si|su|i|u)$/u, '')) || (spanishHeads.has(words[0]) ? categoryByLabel.get(words[0]) : undefined);
 }
 
-const googleTypeRule = label => sourceCategoryRule(label) || headRule(categoryKey(label));
+// A specific source label can match a subtype without reinterpreting a
+// personal folder with the same name as a default for the whole category.
+export const googleTypeRule = label => byKind.get(sourceSubtype(label)?.kind) || sourceCategoryRule(label) || headRule(categoryKey(label));
 
 // Words people use in their own list names, such as "Napoli - Pizza" or "Kahve durakları".
 const listSignals = [
@@ -248,19 +257,42 @@ function listRule(place, allowed) {
   return rule && (!allowed || allowed.has(rule.key)) ? rule : undefined;
 }
 
+// Whole towns sometimes arrive with nothing but a postal locality. Require
+// two matching signals from the imported address itself. No street or POI.
+function localityMatch(place) {
+  if (!place.address || place.rating || place.reviewCount || place.phone || place.website || place.hours) return false;
+  const name = categoryKey(place.name);
+  const first = place.address.split(',')[0].replace(/^\d[\d -]*\s+|\s+\d[\d -]*$/gu, '');
+  return name.length >= 3 && name === categoryKey(first) && name === categoryKey(placeCity({ address: place.address }));
+}
+
 // Google's own type wins. A generic or missing type falls back to the place name and the person's list names.
 function suggestedRule(place, direct) {
   const key = categoryKey(place.sourceCategory);
   if (direct && !sightseeing.has(key)) return direct;
   const generic = foodAndDrink.has(key) ? 'food' : sightseeing.has(key) ? 'sightseeing' : !key ? 'missing' : '';
   if (!generic) return direct;
-  const byName = nameRule(categoryKey(place.name), nameTiers[generic]);
+  let byName = nameRule(categoryKey(place.name), nameTiers[generic]);
+  if (byName === undefined) {
+    const kinds = new Set(namedSubtypes(place.name).map(match => match.kind));
+    if (kinds.size > 1) byName = null;
+    else if (kinds.size) {
+      const [kind] = kinds;
+      if (generic === 'missing' || (generic === 'food' ? foodRules : sightseeingRules).has(kind)) byName = byKind.get(kind);
+    }
+  }
   const byList = listRule(place, generic === 'food' ? foodRules : generic === 'sightseeing' ? sightseeingRules : null);
   // When the name and the lists point to different kinds of place, leave the decision to the person, except for a
   // hospital, clinic or pharmacy: its name settles it whatever list it was saved in.
   if (byName && byList && byName !== byList) return byName.key === 'health' ? byName : direct || null;
   if (byName === null && !byList) return direct || null;
+  if (!byName && !byList && !key && localityMatch(place)) return byKind.get('settlements');
   return byName || byList || direct;
+}
+
+export function tagSuggestions(place, places, locale = 'tr') {
+  const rule = suggestedRule({ ...place, lists: place.lists || [] }, googleTypeRule(place.sourceCategory));
+  return suggestedTags(place, places, rule?.key, locale);
 }
 
 function existingCategoryNames(categories) {
@@ -394,13 +426,22 @@ function trainCategories(known) {
   };
 }
 
+// A missing type may learn from one distinctive name cue, in a separate
+// namespace. Never transfer guesses to places with explicit Maps types.
+function correctionSignal(place) {
+  if (place.sourceCategory) return feedbackKey(place.sourceCategory);
+  const cues = namedSubtypes(place.name);
+  if (cues.length !== 1 || suggestedRule(place)?.key !== cues[0].kind) return '';
+  return 'name:' + cues[0].en;
+}
+
 // Two independent corrections for exactly the same type can override a broad rule
 // for review only. A conflicting decision blocks the override. No separate history is stored.
 function correctedTypes(places) {
   const decisions = new Map();
   for (const place of places) {
-    if (!place.categoryReview) continue;
-    const type = categoryKey(place.sourceCategory);
+    if (!place.categoryReview || place.categoryNew) continue;
+    const type = correctionSignal(place);
     if (!type || foodAndDrink.has(type) || sightseeing.has(type)) continue;
     if (!decisions.has(type)) decisions.set(type, { labels: new Set(), changed: new Set() });
     const row = decisions.get(type);
@@ -453,7 +494,7 @@ export function categoryPlan(vault, ids, locale = 'tr') {
   for (const place of vault.places) {
     if (place.category || place.categorySuggestionDismissed || (ids && !ids.has(place.id))) continue;
     considered += 1;
-    const corrected = corrections.get(categoryKey(place.sourceCategory));
+    const corrected = corrections.size && corrections.get(correctionSignal(place));
     if (corrected) {
       learnedIds.add(place.id);
       join(guesses, entry('corrected:' + fold(corrected), corrected, categoryEmoji(corrected)), place);

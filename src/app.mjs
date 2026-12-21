@@ -1,6 +1,7 @@
 import { msg, uiLocale, mountLanguage, followLanguage } from './i18n.mjs';
 import { appleMapsLink, categoryIconValue, compatiblePlaceKeys, deletedPlaces, directMapLink, distanceInKilometers, emptyVault, exportCsv, exportGeoJson, exportGpx, exportKml, fold, googlePlaceKeys, hasCoordinates, makePlace, mapsLink, mapTarget, matchesSearch, mergeImport, parseCsv, parseJson, parseRatingLine, personalTagsValue, placeGapFields, ratingValue, reviewCountValue, safeLink, sourceStatusLabels, uniqueLabels, visitStatusLabels, visitStatusValue } from './places.mjs';
-import { categoryAliases, builtInCategories, applyCategoryPlan, categoryEmoji, categoryPlan, clearCategory, guessCount, planCount, setManualCategory, undoCategoryPlan } from './categorize.mjs';
+import { sourceSubtype } from './subtypes.mjs';
+import { tagSuggestions, categoryAliases, builtInCategories, applyCategoryPlan, categoryEmoji, categoryPlan, clearCategory, guessCount, planCount, setManualCategory, undoCategoryPlan } from './categorize.mjs';
 import { backupAge, backupContent, backupFileName, backupFolder, backupState, recordBackup, replaceWithBackup, setAutoBackup } from './backup.mjs';
 import { deletePlaces, forgetDeletion, restoreDeleted, restorePlaces } from './deleted.mjs';
 import { duplicateGroups, mergeDuplicates, restoreDuplicates } from './duplicates.mjs';
@@ -965,7 +966,8 @@ function rowFor(place) {
 
 function matchesArchiveSearch(place, query) {
   const country = placeCountry(place);
-  return matchesSearch(place, query, [country, countryLabel(country, uiLocale), categoryText(place.category)]);
+  const subtype = sourceSubtype(place.sourceCategory);
+  return matchesSearch(place, query, [country, countryLabel(country, uiLocale), categoryText(place.category), subtype?.tr, subtype?.en]);
 }
 
 function renderResults(current = viewPlaces(visibleVault().places)) {
@@ -2125,12 +2127,21 @@ function editablePlace(place) {
   };
 }
 
+// Appending a suggested tag must not split an imported tag containing a
+// comma or a vertical bar. Keep an untouched prefix as the original array.
+function draftTags(tags, initial) {
+  const prefix = initial.join(', ');
+  if (tags === prefix) return initial;
+  if (prefix && tags.startsWith(prefix + ', ')) return uniqueLabels([...initial, ...personalTagsValue(tags.slice(prefix.length + 2))]);
+  return personalTagsValue(tags);
+}
+
 function placeFormFields(form, initial) {
   const fields = Object.fromEntries(editableFields.map(key => [key, formValue(form, key).value.trim()]));
   const tags = formValue(form, 'personalTags').value;
   return {
     ...fields, category: categoryValue(fields.category), mapsUrl: formValue(form, 'mapsUrl').value.trim(),
-    personalTags: tags === initial.personalTags.join(', ') ? initial.personalTags : personalTagsValue(tags),
+    personalTags: draftTags(tags, initial.personalTags),
     visitStatus: visitStatusValue(formValue(form, 'visitStatus').value),
   };
 }
@@ -2141,7 +2152,7 @@ function sourceDetails(place) {
   const myReview = place.myReview;
   const target = mapTarget(place);
   const facts = [
-    [msg('Kaynak listeler'), place.lists.join(', ')], [msg('Kaynak etiketleri'), place.tags.join(', ')], [msg('Google kategorisi'), place.sourceCategory],
+    [msg('Kaynak listeler'), place.lists.join(', ')], [msg('Kaynak etiketleri'), place.tags.join(', ')], [msg('Google kategorisi'), place.originalSourceCategory || place.sourceCategory],
     [msg('Türün kaynağı'), { list: msg('Haritalar listesi'), details: msg('Haritalar ayrıntı paneli') }[place.categoryLabelSource]],
     [msg('Haritalar’daki durum'), sourceStatusLabels[place.sourceStatus]],
     [msg('Bölge'), place.region], [msg('Ülke'), place.country], [msg('Google puanı'), rating === null ? place.rating : `${amount(rating)} / 5`],
@@ -2171,6 +2182,32 @@ function sourceDetails(place) {
     }
     details.append(node('dt', '', label), detail);
   }
+}
+
+// Suggestions only edit the draft. The existing Save, Cancel and cross-tab
+// conflict checks apply to these tags just as they do to hand-written ones.
+function renderTagSuggestions() {
+  const box = $('tag-suggestions');
+  const form = $('place-form');
+  const input = formValue(form, 'personalTags');
+  const place = { ...state.editing, name: formValue(form, 'name').value, personalTags: draftTags(input.value, state.editing.personalTags || []) };
+  const reasons = { type: msg('Yer türünden'), name: msg('Yer adından'), personal: msg('Önceki etiketlerinden') };
+  box.replaceChildren();
+  for (const { label, reason } of tagSuggestions(place, visibleVault().places, uiLocale)) {
+    const next = input.value.trim() ? input.value.trim().replace(/[,|]+$/u, '') + ', ' + label : label;
+    if (next.length > input.maxLength) continue;
+    const button = node('button', 'tag-suggestion', '+ ' + label);
+    button.type = 'button';
+    button.title = reasons[reason];
+    button.setAttribute('aria-label', msg`${label} etiketini ekle. ${reasons[reason]}.`);
+    button.addEventListener('click', () => {
+      input.value = next;
+      input.focus();
+      renderTagSuggestions();
+    });
+    box.append(button);
+  }
+  box.hidden = !box.childElementCount;
 }
 
 function editPlace(id, draft) {
@@ -2203,6 +2240,7 @@ function editPlace(id, draft) {
     $('place-map-link').href = target.url;
     $('place-map-text').textContent = mapActionLabels[target.kind];
   }
+  renderTagSuggestions();
   $('place-dialog').showModal();
   formValue(form, 'name').focus();
 }
@@ -2508,7 +2546,7 @@ function openSuggestions(ids = null, ai = null) {
   $('suggestions-ai-back-label').textContent = msg('Yapay zekanın cevabı');
   $('unsure-title-text').textContent = ai ? msg('Kategorisi değişecekler') : msg('Kontrol etmen gerekenler');
   $('unsure-hint').textContent = ai ? msg('Bu yerlerin zaten bir kategorisi var. Yapay zekanın önerisini doğru bulduklarını işaretle.') :
-    msg('Bu tahminler yer ve liste adlarına ya da daha önce onayladığın kategorilere dayanıyor. Doğru bulduklarını işaretle.');
+    msg('Bu tahminler yer adına, adrese, listelere veya önceki seçimlerine dayanıyor. Doğru bulduklarını işaretle.');
   $('suggestions-close').textContent = suggested ? msg('Vazgeç') : msg('Kapat');
   $('suggestions-error').hidden = true;
   $('suggestions-save').hidden = !suggested;
@@ -3544,7 +3582,10 @@ function attachEvents() {
     renderDiscovery(visibleVault());
     syncLocation();
   });
-  $('place-form').addEventListener('input', event => { event.target.removeAttribute('aria-invalid'); });
+  $('place-form').addEventListener('input', event => {
+    event.target.removeAttribute('aria-invalid');
+    if (['name', 'personalTags'].includes(event.target.name)) renderTagSuggestions();
+  });
   formValue($('place-form'), 'rating').addEventListener('paste', pasteRatingLine);
   $('category-form').addEventListener('submit', saveCategory);
   $('list-form').addEventListener('submit', saveListRemoval);

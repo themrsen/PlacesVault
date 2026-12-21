@@ -60,6 +60,19 @@ Testler şu tekniklerle yazılır:
 
 `node tools/category-eval.mjs`, otomatik kategori önerilerini `test/fixtures/` içindeki örnek yerlerle ölçer.
 
+### Bağımsız marka testi
+
+[Name Suggestion Index'in sabitlenmiş sürümünü](https://github.com/osmlab/name-suggestion-index/tree/6b987efa1cf8f8640541f232da7be27fcb04d626) ayrı bir klasöre çıkar. `node tools/brand-eval.mjs /path/to/name-suggestion-index` komutuna `data` klasörünün üst dizinini ver. Veri seti eklentiye dahil edilmez. Test çevrimdışı çalışır ve yalnız toplu sonuçları yazar.
+
+17 dosyanın yolları 10 ana kategori için referans sağlar. Her tahminde yalnızca bir marka adı kullanılır. Aynı adın yazım varyantları tek sayılır. Birden fazla ana kategoriye ait 55 ad değerlendirme dışında kalır. Bu veriyi sözlüğü ayarlamak veya eğitmek için kullanma.
+
+| Sürüm | Doğru | Yanlış | Boş | Önerilerde doğruluk | Doğru kapsama |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.20.0 | 772 | 74 | 4.873 | %91,25 | %13,50 |
+| 0.21.0 | 892 | 81 | 4.746 | %91,68 | %15,60 |
+
+Önerilerde doğruluk, doğru önerilerin yapılan önerilere oranıdır. Doğru kapsama, doğru önerilerin 5.719 örneğin tümüne oranıdır. Bu deney yalnızca marka adından kategori tahminini ölçer. Google türleri, kişisel öğrenme ve etiket önerileri bu ölçüme dahil değildir. Referans kategorileri kusursuz olmayabilir.
+
 ## Kod göndermeden önce
 
 - `npm test`, `npm run test:coverage:strict` ve `node tools/build.mjs --check` geçmeli. GitHub Actions aynı kontrolleri ve görünüm testini her PR’da çalıştırır.
