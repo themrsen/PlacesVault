@@ -757,6 +757,7 @@ details[open] > summary::before { transform: rotate(45deg); }
 #plan-dialog { width: min(100% - 32px, 680px); }
 #plan-dialog[open] { display: flex; flex-direction: column; }
 #plan-dialog .dialog-header { flex: none; }
+#plan-places { overflow-wrap: anywhere; }
 .plan-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; min-height: 0; overflow: auto; overflow-wrap: anywhere; }
 .plan-share { display: grid; justify-items: start; gap: 10px; }
 .plan-share img { display: block; width: min(100%, 216px); height: auto; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--line); border-radius: var(--radius-sm); }

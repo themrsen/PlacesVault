@@ -64,7 +64,11 @@ export function parsePlanTime(value) {
 
 const planText = value => String(value).replaceAll('\\', '\\\\').replace(/\r\n|\r|\n/g, '\\n')
   .replace(/[;,]/g, '\\$&').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
-const icalDate = date => date.toISOString().replace(/[-:]|\.\d{3}/g, '');
+function icalDate(date) {
+  const formatted = date.toISOString();
+  if (!/^\d{4}-/.test(formatted)) throw new RangeError('Calendar year out of range');
+  return formatted.replace(/[-:]|\.\d{3}/g, '');
+}
 
 // RFC 5545 counts bytes, so fold between Unicode code points and include the continuation space.
 function foldCalendarLine(line) {

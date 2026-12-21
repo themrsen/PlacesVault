@@ -871,7 +871,7 @@ export const english = Object.freeze({
   "3 saat": "3 hours",
   "Cihaz saat dilimi ({0})": "Device time zone ({0})",
   "Takvim dosyasını indir (.ics)": "Download calendar file (.ics)",
-  "Dosyayı Google, Apple veya Outlook takviminde açabilirsin.": "Open the file in Google Calendar, Apple Calendar, or Outlook.",
+  "Dosyayı Google, Apple veya Outlook takvimine aktar.": "Import the file into Google Calendar, Apple Calendar, or Outlook.",
   "Geçerli ve gelecekte bir tarih ile saat seç.": "Choose a valid date and time in the future.",
   "Geçerli bir süre seç.": "Choose a valid duration.",
   "Takvim dosyan hazır. Takvim uygulamanda açıp etkinliği kaydet.": "Calendar file ready. Open it in your calendar app and save the event.",

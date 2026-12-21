@@ -487,11 +487,11 @@
       </section>
       <form id="plan-form" class="field-stack plan-calendar">
         <h3>Takvime ekle</h3>
-        <label>Tarih ve saat<input type="datetime-local" id="plan-time" required></label>
+        <label>Tarih ve saat<input type="datetime-local" id="plan-time" aria-describedby="plan-zone plan-status" required></label>
         <label>Süre<select id="plan-duration"><option value="30">30 dakika</option><option value="60">1 saat</option><option value="120">2 saat</option><option value="180">3 saat</option></select></label>
         <p id="plan-zone" class="muted"></p>
         <button type="submit" class="button primary"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Takvim dosyasını indir (.ics)</button>
-        <p class="muted">Dosyayı Google, Apple veya Outlook takviminde açabilirsin.</p>
+        <p class="muted">Dosyayı Google, Apple veya Outlook takvimine aktar.</p>
         <p id="plan-status" role="status" hidden></p>
       </form>
     </div>

@@ -62,4 +62,5 @@ test('calendar files encode UTC, escape untrusted names, and fold UTF-8 lines wi
   assert.ok(unfolded.includes(walkShareUrl(first, second)));
   assert.ok(!unfolded.includes('secret'));
   assert.ok(calendarPlan([second], start, 30).replaceAll('\r\n ', '').includes(placeShareUrl(second)));
+  assert.throws(() => calendarPlan([second], new Date('9999-12-31T23:59:00Z'), 60), /Calendar year out of range/);
 });

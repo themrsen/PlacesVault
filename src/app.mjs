@@ -483,7 +483,7 @@ function render() {
 }
 
 function discoveryAreaName(area) {
-  return uniqueLabels([area.city, countryLabel(area.country, uiLocale)]).join(', ') || msg('Şehir belirtilmemiş');
+  return uniqueLabels([area.city || msg('Şehir belirtilmemiş'), countryLabel(area.country, uiLocale)]).join(', ');
 }
 
 function discoverButton(text, action, first, second = '') {
@@ -626,18 +626,28 @@ function renderDiscovery(vault, rotate = false) {
   const scoped = entries.filter(entry => discovery.area === 'all' || entry.area === discovery.area);
   const candidates = discoveryCandidates(scoped, discovery.interest);
   const key = JSON.stringify([discovery.area, discovery.interest, Boolean(state.demo)]);
-  if (rotate || discovery.batch?.key !== key || discovery.batch.places !== vault.places) {
-    const historyField = state.demo ? 'demoHistory' : 'history';
-    const liveIds = new Set(vault.places.map(place => place.id));
-    const seen = new Set(discovery[historyField].filter(id => liveIds.has(id)));
-    const choices = discoveryChoices(candidates, seen);
-    for (const { entry } of choices) {
-      seen.delete(entry.place.id);
-      seen.add(entry.place.id);
+  const previous = discovery.batch;
+  if (rotate || previous?.key !== key || previous.places !== vault.places) {
+    let choices;
+    // Saving a note or receiving a cross-tab update should keep a batch in place when its choices still fit.
+    if (!rotate && previous?.key === key && previous.choices.length === Math.min(3, candidates.length)) {
+      const current = new Map(candidates.map(entry => [entry.place.id, entry]));
+      const refreshed = previous.choices.map(choice => ({ ...choice, entry: current.get(choice.entry.place.id) }));
+      if (refreshed.every(choice => choice.entry)) choices = refreshed;
     }
-    discovery[historyField] = [...seen].slice(-200);
-    if (!state.demo && choices.length) {
-      try { localStorage.setItem(discoveryHistoryKey, JSON.stringify(discovery.history)); } catch { /* Variety still works for the open page. */ }
+    if (!choices) {
+      const historyField = state.demo ? 'demoHistory' : 'history';
+      const liveIds = new Set(vault.places.map(place => place.id));
+      const seen = new Set(discovery[historyField].filter(id => liveIds.has(id)));
+      choices = discoveryChoices(candidates, seen);
+      for (const { entry } of choices) {
+        seen.delete(entry.place.id);
+        seen.add(entry.place.id);
+      }
+      discovery[historyField] = [...seen].slice(-200);
+      if (!state.demo && choices.length) {
+        try { localStorage.setItem(discoveryHistoryKey, JSON.stringify(discovery.history)); } catch { /* Variety still works for the open page. */ }
+      }
     }
     const pair = discoveryPair(scoped, discovery.interest, choices.map(({ entry }) => entry.place.id));
     discovery.batch = { key, places: vault.places, choices, pair };
@@ -1806,7 +1816,8 @@ function openPlan(ids) {
   planDraft = { places };
   $('plan-places').textContent = places.map(place => place.name).join(' + ');
   $('plan-map').href = url;
-  $('plan-map-label').textContent = pair ? msg('Yürüyüş rotasını aç') : msg('Haritalar’da aç');
+  const positioned = hasCoordinates(places[0]) || /[?&](?:cid|query_place_id)=/.test(url);
+  $('plan-map-label').textContent = pair ? msg('Yürüyüş rotasını aç') : positioned ? msg('Haritalar’da aç') : msg('Google Haritalar’da ara');
   $('plan-qr').hidden = false;
   $('plan-qr-error').hidden = true;
   try {

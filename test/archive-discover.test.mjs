@@ -60,6 +60,9 @@ test('discovery has a scoped route, relevant suggestions, a local two-stop plan 
   assert.match($('discover-pair').textContent, /yakın uygun iki kayıt bulunamadı/);
   input('discover-interest', 'all');
   assert.deepEqual(names(), ['Another city']);
+  action('open-plan', $('discover-picks'));
+  assert.equal($('plan-map-label').textContent, 'Google Haritalar’da ara');
+  app.close('plan-dialog');
   const route = window.location.hash;
   action('home');
   assert.equal($('discover').hidden, true);
@@ -77,6 +80,23 @@ test('discovery has a scoped route, relevant suggestions, a local two-stop plan 
   window.dispatchEvent(new window.PopStateEvent('popstate'));
   assert.equal($('discover-interest').value, 'all');
   assert.ok($('discover-area').selectedOptions[0].textContent.includes('Madrid'));
+});
+
+test('discovery keeps eligible cards across archive updates and replaces stale or removed suggestions', async t => {
+  const app = await archive(t, { vault, url: 'https://placesvault.test/#/kesfet' });
+  const { $, storage, flush } = app;
+  const shown = () => [...$('discover-picks').querySelectorAll('[data-action="edit-place"]')].map(button => button.dataset.id);
+  const original = shown();
+  await storage.update(current => ({ places: current.places.map(place => place.id === original[0] ? { ...place, note: 'New note' } : place) }));
+  await flush();
+  assert.deepEqual(shown(), original);
+  await storage.update(current => ({ places: current.places.map(place => place.id === original[0] ? { ...place, visitStatus: 'visited' } : place) }));
+  await flush();
+  assert.equal(shown().length, 3);
+  assert.ok(!shown().includes(original[0]));
+  await storage.update(current => ({ places: current.places.filter(place => place.id === seed[1].id) }));
+  await flush();
+  assert.deepEqual(shown(), [seed[1].id]);
 });
 
 test('planning a suggested pair creates a local QR and a valid downloadable calendar event', async t => {

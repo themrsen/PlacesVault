@@ -43,6 +43,8 @@ Keep the Maps tab open until the import finishes. You can close the popup. Click
 
 <img src="docs/screenshots/popup.png" width="340" alt="Import all lists enabled on the Lists screen">
 
+![For you with local recommendations, two nearby places, and archive statistics](docs/screenshots/discover.png)
+
 ![Reviewing category suggestions before applying them](docs/screenshots/categories.png)
 
 ![Download options for spreadsheets, maps, and backups](docs/screenshots/export.png)
@@ -91,6 +93,8 @@ Aktarım bitene kadar Haritalar sekmesini açık tut. Eklenti penceresini kapata
 **Güncellemek için** yeni dosyaları ilk kurulumdaki klasöre kopyala. `chrome://extensions` sayfasında PlacesVault’u yeniden yükle ve Google Haritalar sekmesini yenile.
 
 <img src="docs/screenshots/popup-tr.png" width="340" alt="Listeler ekranında etkinleşen Tüm listeleri aktar düğmesi">
+
+![Sana özel yer önerileri, birbirine yakın iki yer ve arşiv özeti](docs/screenshots/discover-tr.png)
 
 ![Kategori önerilerini onaylamadan önce inceleme ekranı](docs/screenshots/categories-tr.png)
 

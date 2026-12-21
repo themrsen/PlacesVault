@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="Google Haritalar listelerini bilgisayarında sakla, düzenle ve indir.">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yxU4HkltMQ81D87R3rdKc82jZkYuVSDA3og2qdTg3aw=' blob:; style-src 'sha256-W5fbXleJ5bM2eAVONfwAuI23r/C/hqpyl764NDGss8U='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L76it6IujzOaWA6b5UN9Cg43zyEUnianaoE6he5yDxU=' blob:; style-src 'sha256-jIFKiIWfd8cukCiK2COxIDEA5OUb5vjFCDCXoOwk9U0='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>PlacesVault</title>
   <style>
 /* PlacesVault design tokens: shared by the archive and the extension popup. */
@@ -898,6 +898,7 @@ details[open] > summary::before { transform: rotate(45deg); }
 #plan-dialog { width: min(100% - 32px, 680px); }
 #plan-dialog[open] { display: flex; flex-direction: column; }
 #plan-dialog .dialog-header { flex: none; }
+#plan-places { overflow-wrap: anywhere; }
 .plan-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; min-height: 0; overflow: auto; overflow-wrap: anywhere; }
 .plan-share { display: grid; justify-items: start; gap: 10px; }
 .plan-share img { display: block; width: min(100%, 216px); height: auto; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--line); border-radius: var(--radius-sm); }
@@ -1413,11 +1414,11 @@ details[open] > summary::before { transform: rotate(45deg); }
       </section>
       <form id="plan-form" class="field-stack plan-calendar">
         <h3>Takvime ekle</h3>
-        <label>Tarih ve saat<input type="datetime-local" id="plan-time" required></label>
+        <label>Tarih ve saat<input type="datetime-local" id="plan-time" aria-describedby="plan-zone plan-status" required></label>
         <label>Süre<select id="plan-duration"><option value="30">30 dakika</option><option value="60">1 saat</option><option value="120">2 saat</option><option value="180">3 saat</option></select></label>
         <p id="plan-zone" class="muted"></p>
         <button type="submit" class="button primary"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Takvim dosyasını indir (.ics)</button>
-        <p class="muted">Dosyayı Google, Apple veya Outlook takviminde açabilirsin.</p>
+        <p class="muted">Dosyayı Google, Apple veya Outlook takvimine aktar.</p>
         <p id="plan-status" role="status" hidden></p>
       </form>
     </div>
@@ -2468,7 +2469,7 @@ const english = Object.freeze({
   "3 saat": "3 hours",
   "Cihaz saat dilimi ({0})": "Device time zone ({0})",
   "Takvim dosyasını indir (.ics)": "Download calendar file (.ics)",
-  "Dosyayı Google, Apple veya Outlook takviminde açabilirsin.": "Open the file in Google Calendar, Apple Calendar, or Outlook.",
+  "Dosyayı Google, Apple veya Outlook takvimine aktar.": "Import the file into Google Calendar, Apple Calendar, or Outlook.",
   "Geçerli ve gelecekte bir tarih ile saat seç.": "Choose a valid date and time in the future.",
   "Geçerli bir süre seç.": "Choose a valid duration.",
   "Takvim dosyan hazır. Takvim uygulamanda açıp etkinliği kaydet.": "Calendar file ready. Open it in your calendar app and save the event.",
@@ -7981,7 +7982,11 @@ function parsePlanTime(value) {
 
 const planText = value => String(value).replaceAll('\\', '\\\\').replace(/\r\n|\r|\n/g, '\\n')
   .replace(/[;,]/g, '\\$&').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
-const icalDate = date => date.toISOString().replace(/[-:]|\.\d{3}/g, '');
+function icalDate(date) {
+  const formatted = date.toISOString();
+  if (!/^\d{4}-/.test(formatted)) throw new RangeError('Calendar year out of range');
+  return formatted.replace(/[-:]|\.\d{3}/g, '');
+}
 
 // RFC 5545 counts bytes, so fold between Unicode code points and include the continuation space.
 function foldCalendarLine(line) {
@@ -8483,7 +8488,7 @@ function render() {
 }
 
 function discoveryAreaName(area) {
-  return uniqueLabels([area.city, countryLabel(area.country, uiLocale)]).join(', ') || msg('Şehir belirtilmemiş');
+  return uniqueLabels([area.city || msg('Şehir belirtilmemiş'), countryLabel(area.country, uiLocale)]).join(', ');
 }
 
 function discoverButton(text, action, first, second = '') {
@@ -8626,18 +8631,28 @@ function renderDiscovery(vault, rotate = false) {
   const scoped = entries.filter(entry => discovery.area === 'all' || entry.area === discovery.area);
   const candidates = discoveryCandidates(scoped, discovery.interest);
   const key = JSON.stringify([discovery.area, discovery.interest, Boolean(state.demo)]);
-  if (rotate || discovery.batch?.key !== key || discovery.batch.places !== vault.places) {
-    const historyField = state.demo ? 'demoHistory' : 'history';
-    const liveIds = new Set(vault.places.map(place => place.id));
-    const seen = new Set(discovery[historyField].filter(id => liveIds.has(id)));
-    const choices = discoveryChoices(candidates, seen);
-    for (const { entry } of choices) {
-      seen.delete(entry.place.id);
-      seen.add(entry.place.id);
+  const previous = discovery.batch;
+  if (rotate || previous?.key !== key || previous.places !== vault.places) {
+    let choices;
+    // Saving a note or receiving a cross-tab update should keep a batch in place when its choices still fit.
+    if (!rotate && previous?.key === key && previous.choices.length === Math.min(3, candidates.length)) {
+      const current = new Map(candidates.map(entry => [entry.place.id, entry]));
+      const refreshed = previous.choices.map(choice => ({ ...choice, entry: current.get(choice.entry.place.id) }));
+      if (refreshed.every(choice => choice.entry)) choices = refreshed;
     }
-    discovery[historyField] = [...seen].slice(-200);
-    if (!state.demo && choices.length) {
-      try { localStorage.setItem(discoveryHistoryKey, JSON.stringify(discovery.history)); } catch { /* Variety still works for the open page. */ }
+    if (!choices) {
+      const historyField = state.demo ? 'demoHistory' : 'history';
+      const liveIds = new Set(vault.places.map(place => place.id));
+      const seen = new Set(discovery[historyField].filter(id => liveIds.has(id)));
+      choices = discoveryChoices(candidates, seen);
+      for (const { entry } of choices) {
+        seen.delete(entry.place.id);
+        seen.add(entry.place.id);
+      }
+      discovery[historyField] = [...seen].slice(-200);
+      if (!state.demo && choices.length) {
+        try { localStorage.setItem(discoveryHistoryKey, JSON.stringify(discovery.history)); } catch { /* Variety still works for the open page. */ }
+      }
     }
     const pair = discoveryPair(scoped, discovery.interest, choices.map(({ entry }) => entry.place.id));
     discovery.batch = { key, places: vault.places, choices, pair };
@@ -9806,7 +9821,8 @@ function openPlan(ids) {
   planDraft = { places };
   $('plan-places').textContent = places.map(place => place.name).join(' + ');
   $('plan-map').href = url;
-  $('plan-map-label').textContent = pair ? msg('Yürüyüş rotasını aç') : msg('Haritalar’da aç');
+  const positioned = hasCoordinates(places[0]) || /[?&](?:cid|query_place_id)=/.test(url);
+  $('plan-map-label').textContent = pair ? msg('Yürüyüş rotasını aç') : positioned ? msg('Haritalar’da aç') : msg('Google Haritalar’da ara');
   $('plan-qr').hidden = false;
   $('plan-qr-error').hidden = true;
   try {
