@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const project = new URL('../', import.meta.url);
-const localImport = /^import .* from '\.\/([\w-]+)\.mjs';$/gm;
+const localImport = /^import .* from '((?:\.\/|\.\.\/vendor\/)[\w/-]+\.mjs)';$/gm;
 const hash = content => `'sha256-${createHash('sha256').update(content).digest('base64')}'`;
 const policy = (source, policies) => Object.entries(policies)
   .reduce((page, [name, value]) => page.replace(`/* PLACESVAULT_${name}_POLICY */`, () => value), source);
@@ -15,32 +15,34 @@ const mapTiles = 'https://tiles.openfreemap.org';
 
 // Follows the imports from the page's entry module, so a new module can't be left out of the offline file.
 // Each module comes after the modules it imports.
-async function moduleSources(read) {
+async function moduleSources(read, root) {
   const sources = [];
   const seen = new Set();
-  const visit = async name => {
-    if (seen.has(name)) return;
-    seen.add(name);
-    const source = await read(`src/${name}.mjs`);
-    for (const [, dependency] of source.matchAll(localImport)) await visit(dependency);
+  const visit = async path => {
+    if (seen.has(path.href)) return;
+    seen.add(path.href);
+    const source = await read(path);
+    for (const [, dependency] of source.matchAll(localImport)) await visit(new URL(dependency, path));
     sources.push(source);
   };
-  await visit('app');
+  await visit(new URL('src/app.mjs', root));
   return sources;
 }
 
 export async function build({ root = project, check = false } = {}) {
   const read = path => readFile(new URL(path, root), 'utf8');
-  const [page, tokens, styles, modules] = await Promise.all([
-    read('src/page.html'), read('src/tokens.css'), read('src/styles.css'), moduleSources(read),
+  const [page, tokens, styles, modules, qrLicense] = await Promise.all([
+    read('src/page.html'), read('src/tokens.css'), read('src/styles.css'), moduleSources(read, root),
+    read('vendor/qrcode-generator/LICENSE.txt'),
   ]);
 
   // Keep the normal ES module sources and package them for offline file:// use.
   const javascript = modules.map(source => source
     .replace(/^import .*;\n/gm, '')
+    .replace(/^export default \w+;\n/gm, '')
     .replace(/^export /gm, '')).join('\n');
   if (/<\/script/i.test(javascript)) throw new Error('Escape the script closing tag before building.');
-  const script = `\n'use strict';\n(() => {\n${javascript}\n})();\n`;
+  const script = `\n'use strict';\n/* QR Code Generator for JavaScript\n${qrLicense}*/\n(() => {\n${javascript}\n})();\n`;
   const style = `\n${tokens}\n${styles}`;
   const html = policy(page, { SCRIPT: `${hash(script)} blob:`, STYLE: hash(style),
     CONNECT: `${mapTiles} https://cdn.jsdelivr.net blob:`, WORKER: 'blob: data:' })

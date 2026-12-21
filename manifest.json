@@ -3,7 +3,7 @@
   "name": "PlacesVault",
   "default_locale": "en",
   "description": "__MSG_description__",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "minimum_chrome_version": "120",
   "permissions": ["activeTab", "scripting", "storage", "contextMenus", "unlimitedStorage"],
   "optional_permissions": ["downloads"],

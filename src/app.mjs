@@ -12,6 +12,8 @@ import { planTakeout } from './takeout.mjs';
 import { placeCity, placeCountry, countryLabel } from './location.mjs';
 import { aiCandidates, aiPlan, aiPromptParts, applyAiAnswers, readAiAnswer, undoAiAnswers } from './ai-categorize.mjs';
 import { areaText, areaValue, inMapArea, loadMapLibrary, mapPoints, openPlaceMap } from './map-view.mjs';
+import { discoveryCatalog, discoveryCandidates, discoveryChoices, discoveryPair, discoveryStats } from './discover.mjs';
+import { calendarPlan, localPlanTime, parsePlanTime, placeShareUrl, planQr, walkShareUrl } from './plan.mjs';
 
 const $ = id => document.getElementById(id);
 const node = (tag, className = '', value = '') => {
@@ -56,6 +58,7 @@ let undoList;
 let duplicateDraft;
 let undoMerge;
 let restoreDraft;
+let planDraft;
 let openedSection = null;
 const duplicateCache = { places: null, groups: [] };
 const gapCache = { places: null, gaps: [], incomplete: 0 };
@@ -95,6 +98,9 @@ let hiddenColumns = new Set();
 const mapConsentKey = 'placesvault:map-consent';
 // `moved` is the area the person last moved the map to, offered by the "Bu alanda ara" button until it is used.
 const mapState = { consent: false, library: null, view: null, opening: false, failed: false, shown: false, moved: null };
+// Recently offered place IDs keep suggestions varied across visits. Demo choices never enter the real history.
+const discoveryHistoryKey = 'placesvault:recent-suggestions';
+const discovery = { area: null, interest: 'all', history: [], demoHistory: [], catalog: null, places: null, batch: null };
 let historyLimit = pageSize;
 let pushRoute = false;
 let readVersion = 0;
@@ -235,7 +241,7 @@ function navItem(type, name, label, count, glyph, newCount = 0) {
     button.setAttribute('aria-description', msg`${amount(newCount)} otomatik kategori`);
     button.append(dot);
   }
-  button.append(node('span', 'nav-count', amount(count)));
+  if (count !== null) button.append(node('span', 'nav-count', amount(count)));
   return button;
 }
 
@@ -243,6 +249,7 @@ function renderNavigation(vault) {
   const automatic = vault.places.filter(place => place.categoryNew).length;
   $('primary-nav').replaceChildren(
     navItem('all', '', msg('Tüm yerler'), vault.places.length, 'library'),
+    navItem('discover', '', msg('Sana özel'), null, 'sparkle'),
     navItem('uncategorized', '', msg('Kategorisiz'), vault.places.filter(place => !place.category).length, 'tag'),
     ...(automatic ? [navItem('auto', '', msg('Otomatik atananlar'), automatic, 'check')] : []),
   );
@@ -393,28 +400,38 @@ function render() {
     (state.view.type === 'nearby' && !hasCoordinates(vault.places.find(place => place.id === state.view.originId)))) resetView();
   const current = viewPlaces(vault.places);
   const onHome = state.view.type === 'all';
+  const discovering = state.view.type === 'discover';
   const nearby = state.view.type === 'nearby';
   const empty = onHome && !vault.places.length;
   $('welcome').hidden = !empty;
-  $('collection').hidden = empty;
+  $('collection').hidden = empty || discovering;
+  $('discover').hidden = !discovering;
   renderHealth(vault);
-  $('import-places').hidden = empty;
-  $('export-places').hidden = empty && !vault.categories.length && !vault.importHistory?.length;
+  $('import-places').hidden = empty || discovering;
+  $('export-places').hidden = discovering || (empty && !vault.categories.length && !vault.importHistory?.length);
   $('page-actions').hidden = $('import-places').hidden && $('export-places').hidden;
   // Views reached from a place or an import result lead back to the whole archive from above the title.
   $('breadcrumb').hidden = !['nearby', 'unseen'].includes(state.view.type);
   $('edit-category').hidden = state.view.type !== 'category';
   $('remove-list').hidden = state.view.type !== 'list';
   $('demo-banner').hidden = !state.demo;
-  $('view-title').textContent = onHome ? msg('Tüm yerler') : { uncategorized: msg('Kategorisiz'), auto: msg('Otomatik atananlar') }[state.view.type] || (state.view.type === 'category' ? categoryText(state.view.name) : state.view.name);
+  $('view-title').textContent = onHome ? msg('Tüm yerler') : { uncategorized: msg('Kategorisiz'), auto: msg('Otomatik atananlar'), discover: msg('Sana özel') }[state.view.type] || (state.view.type === 'category' ? categoryText(state.view.name) : state.view.name);
   const inCategory = state.view.type === 'category';
   $('view-mark').replaceChildren(...(inCategory ? [categoryMark(state.view.name)] : []));
   $('view-mark').hidden = !inCategory;
   $('category-column').hidden = inCategory || state.view.type === 'uncategorized';
   renderColumns();
-  $('view-caption').textContent = empty ? msg('Google Haritalar’da kaydettiğin yerlerin kişisel arşivi.') :
+  $('view-caption').textContent = discovering ? msg('Kaydettiğin yerlerden yeni planlar oluştur.') : empty ? msg('Google Haritalar’da kaydettiğin yerlerin kişisel arşivi.') :
     nearby ? msg`${amount(current.length)} yer · kuş uçuşu en çok ${amount(state.view.radius)} km` : msg`${amount(current.length)} yer`;
   $('nearby-controls').hidden = !nearby;
+  $('nearby-match').hidden = true;
+  if (nearby) {
+    const pair = discoveryPair(catalogFor(vault).entries, 'all', [], state.view.originId);
+    if (pair) {
+      renderDiscoveryPair(pair, 'nearby-match-content');
+      $('nearby-match').hidden = false;
+    }
+  }
   $('sort-distance').hidden = !nearby;
   $('sort-distance').disabled = !nearby;
   if (nearby) for (const radio of $('nearby-radius').querySelectorAll('input')) radio.checked = Number(radio.value) === state.view.radius;
@@ -436,6 +453,14 @@ function render() {
   $('categorize-ai').hidden = !aiCounts().uncategorized;
   renderBackupStatus();
   renderNavigation(vault);
+  if (discovering) {
+    state.results = vault.places;
+    state.selected.clear();
+    renderMap();
+    renderDiscovery(vault);
+    syncLocation();
+    return;
+  }
   for (const field of Object.keys(multiFilters)) renderMultiFilter(field, current);
   renderFacet('personalTag', current.flatMap(place => place.personalTags || []), msg('Tüm kişisel etiketler'));
   $('minimum-rating-field').hidden = !current.some(place => ratingValue(place.rating) !== null);
@@ -455,6 +480,175 @@ function render() {
   }
   showReviewValidation(false);
   renderResults(current);
+}
+
+function discoveryAreaName(area) {
+  return uniqueLabels([area.city, countryLabel(area.country, uiLocale)]).join(', ') || msg('Şehir belirtilmemiş');
+}
+
+function discoverButton(text, action, first, second = '') {
+  const button = node('button', 'button small secondary', text);
+  button.type = 'button';
+  button.dataset.action = action;
+  button.dataset.id = first;
+  if (second) button.dataset.second = second;
+  return button;
+}
+
+function discoverLink(url, text) {
+  const link = node('a', 'button small quiet', text);
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.append(icon('external'));
+  return link;
+}
+
+function discoverName(place) {
+  const button = node('button', 'discover-name', place.name);
+  button.type = 'button';
+  button.dataset.action = 'edit-place';
+  button.dataset.id = place.id;
+  const heading = node('h3');
+  heading.append(button);
+  return heading;
+}
+
+function discoverMeta(entry) {
+  const { place } = entry;
+  const meta = node('div', 'discover-meta');
+  if (place.category) meta.append(categoryMark(place.category), node('span', '', categoryText(place.category)));
+  else meta.append(node('span', '', msg('Kategorisiz')));
+  const where = discoveryAreaName(entry);
+  const rating = ratingValue(place.rating);
+  meta.append(node('span', '', where));
+  if (rating !== null) meta.append(node('span', '', `★ ${amount(rating)}`));
+  return meta;
+}
+
+const discoverRoles = {
+  favorite: msg('Senin için'), rediscover: msg('Yeniden keşfet'), another: msg('Bir seçenek daha'), surprise: msg('Sürpriz'),
+};
+
+function discoveryReason(place, role) {
+  const date = place.savedAt && place.savedAt <= Date.now() ? dayFormat.format(place.savedAt) : '';
+  if (role === 'rediscover') return msg`${date} tarihinde kaydettin.`;
+  if (place.visitStatus === 'planned') return msg('Ziyaret için planladığın yer.');
+  if (place.lists.length > 1) return msg`${amount(place.lists.length)} farklı listende kayıtlı.`;
+  return date ? msg`${date} tarihinde kaydettin.` : msg('Arşivinde kayıtlı.');
+}
+
+function discoverCard({ entry, role }) {
+  const { place } = entry;
+  const card = node('article', 'discover-card');
+  const label = node('div', 'discover-role');
+  label.append(icon(role === 'rediscover' ? 'history' : 'sparkle'), node('span', '', discoverRoles[role]));
+  const actions = node('div', 'discover-actions');
+  const target = mapTarget(place);
+  actions.append(discoverButton(msg('Planla ve paylaş'), 'open-plan', place.id),
+    discoverLink(target.url, mapActionLabels[target.kind]));
+  card.append(label, discoverName(place), discoverMeta(entry), node('p', 'discover-reason', discoveryReason(place, role)), actions);
+  return card;
+}
+
+function renderDiscoveryPair(pair, container = 'discover-pair') {
+  const panel = $(container);
+  if (!pair) {
+    panel.replaceChildren(node('p', 'empty-state', msg('Bu seçimde birbirine yakın uygun iki kayıt bulunamadı. Bölgeyi veya etkinliği değiştirebilirsin.')));
+    return;
+  }
+  const { first, second, distance } = pair;
+  const card = node('div', 'discover-pair');
+  const stops = node('div', 'discover-stops');
+  const stop = entry => {
+    const item = node('div', 'discover-stop');
+    item.append(discoverName(entry.place), discoverMeta(entry));
+    return item;
+  };
+  const gap = node('div', 'discover-distance');
+  gap.append(icon('arrow'), node('strong', '', msg`${amount(Math.round(distance * 1000))} m`),
+    node('span', '', msg('kuş uçuşu')));
+  stops.append(stop(first), gap, stop(second));
+  const actions = node('div', 'discover-actions');
+  actions.append(discoverButton(msg('Planla ve paylaş'), 'open-plan', first.place.id, second.place.id),
+    discoverLink(walkShareUrl(first.place, second.place), msg('Yürüyüş rotasını aç')));
+  card.append(stops, actions);
+  panel.replaceChildren(card);
+}
+
+function renderDiscoveryStats(entries, areaName) {
+  const summary = discoveryStats(entries);
+  const stat = ([label, value]) => {
+    const item = node('div', 'discover-stat');
+    item.append(node('dt', '', label), node('dd', '', amount(value)));
+    return item;
+  };
+  $('discover-stats-region').textContent = areaName;
+  $('discover-stats').replaceChildren(...[
+    [msg('Kayıtlı yer'), summary.total], [msg('Son 30 günde kaydedilen'), summary.recent],
+    [msg('90 gün ve daha eski'), summary.older], [msg('Ziyaret edildi'), summary.visited],
+  ].map(stat));
+  $('discover-dates').textContent = msg`Önceki 30 günde ${amount(summary.previous)} yer kaydettin. ${amount(summary.unknown)} yerin kayıt tarihi bilinmiyor.`;
+  $('discover-categories').hidden = !summary.categories.length;
+  $('discover-category-list').replaceChildren(...summary.categories.map(([category, count]) => {
+    const row = node('li');
+    const label = categoryText(category);
+    const meter = node('meter');
+    meter.max = summary.total;
+    meter.value = count;
+    meter.setAttribute('aria-label', label);
+    row.append(node('span', '', label), meter, node('strong', '', amount(count)));
+    return row;
+  }));
+}
+
+function catalogFor(vault) {
+  if (discovery.places !== vault.places) {
+    discovery.places = vault.places;
+    discovery.catalog = discoveryCatalog(vault.places);
+  }
+  return discovery.catalog;
+}
+
+function renderDiscovery(vault, rotate = false) {
+  $('discover-empty').hidden = Boolean(vault.places.length);
+  $('discover-content').hidden = !vault.places.length;
+  if (!vault.places.length) return;
+  const { entries, areas } = catalogFor(vault);
+  if (discovery.area !== 'all' && !areas.some(area => area.key === discovery.area)) {
+    discovery.area = areas.find(area => area.city && area.available)?.key || 'all';
+  }
+  const areaName = discovery.area === 'all' ? msg('Tüm bölgeler') : discoveryAreaName(areas.find(area => area.key === discovery.area));
+  $('discover-area').replaceChildren(new Option(msg('Tüm bölgeler'), 'all'),
+    ...areas.map(area => new Option(`${discoveryAreaName(area)} (${amount(area.count)})`, area.key)));
+  $('discover-area').value = discovery.area;
+  $('discover-interest').value = discovery.interest;
+  const scoped = entries.filter(entry => discovery.area === 'all' || entry.area === discovery.area);
+  const candidates = discoveryCandidates(scoped, discovery.interest);
+  const key = JSON.stringify([discovery.area, discovery.interest, Boolean(state.demo)]);
+  if (rotate || discovery.batch?.key !== key || discovery.batch.places !== vault.places) {
+    const historyField = state.demo ? 'demoHistory' : 'history';
+    const liveIds = new Set(vault.places.map(place => place.id));
+    const seen = new Set(discovery[historyField].filter(id => liveIds.has(id)));
+    const choices = discoveryChoices(candidates, seen);
+    for (const { entry } of choices) {
+      seen.delete(entry.place.id);
+      seen.add(entry.place.id);
+    }
+    discovery[historyField] = [...seen].slice(-200);
+    if (!state.demo && choices.length) {
+      try { localStorage.setItem(discoveryHistoryKey, JSON.stringify(discovery.history)); } catch { /* Variety still works for the open page. */ }
+    }
+    const pair = discoveryPair(scoped, discovery.interest, choices.map(({ entry }) => entry.place.id));
+    discovery.batch = { key, places: vault.places, choices, pair };
+  }
+  const { choices, pair } = discovery.batch;
+  $('discover-next').hidden = candidates.length <= 3;
+  $('discover-status').textContent = choices.length ? msg`${amount(candidates.length)} aday arasından ${amount(choices.length)} öneri` :
+    msg('Bu seçime uygun öneri yok. Ziyaret edildi olarak işaretlenen ve kapalı görünen yerler önerilmez.');
+  $('discover-picks').replaceChildren(...choices.map(discoverCard));
+  renderDiscoveryPair(pair);
+  renderDiscoveryStats(scoped, areaName);
 }
 
 const healthStatuses = ['closed_permanently', 'removed', 'closed_temporarily'];
@@ -832,7 +1026,7 @@ function renderResults(current = viewPlaces(visibleVault().places)) {
 
 // The map shows every place of the view that has a position, not only the current page of the list.
 function renderMap() {
-  const showing = state.mapMode && Boolean(state.results.length || state.area);
+  const showing = state.view.type !== 'discover' && state.mapMode && Boolean(state.results.length || state.area);
   $('show-list').setAttribute('aria-pressed', String(!state.mapMode));
   $('show-map').setAttribute('aria-pressed', String(state.mapMode));
   $('map-area').hidden = !showing;
@@ -929,11 +1123,15 @@ function mapCard(ids) {
 // Views and filters live in the address so reloads, the back button and bookmarks keep them.
 const routeFilters = [['puan', 'minimumRating'], ['yorum', 'minimumReviews'],
   ['kayit', 'completeness'], ['etiket', 'personalTag'], ['ziyaret', 'visitFilter']];
-const routePaths = { uncategorized: 'kategorisiz', auto: 'otomatik' };
+const routePaths = { uncategorized: 'kategorisiz', auto: 'otomatik', discover: 'kesfet' };
 const ownsHash = () => location.hash === historyHash || location.hash.startsWith(quickAddHash);
 
 function currentRoute() {
   const { type, name } = state.view;
+  if (type === 'discover') {
+    const params = new URLSearchParams({ bolge: discovery.area ?? 'all', ilgi: discovery.interest });
+    return `#/kesfet?${params}`;
+  }
   const path = routePaths[type] || (type === 'category' ? `kategori/${encodeURIComponent(name)}` :
     type === 'list' ? `liste/${encodeURIComponent(name)}` : type === 'nearby' ? `yakin/${encodeURIComponent(state.view.originId)}` : '');
   const params = new URLSearchParams();
@@ -978,6 +1176,12 @@ function applyRoute() {
   else if (hasCoordinates(origin)) {
     state.view = { type: 'nearby', originId: origin.id, name: msg`${origin.name} çevresi`, radius: [1, 5, 20, 50].includes(Number(params.get('yaricap'))) ? Number(params.get('yaricap')) : 5 };
   } else state.view = { type: 'all', name: '' };
+  if (type === 'discover') {
+    discovery.area = params.get('bolge');
+    const interest = params.get('ilgi');
+    discovery.interest = ['all', 'food', 'coffee', 'explore'].includes(interest) ? interest : 'all';
+    return;
+  }
   const query = params.get('q') || '';
   $('search').value = query;
   state.query = fold(query);
@@ -1523,14 +1727,21 @@ function showGuide(section) {
 
 function showDemo() {
   const sample = 'Name,Full address,City,Country,Lists,PlacesVault category,Note\n' +
-    msg('Akasya Fırını,Chamberí,Madrid,İspanya,Hafta sonu,Yeme içme,Kahvaltı için\n') +
+    msg('Akasya Fırını,Retiro,Madrid,İspanya,Hafta sonu,Yeme içme,Kahvaltı için\n') +
     msg('Çınar Parkı,Retiro,Madrid,İspanya,Hafta sonu,Açık hava,Sabah yürüyüşü\n') +
     msg('Defter Kitabevi,Centro,Madrid,İspanya,Gitmek istediklerim,Alışveriş,\n') +
     msg('Kıyı Bahçesi,Pangrati,Atina,Yunanistan,Atina,Açık hava,\n') +
     msg('Meydan Kahvesi,Koukaki,Atina,Yunanistan,Atina | Gitmek istediklerim,Yeme içme,\n') +
     msg('Terrazas Sergi Alanı,Arganzuela,Madrid,İspanya,Gitmek istediklerim,,Sergi programına bak\n');
   const incoming = parseCsv(sample, msg('Örnek liste.csv'));
-  state.demo = mergeImport(emptyVault(), incoming.places, []);
+  // Fictional positions and dates let the same sample demonstrate maps, nearby plans and rediscovery.
+  const samplePositions = [[40.4178, -3.6848, 'bakery'], [40.4159, -3.6842, 'park'], [40.4168, -3.7038, 'bookshop'],
+    [37.9713, 23.7448, 'park'], [37.9693, 23.7285, 'cafe'], [40.4054, -3.6967, '']];
+  const samplePlaces = incoming.places.map((place, index) => {
+    const [latitude, longitude, sourceCategory] = samplePositions[index];
+    return { ...place, latitude, longitude, sourceCategory, savedAt: Date.now() - (index + 1) * 35 * 86400000 };
+  });
+  state.demo = mergeImport(emptyVault(), samplePlaces, []);
   resetView();
   $('notice').hidden = true;
   render();
@@ -1584,6 +1795,69 @@ function saveFile(name, mime, content) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function openPlan(ids) {
+  const places = ids.map(id => visibleVault().places.find(place => place.id === id));
+  if (places.some(place => !place)) return false;
+  const pair = places.length === 2;
+  const url = pair ? walkShareUrl(...places) : placeShareUrl(places[0]);
+  if (!url) return false;
+  planDraft = { places };
+  $('plan-places').textContent = places.map(place => place.name).join(' + ');
+  $('plan-map').href = url;
+  $('plan-map-label').textContent = pair ? msg('Yürüyüş rotasını aç') : msg('Haritalar’da aç');
+  $('plan-qr').hidden = false;
+  $('plan-qr-error').hidden = true;
+  try {
+    $('plan-qr').src = planQr(url);
+  } catch {
+    $('plan-qr').removeAttribute('src');
+    $('plan-qr').hidden = true;
+    $('plan-qr-error').hidden = false;
+  }
+  const now = new Date();
+  const nextHour = new Date(now.getTime() + 3600000);
+  nextHour.setMinutes(0, 0, 0);
+  $('plan-time').min = localPlanTime(now);
+  $('plan-time').value = localPlanTime(nextHour);
+  $('plan-time').removeAttribute('aria-invalid');
+  $('plan-duration').value = pair ? '120' : '60';
+  $('plan-zone').textContent = msg`Cihaz saat dilimi (${Intl.DateTimeFormat().resolvedOptions().timeZone})`;
+  $('plan-status').hidden = true;
+  $('plan-dialog').showModal();
+  return true;
+}
+
+function showPlanStatus(message, invalid = false) {
+  $('plan-status').textContent = message;
+  $('plan-status').classList.toggle('error', invalid);
+  $('plan-status').hidden = false;
+}
+
+function downloadPlan(event) {
+  event.preventDefault();
+  if (!planDraft) return;
+  const input = $('plan-time');
+  const start = parsePlanTime(input.value);
+  if (!start || start.getTime() < Math.floor(Date.now() / 60000) * 60000) {
+    input.setAttribute('aria-invalid', 'true');
+    showPlanStatus(msg('Geçerli ve gelecekte bir tarih ile saat seç.'), true);
+    input.focus();
+    return;
+  }
+  const minutes = Number($('plan-duration').value);
+  if (![30, 60, 120, 180].includes(minutes)) {
+    showPlanStatus(msg('Geçerli bir süre seç.'), true);
+    return;
+  }
+  try {
+    saveFile(`PlacesVault-plan-${input.value.slice(0, 10)}.ics`, 'text/calendar;charset=utf-8', calendarPlan(planDraft.places, start, minutes));
+    input.removeAttribute('aria-invalid');
+    showPlanStatus(msg('Takvim dosyan hazır. Takvim uygulamanda açıp etkinliği kaydet.'));
+  } catch {
+    showPlanStatus(msg('Takvim dosyası indirilemedi. Tekrar deneyebilirsin.'), true);
+  }
 }
 
 function download(extension, mime, content) {
@@ -3069,7 +3343,26 @@ function handleClick(event) {
       break;
     case 'dismiss': undoDeletion = null; undoMerge = null; undoCategorize = null; undoList = null; categorizeScope = null; $('notice').hidden = true; break;
     case 'demo': showDemo(); break;
+    case 'discover-demo':
+      discovery.area = null;
+      discovery.demoHistory = [];
+      showDemo();
+      changeView('discover', '');
+      break;
     case 'exit-demo': state.demo = null; $('notice').hidden = true; resetView(); render(); break;
+    case 'discover-next': renderDiscovery(visibleVault(), true); break;
+    case 'open-plan': {
+      const { id, second } = button.dataset;
+      openPlan(second ? [id, second] : [id]);
+      break;
+    }
+    case 'place-plan': {
+      const id = state.editing?.id;
+      if (id) closeDialog($('place-dialog'), () => {
+        if (openPlan([id])) offerReturn($('plan-dialog'), msg('Yeri düzenle'), () => editPlace(id));
+      });
+      break;
+    }
     case 'export': openExport(); break;
     case 'export-csv': case 'export-json': case 'export-geo': case 'export-gpx': case 'export-kml': case 'export-print': runExport(action); break;
     case 'edit-place': editPlace(button.dataset.id); break;
@@ -3221,6 +3514,25 @@ function attachEvents() {
     if (document.activeElement === document.body) $('history-button').focus();
   });
   $('place-form').addEventListener('submit', savePlace);
+  $('plan-form').addEventListener('submit', downloadPlan);
+  $('plan-time').addEventListener('input', () => {
+    $('plan-time').removeAttribute('aria-invalid');
+    $('plan-status').hidden = true;
+  });
+  $('plan-dialog').addEventListener('close', () => {
+    planDraft = null;
+    $('plan-qr').removeAttribute('src');
+  });
+  $('discover-area').addEventListener('change', () => {
+    discovery.area = $('discover-area').value;
+    renderDiscovery(visibleVault());
+    syncLocation();
+  });
+  $('discover-interest').addEventListener('change', () => {
+    discovery.interest = $('discover-interest').value;
+    renderDiscovery(visibleVault());
+    syncLocation();
+  });
   $('place-form').addEventListener('input', event => { event.target.removeAttribute('aria-invalid'); });
   formValue($('place-form'), 'rating').addEventListener('paste', pasteRatingLine);
   $('category-form').addEventListener('submit', saveCategory);
@@ -3408,6 +3720,10 @@ async function start() {
   void globalThis.navigator?.storage?.persist?.().catch(() => {});
   try { listsCollapsed = localStorage.getItem(listsCollapsedKey) === '1'; } catch { /* Folding then starts open. */ }
   try { setFiltersOpen(localStorage.getItem(filtersOpenKey) === '1', false); } catch { /* The filter panel then starts closed. */ }
+  try {
+    const saved = JSON.parse(localStorage.getItem(discoveryHistoryKey) || '[]');
+    if (Array.isArray(saved)) discovery.history = saved.filter(id => typeof id === 'string').slice(-200);
+  } catch { /* Suggestions will use the archive alone. */ }
   try {
     const saved = JSON.parse(localStorage.getItem(hiddenColumnsKey) || '[]');
     hiddenColumns = new Set(placeColumns.map(({ key }) => key).filter(key => Array.isArray(saved) && saved.includes(key)));

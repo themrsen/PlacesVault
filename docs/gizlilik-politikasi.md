@@ -1,10 +1,10 @@
 # PlacesVault gizlilik politikası
 
-Bu politika PlacesVault'un 0.19.0 sürümünü anlatır. / This policy describes PlacesVault 0.19.0.
+Bu politika PlacesVault'un 0.20.0 sürümünü anlatır. / This policy describes PlacesVault 0.20.0.
 
 ## Türkçe
 
-**Yürürlük tarihi:** 16 Aralık 2026
+**Yürürlük tarihi:** 20 Aralık 2026
 
 PlacesVault, Google Haritalar'da kaydettiğin yerleri kendi bilgisayarında arşivlemene, düzenlemene ve dışa aktarmana yarayan bir Chrome eklentisi ve tek dosyalık bir arşiv sayfasıdır. Bu politika hangi bilgileri işlediğini ve nerede tuttuğunu anlatır.
 
@@ -22,6 +22,7 @@ PlacesVault, Google Haritalar'da kaydettiğin yerleri kendi bilgisayarında arş
 - **Senin eklediklerin:** Kişisel kategori, etiket, not ve ziyaret durumu.
 - **İçe aktardığın dosyalar:** Google Takeout dosyaları, kendi CSV, GeoJSON ve JSON yedeklerin. Dosyalar tarayıcında okunur; hiçbir yere yüklenmez.
 - **Kategori tercihleri:** Onayladığın yerel önerinin kabul edildiği, değiştirildiği veya kaldırıldığı bilgisi ilgili yerle birlikte tutulur. Bu bilgi JSON yedeğine dahildir. Ayrı bir işlem geçmişi tutulmaz.
+- **Yer önerileri:** Sana özel bölümü tarihleri, kategorileri, koordinatları ve liste üyeliklerini cihazında değerlendirir. Çeşitlilik için son gösterilen en fazla 200 yerin arşiv içi kimlikleri tarayıcı tercihleri arasında saklanır. Bu liste JSON yedeğine dahil değildir.
 - **Kullanım kayıtları:** Aktarma geçmişi (ne zaman, hangi kaynaktan, kaç yer), son yedeğin tarihi ve arayüz tercihleri (dil, gizlediğin sütunlar, harita onayı). Bunlar da yalnız tarayıcında tutulur.
 
 ### Nerede tutulur
@@ -38,6 +39,7 @@ PlacesVault, Google Haritalar'da kaydettiğin yerleri kendi bilgisayarında arş
 - **Yapay zekayla ayırma:** PlacesVault hiçbir yapay zeka hizmetine bağlanmaz. Bu özellik yalnız panoya kopyalayabileceğin bir metin hazırlar: yerlerin adı, Google türü, şehri ve ülkesi (istersen şu anki kategorisi). Notlar, adresler, koordinatlar ve listeler bu metinde yoktur. Metni bir yapay zeka sohbetine yapıştırırsan, o hizmetin gizlilik politikası geçerli olur.
 - Eklentiyi Haritalar sekmesinde açtıktan sonra sayfa yenilenene veya kapanana kadar liste panelindeki değişiklikler yerel olarak kontrol edilir. Düğmeleri ve yeşil tiki güncellemek için yalnızca panelin durumu eklentiye bildirilir. Listeyi aktar seçeneği açık listeyi okur. Tüm listeleri aktar seçeneği açık Listeler panelindeki liste adlarını okur ve listeleri sırayla açıp aktarır. Konumları okumak için listenin verisini o sekmeden Google'a yeniden sorar; bu istek Google'ın kendi sayfasının yaptığı istekle aynıdır, mevcut Google oturumunla yapılır ve yalnız Google'a gider. Gerekirse yerleri aynı sekmede tek tek açar.
 - Arşivdeki Google Haritalar, Apple Haritalar ya da web sitesi bağlantılarına tıkladığında o site açılır. O andan sonrası o sitenin gizlilik politikasına tabidir.
+- **Planla ve paylaş:** QR kod ve takvim dosyası cihazda oluşturulur. QR kod seçilen yerlerin harita bağlantısını içerir. Takvim dosyası seçilen yerlerin adı, adresi, bağlantısı, tarih ve saatini içerir. Kişisel notlar ve özel liste adları eklenmez. Bağlantıyı açtığında veya dosyayı bir takvim uygulamasına aktardığında ilgili hizmetin politikası geçerlidir.
 - Google Haritalar'ı kullanman Google'ın gizlilik politikasına tabidir; PlacesVault Google'ın topladığı verileri değiştirmez ve onlara ayrıca erişmez.
 
 ### İzinler ve nedenleri
@@ -67,7 +69,7 @@ Sorular için GitHub'da bir konu (issue) aç: https://github.com/themrsen/Places
 
 ## English
 
-**Effective date:** 16 December 2026
+**Effective date:** 20 December 2026
 
 PlacesVault is a Chrome extension and a single-file archive page that let you archive, organize and export the places you saved in Google Maps on your own computer. This policy explains what information it handles and where it is kept.
 
@@ -85,6 +87,7 @@ PlacesVault is a Chrome extension and a single-file archive page that let you ar
 - **What you add:** Personal category, tags, notes and visit status.
 - **Files you import:** Google Takeout files and your own CSV, GeoJSON and JSON backups. Files are read in your browser and never uploaded.
 - **Category preferences:** Each place can record whether you accepted, edited, or removed a local suggestion. This status is included in JSON backups. PlacesVault keeps no separate log of these decisions.
+- **Place suggestions:** For you uses saved dates, categories, coordinates and list memberships on your device. To vary suggestions, the browser remembers the internal IDs of up to 200 recently suggested places as a preference. This list is excluded from JSON backups.
 - **Activity records:** Import history (when, from which source, how many places), the date of your last backup and interface preferences (language, hidden columns, map consent). These also stay in your browser.
 
 ### Where it is kept
@@ -101,6 +104,7 @@ PlacesVault is a Chrome extension and a single-file archive page that let you ar
 - **Sorting with AI:** PlacesVault does not connect to any AI service. This feature only prepares text you can copy: the places' names, Google types, cities and countries (and, if you choose, their current categories). Notes, addresses, coordinates and lists are not included. If you paste the text into an AI chat, that service's privacy policy applies.
 - After you open the popup in a Maps tab, PlacesVault checks the visible panel locally until you reload or leave the page. Only the panel state is sent to the extension to update the buttons and green check. Import list reads the open list. Import all lists reads the list names in the open Lists panel and opens and imports each detected list in turn. To read locations, it asks Google again for the list data from that tab. This is the same request Google's own page makes, it uses your existing Google session, and it goes only to Google. When needed, it opens places one by one in the same tab.
 - When you click a Google Maps, Apple Maps or website link in the archive, that site opens, and its own privacy policy applies from then on.
+- **Plan & share:** QR codes and calendar files are generated on your device. The QR contains the map link for the selected places. A calendar file contains their names, addresses, link, date and time. Personal notes and private list names are excluded. The map or calendar service's policy applies when you open the link or import the file.
 - Your use of Google Maps is subject to Google's privacy policy. PlacesVault does not change what Google collects and has no separate access to it.
 
 ### Permissions and why
