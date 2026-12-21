@@ -31,6 +31,7 @@ Keep the Maps tab open until the import finishes. You can close the popup. Click
 
 ### Organize and back up
 
+- Open **For you** to rediscover saved places, find two nearby stops for an outing, and see your archive activity. **Plan & share** creates a phone QR code and a calendar file.
 - Review suggestions under **Uncategorized → Categorize** or create your own categories. PlacesVault learns from your choices in your browser.
 - Import a [Google Takeout][takeout] ZIP with **Add places → Choose files**. Use **Download** to export CSV, KML, GPX, or GeoJSON.
 - Choose **Download → JSON backup** before updating or removing PlacesVault. Removing the extension deletes your local archive.
@@ -41,6 +42,8 @@ Keep the Maps tab open until the import finishes. You can close the popup. Click
 **To update**, copy the new files into the original folder, reload PlacesVault at `chrome://extensions`, then refresh Google Maps.
 
 <img src="docs/screenshots/popup.png" width="340" alt="Import all lists enabled on the Lists screen">
+
+![For you with local recommendations, two nearby places, and archive statistics](docs/screenshots/discover.png)
 
 ![Reviewing category suggestions before applying them](docs/screenshots/categories.png)
 
@@ -79,6 +82,7 @@ Aktarım bitene kadar Haritalar sekmesini açık tut. Eklenti penceresini kapata
 
 ### Düzenle ve yedekle
 
+- **Sana özel** bölümünde eski kayıtlarını yeniden keşfet, yakın iki yerden plan oluştur ve arşiv özetini gör. **Planla ve paylaş** ile telefonun için QR kod ve takvim dosyası oluştur.
 - **Kategorisiz → Kategorilere ayır** bölümünde önerileri incele veya kendi kategorilerini oluştur. PlacesVault, onayladığın kategorilerden yararlanarak yeni önerileri tarayıcında hazırlar.
 - [Google Takeout][takeout] ZIP dosyanı **Yer ekle → Dosya seç** ile arşivine ekle. **İndir** menüsünden yerlerini CSV, KML, GPX veya GeoJSON olarak kaydet.
 - Güncellemeden veya eklentiyi kaldırmadan önce **İndir → JSON yedeği** ile arşivini yedekle. Eklentiyi kaldırdığında yerel arşivin de silinir.
@@ -90,6 +94,8 @@ Aktarım bitene kadar Haritalar sekmesini açık tut. Eklenti penceresini kapata
 
 <img src="docs/screenshots/popup-tr.png" width="340" alt="Listeler ekranında etkinleşen Tüm listeleri aktar düğmesi">
 
+![Sana özel yer önerileri, birbirine yakın iki yer ve arşiv özeti](docs/screenshots/discover-tr.png)
+
 ![Kategori önerilerini onaylamadan önce inceleme ekranı](docs/screenshots/categories-tr.png)
 
 ![Tablo, harita ve yedek indirme seçenekleri](docs/screenshots/export-tr.png)
@@ -100,7 +106,7 @@ Aktarım bitene kadar Haritalar sekmesini açık tut. Eklenti penceresini kapata
 
 ---
 
-[MIT](LICENSE) · [Security / Güvenlik](SECURITY.md) · [MapLibre GL JS](vendor/maplibre-gl/) (BSD-3-Clause) · [Natural Earth](https://www.naturalearthdata.com/) (public domain)<br>
+[MIT](LICENSE) · [Security / Güvenlik](SECURITY.md) · [MapLibre GL JS](vendor/maplibre-gl/) (BSD-3-Clause) · [QR Code Generator](vendor/qrcode-generator/) (MIT) · [Natural Earth](https://www.naturalearthdata.com/) (public domain)<br>
 © [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 
 [zip]: https://github.com/themrsen/PlacesVault/archive/refs/heads/main.zip

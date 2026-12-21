@@ -55,6 +55,7 @@ test('stale or absent build products fail check mode and can be rebuilt in an is
   t.after(() => rm(work, { recursive: true, force: true }));
   await mkdir(join(work, 'extension'));
   await cp(new URL('src/', root), join(work, 'src'), { recursive: true });
+  await cp(new URL('vendor/qrcode-generator/', root), join(work, 'vendor/qrcode-generator'), { recursive: true });
   await writeFile(join(work, 'PlacesVault.html'), 'stale');
   const isolated = pathToFileURL(`${work}${sep}`);
   assert.deepEqual(await build({ root: isolated, check: true }), ['PlacesVault.html', 'extension/archive.html']);

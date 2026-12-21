@@ -118,6 +118,13 @@ Dil menüsünden **Türkçe** veya **English (US)** seç. Eklenti penceresi ve a
 - PlacesVault senin alışkanlıklarından öğrenir. Restoranları kendi **Yeme içme** kategorine koyuyorsan, sonraki restoranlar da oraya önerilir; ayrıca **Restoranlar** kategorisi açılmaz. Bir Google listesindeki yerlerin çoğunu kategorilediysen ve neredeyse hepsi aynı kategorideyse, o listeye gelen ve listede zaten olan türden yeni yerler için de o kategori önerilir. Türü bilinmeyen yerler için bu yalnız bir tahmindir; listedekilerden farklı türde bir yer, örneğin pizza listesine kaydedilmiş bir hastane, listeden kategori almaz. Tanımadığı türler için sırf çok sayıda kayıt bulunduğu için yeni kategori açmaz.
 - Eski sürümlerin içe aktarırken atadığı kategoriler satırlarda **Otomatik** etiketiyle görünür. Sol menüdeki **Otomatik atananlar** görünümünde hepsini birlikte kontrol et. Yanlış olanları seçip **Kategori ata** ile değiştir, kalanlar için **Kategorileri onayla**’ya tıkla.
 
+## Sana özel
+
+- **Sana özel** görünümünde bölgeyi ve ne yapmak istediğini seç. Arşivinden üçe kadar farklı öneri gösterilir. Eski kayıtlar Google'a kaydedilme tarihine göre bulunur. Ziyaret edildi olarak işaretlenen veya kapalı görünen yerler önerilmez.
+- **Birbirine yakın iki yer** bölümü, uygun kategori ve koordinat bulunan kayıtları kuş uçuşu en fazla 800 m mesafede eşleştirir. Haritalar’da açılan yürüyüş rotası gerçek yol mesafesini gösterir. Bir yerin **Yakındaki kayıtlar** görünümünde de uygun bir eşleşme varsa gösterilir.
+- Öneriye veya kayıtlı bir yerin ayrıntılarına girip **Planla ve paylaş** düğmesini kullan. Telefonundan QR kodu okut veya tarih, saat ve süre seçerek `.ics` dosyasını indir. Dosyayı takvimine eklemek için takvim uygulamanda aç.
+- Arşiv özeti seçilen bölgedeki kayıtları sayar. Bilinmeyen kaydetme tarihleri dönemsel sayılara dahil edilmez. Öneriler ve QR kodlar cihazında hazırlanır.
+
 ## Yerleri düzenle
 
 - Bir yerin adına tıklayınca yer penceresi açılır. En üstte **Google Haritalar’da aç** ve koordinatı olan yerlerde **Yakındaki kayıtlar** bağlantıları var. Altında kişisel kategori, ziyaret durumu (**Planlandı**, **Ziyaret edildi**), kişisel etiketler ve not durur. Bu bilgiler aramada, filtrelerde ve dışa aktarılan dosyalarda kullanılır.

@@ -35,7 +35,7 @@ export function mountLanguage(page, canReload, reportError, locale = uiLocale) {
       const key = text.data.trim();
       if (Object.hasOwn(english, key)) text.data = text.data.replace(key, () => english[key]);
     }
-    for (const attr of ['aria-label', 'title', 'placeholder', 'label']) {
+    for (const attr of ['aria-label', 'title', 'placeholder', 'label', 'alt']) {
       for (const item of page.querySelectorAll('[' + attr + ']')) {
         item.setAttribute(attr, translate(locale, item.getAttribute(attr)));
       }

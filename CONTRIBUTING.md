@@ -19,6 +19,7 @@ Güvenlik açıkları için konu açma; [SECURITY.md](SECURITY.md)’deki yolu k
 - `tools/`: Derleme, ülke sınırları, kategori ölçümü ve Google Data Portability pilotu.
 - `test/`: Testler ve uydurma yerlerden oluşan örnek veriler.
 - `vendor/maplibre-gl/`: Değiştirilmemiş MapLibre GL JS dosyaları.
+- `vendor/qrcode-generator/`: QR Code Generator for JavaScript 2.0.4 (MIT). Kaynak [js2.0.4 etiketi](https://github.com/kazuhikoarase/qrcode-generator/tree/js2.0.4) altındaki `js/dist/qrcode.mjs` ve lisans dosyası. Tek dosyalık derleme kodu ve lisansı içine alır.
 - `docs/`: Kullanım kılavuzu, gizlilik politikası ve yol haritası.
 
 ## Derleme

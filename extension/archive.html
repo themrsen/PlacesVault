@@ -108,6 +108,10 @@
           <label class="segment"><input type="radio" name="nearby-radius" value="50"><span>50 km</span></label>
         </div>
       </div>
+      <section id="nearby-match" class="nearby-match" aria-labelledby="nearby-match-title" hidden>
+        <div class="discover-heading"><h2 id="nearby-match-title">Bu yerle birlikte</h2></div>
+        <div id="nearby-match-content"></div>
+      </section>
       <div id="categorize-bar" class="category-activity categorize-bar" hidden>
         <span class="area-bar-text"><svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg> <span id="categorize-bar-text"></span></span>
         <button type="button" class="button small secondary" id="categorize-ai" data-action="ai-categorize"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg> Yapay zekaya sor</button>
@@ -146,6 +150,43 @@
           </button>
         </section>
       </div>
+
+      <section id="discover" aria-labelledby="view-title" hidden>
+        <div id="discover-empty" class="empty-state" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg>
+          <div><strong>Keşfedecek yerlerin burada</strong><p>Birkaç yer eklediğinde arşivinden sana özel öneriler hazırlayabiliriz.</p>
+            <div class="discover-actions"><button type="button" class="button primary" data-action="import">Yer ekle</button><button type="button" class="button secondary" data-action="discover-demo">Örnekleri gör</button></div>
+          </div>
+        </div>
+        <div id="discover-content" hidden>
+          <section aria-labelledby="discover-picks-title">
+            <div class="discover-heading">
+              <h2 id="discover-picks-title">Bugün nereye gitsek?</h2>
+              <button type="button" class="button secondary" id="discover-next" data-action="discover-next">Başka öneriler</button>
+            </div>
+            <div class="discover-filters">
+              <label class="field-stack">Bölge<select id="discover-area"></select></label>
+              <label class="field-stack">Ne yapmak istersin?<select id="discover-interest"><option value="all">Fark etmez</option><option value="food">Yemek yemek</option><option value="coffee">Kahve ve tatlı</option><option value="explore">Gezmek</option></select></label>
+            </div>
+            <p id="discover-status" class="muted discover-status" role="status"></p>
+            <div id="discover-picks" class="discover-picks"></div>
+          </section>
+          <section id="discover-pair-section" aria-labelledby="discover-pair-title">
+            <div class="discover-heading"><h2 id="discover-pair-title">Birbirine yakın iki yer</h2></div>
+            <div id="discover-pair"></div>
+          </section>
+          <section aria-labelledby="discover-stats-title" class="discover-overview">
+            <div class="discover-heading"><h2 id="discover-stats-title">Arşiv özeti</h2><span class="muted" id="discover-stats-region"></span></div>
+            <dl class="discover-stats" id="discover-stats"></dl>
+            <p class="muted" id="discover-dates"></p>
+            <div id="discover-categories" class="discover-categories" hidden>
+              <h3>En çok yer kaydettiğin kategoriler</h3>
+              <ul id="discover-category-list"></ul>
+            </div>
+          </section>
+          <p class="muted discover-footnote">Öneriler arşivindeki bilgilere göre hazırlanır. Gitmeden önce saatleri ve yerin güncel durumunu kontrol et.</p>
+        </div>
+      </section>
 
       <section id="collection" aria-label="Yer listesi" hidden>
         <div class="toolbar">
@@ -433,12 +474,35 @@
     </div>
   </dialog>
 
+  <dialog id="plan-dialog" aria-labelledby="plan-title">
+    <div class="dialog-header"><div class="dialog-heading"><button type="button" class="dialog-return" data-action="dialog-return" hidden><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg> <span class="dialog-return-label"></span></button><h2 id="plan-title">Planla ve paylaş</h2><p id="plan-places" class="dialog-caption"></p></div><button type="button" class="icon-button" data-action="close" aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-body plan-body">
+      <section class="plan-share" aria-labelledby="plan-share-title">
+        <h3 id="plan-share-title">Telefonunda aç</h3>
+        <p class="muted">Google Haritalar’ı telefonunda açmak için kameranla kodu okut.</p>
+        <img id="plan-qr" alt="Google Haritalar bağlantısının QR kodu" width="216" height="216">
+        <p id="plan-qr-error" class="muted" hidden>QR kod oluşturulamadı. Aşağıdaki bağlantıyı kullanabilirsin.</p>
+        <a id="plan-map" class="button secondary" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg> <span id="plan-map-label">Haritalar’da aç</span></a>
+        <p class="muted plan-privacy">QR kod yalnızca seçtiğin yerlerin harita bağlantısını içerir.</p>
+      </section>
+      <form id="plan-form" class="field-stack plan-calendar">
+        <h3>Takvime ekle</h3>
+        <label>Tarih ve saat<input type="datetime-local" id="plan-time" aria-describedby="plan-zone plan-status" required></label>
+        <label>Süre<select id="plan-duration"><option value="30">30 dakika</option><option value="60">1 saat</option><option value="120">2 saat</option><option value="180">3 saat</option></select></label>
+        <p id="plan-zone" class="muted"></p>
+        <button type="submit" class="button primary"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Takvim dosyasını indir (.ics)</button>
+        <p class="muted">Dosyayı Google, Apple veya Outlook takvimine aktar.</p>
+        <p id="plan-status" role="status" hidden></p>
+      </form>
+    </div>
+  </dialog>
+
   <dialog id="place-dialog" aria-labelledby="place-title">
     <div class="dialog-header"><div class="dialog-heading"><button type="button" class="dialog-return" data-action="dialog-return" hidden><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg> <span class="dialog-return-label"></span></button><h2 id="place-title">Yeri düzenle</h2></div><button class="icon-button" type="button" data-action="close" aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <form id="place-form">
       <div class="dialog-body field-stack">
         <label>Yer adı<input name="name" required maxlength="250" autocomplete="off"></label>
-        <div class="place-links" id="place-links" hidden><a class="button small quiet" id="place-map-link" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg> <span id="place-map-text">Google Haritalar’da aç</span></a><button type="button" class="button small quiet" id="place-nearby" data-action="place-nearby" hidden><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Yakındaki kayıtlar</button></div>
+        <div class="place-links" id="place-links" hidden><a class="button small quiet" id="place-map-link" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg> <span id="place-map-text">Google Haritalar’da aç</span></a><button type="button" class="button small quiet" id="place-nearby" data-action="place-nearby" hidden><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Yakındaki kayıtlar</button><button type="button" class="button small quiet" data-action="place-plan">Planla ve paylaş</button></div>
         <details id="place-link-details">
           <summary>Harita bağlantısı</summary>
           <div class="field-stack address-fields">

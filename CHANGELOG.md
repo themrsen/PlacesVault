@@ -2,6 +2,8 @@
 
 ## Yayımlanmadı
 
+- **Sana özel (0.20.0):** Seçilen bölge ve etkinliğe göre kaydedilmiş yerlerden en fazla üç öneri, eski kayıtları yeniden keşfetme, birbirinden 30 ile 800 metre uzaktaki tamamlayıcı mekânları eşleştirme ve kişisel arşiv özeti.
+- **Planla ve paylaş:** Önerilerden ya da yer ayrıntılarından harita bağlantısının QR kodunu oluştur ve takvim dosyasını indir. Bütün işlemler cihazda yapılır.
 - **Tartışmalar:** Fikirler, sorular, anketler ve duyurular GitHub Tartışmalar’ında. Fikirler bölümünde yazı açarken durumu, fikri ve bugün nasıl idare edildiğini soran bir form var. Konu açma sayfası fikirleri ve soruları oraya yönlendiriyor; konular (issue) hatalar ve yapılmasına karar verilen işler için kaldı.
 - Yol haritasına sosyal medyada kaydedilen mekanları arşive alma üzerine yapılan araştırmanın özeti eklendi.
 

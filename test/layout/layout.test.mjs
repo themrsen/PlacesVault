@@ -45,7 +45,7 @@ before(async () => {
   // The archive is the single file; the extension's popup and the modules it loads come from this checkout.
   server = createServer(async (request, response) => {
     const path = new URL(request.url, 'http://local').pathname;
-    if (!/^\/(extension|src)\/[\w./-]+$/.test(path) || path.includes('..')) {
+    if (!/^\/(extension|src|vendor\/qrcode-generator)\/[\w./-]+$/.test(path) || path.includes('..')) {
       response.writeHead(200, { 'content-type': types['.html'] });
       response.end(page);
       return;
@@ -356,6 +356,69 @@ test('Turkish archive and dialogs show localized defaults with the original list
     await look(tab, 'export-tr');
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+});
+
+test('discovery and planning fit both languages, stay local and download a calendar event', async () => {
+  const data = sampleArchive();
+  const now = Date.now();
+  for (const [index, place] of data.places.entries()) {
+    place.country = place.city === 'Madrid' ? 'ES' : 'PT';
+    place.latitude = (place.city === 'Madrid' ? 40.41 : 38.71) + index * 0.0007;
+    place.longitude = place.city === 'Madrid' ? -3.70 : -9.13;
+    place.savedAt = now - (index + 2) * 35 * 86400000;
+    if (place.category) place.categoryReview = 'kept';
+  }
+  data.places[3].name = 'Casa Laurel Restaurante y Cocina de Temporada';
+  data.places[3].visitStatus = 'planned';
+  for (const locale of ['en-US', 'tr-TR']) {
+    const language = locale === 'en-US' ? 'en' : 'tr';
+    for (const [width, height] of [[390, 844], [800, 700], [1440, 1000]]) {
+      const { tab, context, errors } = await open(width, height, data, locale);
+      try {
+        const requests = [];
+        tab.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+        await tab.click('[data-view="discover"]');
+        await tab.waitForSelector('#discover-picks article');
+        assert.equal(await tab.innerText('#view-title'), language === 'en' ? 'For you' : 'Sana özel');
+        assert.equal(await tab.locator('#discover-picks article').count(), 3);
+        assert.match(await tab.locator('#discover-area option:checked').textContent(), /Lisbon|Lizbon|Madrid/);
+        const madrid = await tab.locator('#discover-area option').evaluateAll(options => options.find(option => option.textContent.includes('Madrid')).value);
+        await tab.selectOption('#discover-area', madrid);
+        await look(tab, `discover-${language}-${width}`);
+        await tab.locator('#discover-pair [data-action="open-plan"]').click();
+        await tab.waitForSelector('#plan-dialog[open]');
+        assert.equal(await tab.innerText('#plan-title'), language === 'en' ? 'Plan & share' : 'Planla ve paylaş');
+        await tab.waitForFunction(() => document.getElementById('plan-qr').complete && document.getElementById('plan-qr').naturalWidth > 0);
+        assert.match(await tab.getAttribute('#plan-qr', 'alt'), language === 'en' ? /QR code/ : /QR kodu/);
+        assert.equal(await tab.inputValue('#plan-duration'), '120');
+        await look(tab, `plan-${language}-${width}`);
+        const downloaded = tab.waitForEvent('download');
+        await tab.locator('#plan-form button[type="submit"]').click();
+        const file = await downloaded;
+        assert.match(file.suggestedFilename(), /\.ics$/);
+        const calendar = await readFile(await file.path(), 'utf8');
+        assert.match(calendar, /BEGIN:VEVENT/);
+        assert.match(calendar.replaceAll('\r\n ', ''), /travelmode=walking/);
+        await tab.keyboard.press('Escape');
+        await tab.waitForSelector('#plan-dialog:not([open])', { state: 'attached' });
+        assert.deepEqual(requests, [], 'Discovery or a plan made a network request');
+        if (width === 1440) {
+          await tab.selectOption('#language', language === 'en' ? 'tr' : 'en-US');
+          await tab.waitForSelector(`html[lang="${language === 'tr' ? 'en-US' : 'tr'}"] #discover-picks article`);
+          assert.match(tab.url(), /#\/kesfet\?/);
+          assert.deepEqual(await hoverProblems(tab), []);
+          if (language === 'en') {
+            await tab.goto(url + 'extension/archive.html' + new URL(tab.url()).hash);
+            await tab.waitForSelector('#discover-picks article');
+            await tab.locator('#discover-picks [data-action="open-plan"]').first().click();
+            await tab.waitForFunction(() => document.getElementById('plan-qr').naturalWidth > 0);
+            assert.match(await tab.getAttribute('#plan-qr', 'src'), /^data:image\/gif;base64,/);
+          }
+        }
+        assert.deepEqual(errors, []);
+      } finally { await context.close(); }
+    }
+  }
 });
 
 test('English popup fits and shares the archive language', async () => {
