@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="Google Haritalar listelerini bilgisayarında sakla, düzenle ve indir.">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qj+CH7KudESUq7o3VmOOuP7vtraeCbIbMvQLSF3Bmbc=' blob:; style-src 'sha256-oExvhPMQe5RrXJNZ5q+Cnse9CxLdlzL7RnMtNUYXPSg='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XrrxvjJ5lzOpJwLavk4S6wl+/t9b200x8itDBbDuCo4=' blob:; style-src 'sha256-y3tBg3ax1b/RjwmfLks+mRu7rtupuvZli+9DUWg8GV8='; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org https://cdn.jsdelivr.net blob:; worker-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>PlacesVault</title>
   <style>
 /* PlacesVault design tokens: shared by the archive and the extension popup. */
@@ -728,7 +728,7 @@ details[open] > summary::before { transform: rotate(45deg); }
 .field-stack details { padding: 6px 0; font-size: var(--text-md); }
 .tag-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tag-suggestion {
-  max-width: 100%; min-height: 32px; padding: 4px 11px; border-radius: 20px;
+  scroll-margin-block: 12px; max-width: 100%; min-height: 32px; padding: 4px 11px; border-radius: 20px;
   background: var(--subtle); border: 1px solid var(--line-control); color: var(--brand-text);
   font-size: var(--text-md); font-weight: var(--weight-medium); overflow-wrap: anywhere;
 }
@@ -831,9 +831,14 @@ details[open] > summary::before { transform: rotate(45deg); }
   .place-name strong { font-size: var(--text-md); }
   .category-label, .category-empty { font-size: var(--text-xs); }
   .dialog-header, .dialog-body, .dialog-footer { padding-inline: 16px; }
+  #place-form .dialog-footer .button { padding-inline: 8px; }
+  #place-form .dialog-footer { gap: 6px; }
   .import-way { grid-template-columns: auto minmax(0, 1fr); }
   .import-way > .button { grid-column: 2; justify-self: start; }
   .takeout-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 385px) {
+  #place-form .field-row { grid-template-columns: minmax(0, 1fr); }
 }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
@@ -1445,7 +1450,7 @@ details[open] > summary::before { transform: rotate(45deg); }
           </div>
         </details>
         <div class="field-row">
-          <div class="field"><label for="place-category" id="place-category-label">Kişisel kategori</label><div class="combo"><input id="place-category" name="category" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="place-category-list" maxlength="80" placeholder="Kategori seç veya yaz" autocomplete="off"><svg class="icon combo-chevron" aria-hidden="true"><use href="#i-chevron"/></svg><ul class="combo-list" id="place-category-list" role="listbox" aria-labelledby="place-category-label" hidden></ul></div></div>
+          <div class="field"><label for="place-category" id="place-category-label">Kişisel kategori</label><div class="combo"><input id="place-category" name="category" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="place-category-list" maxlength="80" placeholder="Seç veya yaz" autocomplete="off"><svg class="icon combo-chevron" aria-hidden="true"><use href="#i-chevron"/></svg><ul class="combo-list" id="place-category-list" role="listbox" aria-labelledby="place-category-label" hidden></ul></div></div>
           <label>Ziyaret durumu<select name="visitStatus"><option value="">Belirtilmedi</option><option value="planned">Planlandı</option><option value="visited">Ziyaret edildi</option></select></label>
         </div>
         <div><label>Kişisel etiketler<input name="personalTags" maxlength="500" placeholder="Kahvaltı, hafta sonu" autocomplete="off" aria-describedby="personal-tags-hint"></label><p id="personal-tags-hint" class="muted field-hint">Etiketleri virgülle ayır.</p>
@@ -1856,7 +1861,7 @@ const english = Object.freeze({
   "Google Haritalar bağlantısı": "Google Maps link",
   "Bağlantıyı yapıştır": "Paste link",
   "Google Haritalar’da yerin Paylaş menüsünden bağlantıyı kopyalayıp buraya yapıştır.": "In Google Maps, open the place, select Share, and paste the link here.",
-  "Kategori seç veya yaz": "Choose or enter a category",
+  "Seç veya yaz": "Pick or type",
   "Ziyaret durumu": "Visit status",
   "Belirtilmedi": "Not set",
   "Planlandı": "Planned",

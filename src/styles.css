@@ -587,7 +587,7 @@ details[open] > summary::before { transform: rotate(45deg); }
 .field-stack details { padding: 6px 0; font-size: var(--text-md); }
 .tag-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tag-suggestion {
-  max-width: 100%; min-height: 32px; padding: 4px 11px; border-radius: 20px;
+  scroll-margin-block: 12px; max-width: 100%; min-height: 32px; padding: 4px 11px; border-radius: 20px;
   background: var(--subtle); border: 1px solid var(--line-control); color: var(--brand-text);
   font-size: var(--text-md); font-weight: var(--weight-medium); overflow-wrap: anywhere;
 }
@@ -690,9 +690,14 @@ details[open] > summary::before { transform: rotate(45deg); }
   .place-name strong { font-size: var(--text-md); }
   .category-label, .category-empty { font-size: var(--text-xs); }
   .dialog-header, .dialog-body, .dialog-footer { padding-inline: 16px; }
+  #place-form .dialog-footer .button { padding-inline: 8px; }
+  #place-form .dialog-footer { gap: 6px; }
   .import-way { grid-template-columns: auto minmax(0, 1fr); }
   .import-way > .button { grid-column: 2; justify-self: start; }
   .takeout-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 385px) {
+  #place-form .field-row { grid-template-columns: minmax(0, 1fr); }
 }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }

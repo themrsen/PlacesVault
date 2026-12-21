@@ -249,7 +249,7 @@ export const english = Object.freeze({
   "Google Haritalar bağlantısı": "Google Maps link",
   "Bağlantıyı yapıştır": "Paste link",
   "Google Haritalar’da yerin Paylaş menüsünden bağlantıyı kopyalayıp buraya yapıştır.": "In Google Maps, open the place, select Share, and paste the link here.",
-  "Kategori seç veya yaz": "Choose or enter a category",
+  "Seç veya yaz": "Pick or type",
   "Ziyaret durumu": "Visit status",
   "Belirtilmedi": "Not set",
   "Planlandı": "Planned",

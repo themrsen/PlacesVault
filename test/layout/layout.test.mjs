@@ -755,6 +755,14 @@ test('tag suggestions are local, bilingual, keyboard accessible and fit small sc
     assert.equal(await chip.innerText(), '+ ' + tag);
     await chip.focus();
     await look(tab, 'tag-' + locale);
+    assert.ok(await tab.locator('#place-category').evaluate(input => {
+      const style = getComputedStyle(input);
+      const canvas = document.createElement('canvas').getContext('2d');
+      canvas.font = style.font;
+      return canvas.measureText(input.placeholder).width <= input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    }), 'The category hint should fit before the chevron');
+    const rows = await tab.locator('#place-form .dialog-footer button').evaluateAll(buttons => buttons.map(button => button.offsetTop));
+    assert.equal(new Set(rows).size, 1, 'Keep the three actions together');
     await chip.press('Enter');
     assert.equal(await tab.inputValue('[name="personalTags"]'), tag);
     await tab.click('#place-form [type="submit"]');
