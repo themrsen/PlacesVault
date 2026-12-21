@@ -32,7 +32,7 @@ Keep the Maps tab open until the import finishes. You can close the popup. Click
 ### Organize and back up
 
 - Open **For you** to rediscover saved places, find two nearby stops for an outing, and see your archive activity. **Plan & share** creates a phone QR code and a calendar file.
-- Review suggestions under **Uncategorized → Categorize** or create your own categories. PlacesVault learns from your choices in your browser.
+- Review suggestions under **Uncategorized → Categorize** or create your own categories. Click a place name to review suggested tags. PlacesVault learns from your edits in your browser.
 - Import a [Google Takeout][takeout] ZIP with **Add places → Choose files**. Use **Download** to export CSV, KML, GPX, or GeoJSON.
 - Choose **Download → JSON backup** before updating or removing PlacesVault. Removing the extension deletes your local archive.
 
@@ -83,7 +83,7 @@ Aktarım bitene kadar Haritalar sekmesini açık tut. Eklenti penceresini kapata
 ### Düzenle ve yedekle
 
 - **Sana özel** bölümünde eski kayıtlarını yeniden keşfet, yakın iki yerden plan oluştur ve arşiv özetini gör. **Planla ve paylaş** ile telefonun için QR kod ve takvim dosyası oluştur.
-- **Kategorisiz → Kategorilere ayır** bölümünde önerileri incele veya kendi kategorilerini oluştur. PlacesVault, onayladığın kategorilerden yararlanarak yeni önerileri tarayıcında hazırlar.
+- **Kategorisiz → Kategorilere ayır** bölümünde önerileri incele veya kendi kategorilerini oluştur. Etiket önerilerini görmek için bir yerin adına tıkla. PlacesVault düzeltmelerinden tarayıcında öğrenir.
 - [Google Takeout][takeout] ZIP dosyanı **Yer ekle → Dosya seç** ile arşivine ekle. **İndir** menüsünden yerlerini CSV, KML, GPX veya GeoJSON olarak kaydet.
 - Güncellemeden veya eklentiyi kaldırmadan önce **İndir → JSON yedeği** ile arşivini yedekle. Eklentiyi kaldırdığında yerel arşivin de silinir.
 

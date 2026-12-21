@@ -1,4 +1,5 @@
 import { fold, makePlace } from '../src/places.mjs';
+import { sourceSubtype } from '../src/subtypes.mjs';
 import { categoryPlan, guessCount, planCount, sourceCategoryRule } from '../src/categorize.mjs';
 import { historyHash, mergeImportHistory, recordImport } from '../src/history.mjs';
 import { openVault, vaultChanges } from '../src/storage.mjs';
@@ -152,7 +153,7 @@ function normalizeCapture(result) {
     const name = fold(row.name);
     const ordinal = (repetitions.get(name) || 0) + 1;
     repetitions.set(name, ordinal);
-    const sourceCategory = row.sourceCategory || (sourceCategoryRule(row.categoryCandidate) ? row.categoryCandidate : '');
+    const sourceCategory = row.sourceCategory || (sourceCategoryRule(row.categoryCandidate) || sourceSubtype(row.categoryCandidate) ? row.categoryCandidate : '');
     return makePlace({
       ...row, sourceCategory, categoryLabelSource: row.categoryLabelSource || (sourceCategory ? 'list' : ''),
       lists: [list],

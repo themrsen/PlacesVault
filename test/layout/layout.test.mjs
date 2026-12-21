@@ -743,3 +743,26 @@ test('seven Saved lists survive a late route and a remounted single dropped pin 
       .map((name, i) => [name, 'pin' + (i + 1), i === 2 ? 1 : 0, 'list', i === 2 ? 41 : null]));
   } finally { await tab.close(); }
 });
+
+test('tag suggestions are local, bilingual, keyboard accessible and fit small screens', async () => {
+  for (const [width, locale, tag] of [[390, 'tr-TR', 'Köpek parkı'], [1280, 'en-US', 'Dog park']]) {
+    const places = [makePlace({ name: 'Alba', sourceCategory: 'Parque canino' })];
+    const { tab, context, errors } = await open(width, 800, { places, categories: [] }, locale);
+    const requests = [];
+    tab.on('request', request => requests.push(request.url()));
+    await tab.click('#places-body tr:first-child .place-name');
+    const chip = tab.locator('.tag-suggestion');
+    assert.equal(await chip.innerText(), '+ ' + tag);
+    await chip.focus();
+    await look(tab, 'tag-' + locale);
+    await chip.press('Enter');
+    assert.equal(await tab.inputValue('[name="personalTags"]'), tag);
+    await tab.click('#place-form [type="submit"]');
+    await tab.waitForSelector('#place-dialog', { state: 'hidden' });
+    await tab.click('#places-body tr:first-child .place-name');
+    assert.equal(await tab.inputValue('[name="personalTags"]'), tag);
+    assert.deepEqual(requests, []);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});

@@ -47,3 +47,8 @@ test('the border tool writes a module from the command line', async t => {
   const { countryShapes } = await import(pathToFileURL(output));
   assert.deepEqual(countryShapes, buildShapes(geojson));
 });
+
+test('country ordering is independent of which unnamed-code territory comes first', () => {
+  const shuffled = { ...geojson, features: [geojson.features[3], geojson.features[4], geojson.features[2], ...geojson.features.slice(0, 2)] };
+  assert.deepEqual(buildShapes(shuffled), buildShapes(geojson));
+});

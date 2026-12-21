@@ -16,6 +16,11 @@ Bu dosya yön ve fikirleri toplar. Bir madde burada diye yapılacağı kesin de�
 | 0.18.0 | Harita görünümü (MapLibre ve OpenFreeMap, onayla açılır), kopyala-yapıştırla yapay zekaya kategori sordurma, kategori sayfalarında gizlenebilir ayrıntı sütunları, koordinattan ülke, önizlemede doğru çalışan onay kutuları ve **Kalanları kategorisiz bırak**, daha çok Google türü ve her kategoride emoji |
 | 0.19.0 | Açık kaynak (MIT), masaüstü arayüz denetimi, silinmeye karşı kalıcı depo ve haftalık otomatik yedek, aktarmada değişiklik özeti, haritada **Bu alanda ara**, **Kategorisiz** sayfasında **Kategorilere ayır**, kaynak listeyi kaldırma, kendi emojin, **Sağlık Hizmetleri**, görünüm testi |
 
+## Test aşamasında
+
+- **0.20.0** Sana özel, yakındaki yerleri eşleştirme, arşiv özeti, QR kod ve takvim dosyası.
+- **0.21.0** Çok dilli alt türler, etiket önerileri, düzeltmelerden öğrenme ve [bağımsız ölçüm](../CONTRIBUTING.md#bağımsız-marka-testi).
+
 ## Arayüz kararları (Aralık 2026)
 
 Ekran görüntüleriyle verilen geri bildirimden çıkan kararlar. Hepsi 0.17.0 sürümünde.

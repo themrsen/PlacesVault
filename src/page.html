@@ -513,7 +513,9 @@
           <div class="field"><label for="place-category" id="place-category-label">Kişisel kategori</label><div class="combo"><input id="place-category" name="category" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="place-category-list" maxlength="80" placeholder="Kategori seç veya yaz" autocomplete="off"><svg class="icon combo-chevron" aria-hidden="true"><use href="#i-chevron"/></svg><ul class="combo-list" id="place-category-list" role="listbox" aria-labelledby="place-category-label" hidden></ul></div></div>
           <label>Ziyaret durumu<select name="visitStatus"><option value="">Belirtilmedi</option><option value="planned">Planlandı</option><option value="visited">Ziyaret edildi</option></select></label>
         </div>
-        <div><label>Kişisel etiketler<input name="personalTags" maxlength="500" placeholder="Kahvaltı, hafta sonu" autocomplete="off" aria-describedby="personal-tags-hint"></label><p id="personal-tags-hint" class="muted field-hint">Etiketleri virgülle ayır.</p></div>
+        <div><label>Kişisel etiketler<input name="personalTags" maxlength="500" placeholder="Kahvaltı, hafta sonu" autocomplete="off" aria-describedby="personal-tags-hint"></label><p id="personal-tags-hint" class="muted field-hint">Etiketleri virgülle ayır.</p>
+          <div class="tag-suggestions" id="tag-suggestions" role="group" aria-label="Etiket önerileri" hidden></div>
+        </div>
         <label>Kişisel not<textarea name="note" rows="3" maxlength="5000" placeholder="Bu yer hakkında notun"></textarea></label>
         <details id="place-address"><summary>Adres ve şehir</summary><div class="field-stack address-fields"><label>Adres<input name="address" maxlength="500" autocomplete="off"></label><label>Şehir<input name="city" maxlength="120" autocomplete="off"></label></div></details>
         <details id="place-metrics" hidden>
@@ -543,7 +545,7 @@
       <ul class="suggestion-groups" id="suggestions-list"></ul>
       <section class="unsure" id="suggestions-unsure" aria-labelledby="unsure-title" hidden>
         <h3 id="unsure-title"><span id="unsure-title-text">Kontrol etmen gerekenler</span> <span class="count-badge" id="unsure-count"></span></h3>
-        <p class="muted field-hint" id="unsure-hint">Bu tahminler yer ve liste adlarına ya da daha önce onayladığın kategorilere dayanıyor. Doğru bulduklarını işaretle.</p>
+        <p class="muted field-hint" id="unsure-hint">Bu tahminler yer adına, adrese, listelere veya önceki seçimlerine dayanıyor. Doğru bulduklarını işaretle.</p>
         <ul class="suggestion-groups" id="unsure-list"></ul>
       </section>
       <p class="form-error" id="suggestions-error" role="status" hidden></p>

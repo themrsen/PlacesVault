@@ -89,7 +89,7 @@ test('older personal categories are localized and a short cuisine label gets its
   const vault = { places: [existing, custom], categories: ['Restaurants', 'Restoranlar', 'Kahvaltı listem', 'Bakeries & Desserts'] };
   const normalized = normalizeVaultLabels(vault);
   assert.deepEqual(normalized.categories, ['Restoranlar', 'Kahvaltı listem', 'Fırınlar ve Tatlıcılar']);
-  assert.deepEqual(normalized.places, [{ ...existing, category: 'Restoranlar', sourceCategory: 'İran restoranı' }, custom]);
+  assert.deepEqual(normalized.places, [{ ...existing, category: 'Restoranlar', sourceCategory: 'İran restoranı', originalSourceCategory: 'İran' }, custom]);
   assert.equal(normalizeVaultLabels(normalized), normalized);
 });
 

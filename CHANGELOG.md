@@ -2,6 +2,10 @@
 
 ## Yayımlanmadı
 
+- **Yer türleri ve etiketler (0.21.0)** 19 ana kategoride 72 alt tür, Türkçe ve İngilizce arama, yer düzenlerken en fazla üç etiket önerisi ve farklı dillerdeki eşdeğer türlerden öğrenme eklendi.
+- Özgün kısa kaynak türü ve yerel kategori kararları JSON, CSV ve GeoJSON ile korunuyor. Adresle doğrulanan şehir tahminleri onay bekliyor.
+- Bağımsız marka adı değerlendirmesi için `tools/brand-eval.mjs` eklendi.
+
 - **Sana özel (0.20.0):** Seçilen bölge ve etkinliğe göre kaydedilmiş yerlerden en fazla üç öneri, eski kayıtları yeniden keşfetme, birbirinden 30 ile 800 metre uzaktaki tamamlayıcı mekânları eşleştirme ve kişisel arşiv özeti.
 - **Planla ve paylaş:** Önerilerden ya da yer ayrıntılarından harita bağlantısının QR kodunu oluştur ve takvim dosyasını indir. Bütün işlemler cihazda yapılır.
 - **Tartışmalar:** Fikirler, sorular, anketler ve duyurular GitHub Tartışmalar’ında. Fikirler bölümünde yazı açarken durumu, fikri ve bugün nasıl idare edildiğini soran bir form var. Konu açma sayfası fikirleri ve soruları oraya yönlendiriyor; konular (issue) hatalar ve yapılmasına karar verilen işler için kaldı.

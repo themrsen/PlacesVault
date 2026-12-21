@@ -1,4 +1,4 @@
-import { sourceCategoryRule } from './categorize.mjs';
+import { googleTypeRule, sourceCategoryRule } from './categorize.mjs';
 import { placeCity, placeCountry } from './location.mjs';
 import { distanceInKilometers, fold, hasCoordinates, ratingValue } from './places.mjs';
 
@@ -22,7 +22,7 @@ export function discoveryCatalog(places) {
     group.count += 1;
     group.available += Number(availableForDiscovery(place));
     areas.set(area, group);
-    const rule = sourceCategoryRule(place.category) || sourceCategoryRule(place.sourceCategory);
+    const rule = sourceCategoryRule(place.category) || googleTypeRule(place.sourceCategory);
     return { place, area, city, country, kind: rule?.key || '' };
   });
   return { entries, areas: [...areas.values()].sort((a, b) => b.available - a.available || b.count - a.count) };

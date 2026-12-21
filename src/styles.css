@@ -585,6 +585,13 @@ details[open] > summary::before { transform: rotate(45deg); }
 .field-stack textarea { resize: vertical; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .field-stack details { padding: 6px 0; font-size: var(--text-md); }
+.tag-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tag-suggestion {
+  max-width: 100%; min-height: 32px; padding: 4px 11px; border-radius: 20px;
+  background: var(--subtle); border: 1px solid var(--line-control); color: var(--brand-text);
+  font-size: var(--text-md); font-weight: var(--weight-medium); overflow-wrap: anywhere;
+}
+.tag-suggestion:hover { background: var(--tint-strong); }
 #place-dialog[open] { display: flex; flex-direction: column; }
 #place-dialog .dialog-header, #place-dialog .dialog-footer { flex: none; }
 #place-form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
